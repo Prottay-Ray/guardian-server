@@ -1,0 +1,24 @@
+package io.github.prottayray.guardian.server.constant;
+
+public final class ApiPaths {
+
+    public static final String AUTH = "/api/v1/auth";
+    public static final String LOGIN = AUTH + "/login";
+    public static final String LOGOUT = AUTH + "/logout";
+    public static final String CSRF = AUTH + "/csrf";
+    public static final String SET_PASSWORD = AUTH + "/set-password";
+    public static final String SET_PASSWORD_CHECK = SET_PASSWORD + "/check";
+    public static final String USERS = "/api/v1/users";
+    public static final String SERVICES = "/api/v1/services";
+    public static final String CREDENTIALS = SERVICES + "/{serviceId}/credentials";
+    public static final String FLOWS = "/api/v1/flows";
+    public static final String FLOW_VERSIONS = FLOWS + "/{flowId}/versions";
+    public static final String EDITOR_SESSIONS = "/api/v1/editor-sessions";
+    public static final String SDK_FLOW_VERSIONS = "/sdk/v1/flow-versions";
+
+    public static final String ACTUATOR = "/actuator";
+    public static final String HEALTH_PATTERN = ACTUATOR + "/health/**";
+    public static final String SDK_PATTERN = "/sdk/**";
+
+    private ApiPaths() {}
+}

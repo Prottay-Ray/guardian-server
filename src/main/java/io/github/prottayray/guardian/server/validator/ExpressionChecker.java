@@ -1,0 +1,70 @@
+package io.github.prottayray.guardian.server.validator;
+
+import dev.cel.common.CelAbstractSyntaxTree;
+import dev.cel.common.CelValidationException;
+import dev.cel.common.types.CelType;
+import dev.cel.common.types.ListType;
+import dev.cel.common.types.MapType;
+import dev.cel.common.types.SimpleType;
+import dev.cel.compiler.CelCompiler;
+import dev.cel.compiler.CelCompilerBuilder;
+import dev.cel.compiler.CelCompilerFactory;
+import dev.cel.parser.CelStandardMacro;
+import io.github.prottayray.guardian.server.constant.Limits;
+import io.github.prottayray.guardian.server.enums.ExpressionKind;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+final class ExpressionChecker {
+
+    private static final Map<ExpressionKind, CelCompiler> COMPILERS = Arrays.stream(ExpressionKind.values())
+            .collect(Collectors.toMap(Function.identity(), ExpressionChecker::createCompiler));
+
+    private ExpressionChecker() {}
+
+    static ExpressionResult check(ExpressionKind kind, String source) {
+        if (source.length() > Limits.EXPRESSION_LENGTH) {
+            return ExpressionResult.invalid("The expression exceeds " + Limits.EXPRESSION_LENGTH + " characters");
+        }
+        try {
+            return check(kind, COMPILERS.get(kind).compile(source).getAst());
+        } catch (CelValidationException exception) {
+            return ExpressionResult.invalid(exception.getMessage());
+        }
+    }
+
+    private static ExpressionResult check(ExpressionKind kind, CelAbstractSyntaxTree ast) {
+        CelType resultType = ast.getResultType();
+        if (!returnsExpectedType(kind, resultType)) {
+            String expected = kind.isPredicate() ? "a Boolean" : "a map of group names to value lists";
+            return ExpressionResult.invalid(
+                    "The expression must return " + expected + " but returns " + resultType.name());
+        }
+        List<String> unknownFields = UnknownFieldDetector.detect(ast);
+        if (!unknownFields.isEmpty()) {
+            return ExpressionResult.invalid(unknownFields);
+        }
+        return kind.isPredicate() ? ExpressionResult.valid() : GroupExtractor.extract(ast.getExpr());
+    }
+
+    private static boolean returnsExpectedType(ExpressionKind kind, CelType type) {
+        if (kind.isPredicate()) {
+            return type.equals(SimpleType.BOOL);
+        }
+        return type instanceof MapType map
+                && Set.of(SimpleType.STRING, SimpleType.DYN).contains(map.keyType())
+                && (map.valueType() instanceof ListType || map.valueType().equals(SimpleType.DYN));
+    }
+
+    private static CelCompiler createCompiler(ExpressionKind kind) {
+        CelCompilerBuilder builder =
+                CelCompilerFactory.standardCelCompilerBuilder().setStandardMacros(CelStandardMacro.STANDARD_MACROS);
+        kind.getVariables()
+                .forEach(variable -> builder.addVar(variable, MapType.create(SimpleType.STRING, SimpleType.DYN)));
+        return builder.build();
+    }
+}

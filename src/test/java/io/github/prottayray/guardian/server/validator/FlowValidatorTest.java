@@ -1,0 +1,371 @@
+package io.github.prottayray.guardian.server.validator;
+
+import static io.github.prottayray.guardian.server.support.BookingFlow.COMPLETE;
+import static io.github.prottayray.guardian.server.support.BookingFlow.CREATE;
+import static io.github.prottayray.guardian.server.support.BookingFlow.INITIATE;
+import static io.github.prottayray.guardian.server.support.BookingFlow.PROCESS;
+import static io.github.prottayray.guardian.server.support.BookingFlow.VERIFY;
+import static io.github.prottayray.guardian.server.support.BookingFlow.withConnector;
+import static io.github.prottayray.guardian.server.support.BookingFlow.withIdentifier;
+import static io.github.prottayray.guardian.server.support.BookingFlow.withName;
+import static io.github.prottayray.guardian.server.support.BookingFlow.withStage;
+import static io.github.prottayray.guardian.server.support.BookingFlow.withStorage;
+import static io.github.prottayray.guardian.server.support.BookingFlow.withValidator;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
+import io.github.prottayray.guardian.server.enums.EnforcementMode;
+import io.github.prottayray.guardian.server.enums.IssueCode;
+import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
+import io.github.prottayray.guardian.server.model.Connector;
+import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.IdentifierSpec;
+import io.github.prottayray.guardian.server.model.ServiceAvailability;
+import io.github.prottayray.guardian.server.model.ValidationIssue;
+import io.github.prottayray.guardian.server.model.ValidationReport;
+import io.github.prottayray.guardian.server.model.ValidatorSpec;
+import io.github.prottayray.guardian.server.support.BookingFlow;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class FlowValidatorTest {
+
+    private static final long SERVICE = 1;
+    private static final ServiceAvailability ALL_ACTIVE = new ServiceAvailability(Set.of(SERVICE), Set.of(SERVICE));
+
+    private final FlowGraph valid = BookingFlow.graph(SERVICE);
+
+    @Test
+    void whenFlowIsComplete_thenThereAreNoIssues() {
+        ValidationReport report = validate(valid);
+
+        assertThat(report.errors()).isEmpty();
+        assertThat(report.warnings()).isEmpty();
+    }
+
+    @Test
+    void whenGraphIsEmpty_thenStartAndEndAreMissing() {
+        assertThat(codes(FlowGraph.empty())).containsExactlyInAnyOrder(IssueCode.START_COUNT, IssueCode.NO_END);
+    }
+
+    @Test
+    void whenFlowHasSingleStage_thenItIsRejected() {
+        FlowGraph graph = new FlowGraph(
+                true, EnforcementMode.ENFORCE, List.of(valid.stages().get(0)), List.of());
+
+        assertThat(codes(graph)).contains(IssueCode.START_COUNT, IssueCode.NO_END);
+    }
+
+    @Test
+    void whenFlowBranchesMergesAndLoops_thenItIsValid() {
+        FlowGraph graph = withConnector(valid, CREATE, COMPLETE);
+        graph = withConnector(graph, INITIATE, INITIATE);
+        graph = withStage(
+                graph, INITIATE, stage -> withValidator(stage, new ValidatorSpec(0L, null, 1, null, null, null)));
+
+        assertThat(codes(graph)).isEmpty();
+    }
+
+    @Test
+    void whenStageIsDisconnected_thenItIsUnreachable() {
+        FlowGraph graph = new FlowGraph(
+                true,
+                EnforcementMode.ENFORCE,
+                valid.stages(),
+                List.of(
+                        new Connector(CREATE, INITIATE),
+                        new Connector(INITIATE, PROCESS),
+                        new Connector(PROCESS, VERIFY)));
+
+        assertThat(validate(graph).errors()).anySatisfy(issue -> {
+            assertThat(issue.code()).isEqualTo(IssueCode.UNREACHABLE);
+            assertThat(issue.stageKey()).isEqualTo(COMPLETE);
+        });
+    }
+
+    @Test
+    void whenCycleHasNoExit_thenPathToEndIsMissing() {
+        FlowGraph graph = new FlowGraph(
+                true,
+                EnforcementMode.ENFORCE,
+                valid.stages(),
+                List.of(
+                        new Connector(CREATE, INITIATE),
+                        new Connector(INITIATE, PROCESS),
+                        new Connector(PROCESS, INITIATE),
+                        new Connector(CREATE, VERIFY),
+                        new Connector(VERIFY, COMPLETE)));
+
+        assertThat(validate(graph).errors())
+                .filteredOn(issue -> issue.code() == IssueCode.NO_PATH_TO_END)
+                .extracting(ValidationIssue::stageKey)
+                .containsExactlyInAnyOrder(INITIATE, PROCESS);
+    }
+
+    @Test
+    void whenNothingIsEnabled_thenFlowIsRejected() {
+        FlowGraph graph = new FlowGraph(false, EnforcementMode.DISABLED, valid.stages(), valid.connectors());
+
+        assertThat(codes(graph)).containsExactly(IssueCode.NOTHING_ENABLED);
+    }
+
+    @Test
+    void whenServiceIsInactive_thenFlowIsRejected() {
+        assertThat(FlowValidator.validate(valid, new ServiceAvailability(Set.of(SERVICE), Set.of()))
+                        .errors())
+                .extracting(ValidationIssue::code)
+                .containsOnly(IssueCode.INACTIVE_SERVICE);
+    }
+
+    @Test
+    void whenStartDoesNotInitialize_thenResolutionIsRejected() {
+        FlowGraph graph = withStage(
+                valid,
+                CREATE,
+                stage -> withIdentifier(stage, new IdentifierSpec("true", ResolutionPolicy.COOKIE_ONLY, null, null)));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.INVALID_RESOLUTION);
+    }
+
+    @Test
+    void whenIntermediateStageHasNoStorage_thenStorageAndTtlAreRequired() {
+        FlowGraph graph = withStage(valid, CREATE, stage -> withStorage(stage, null, null));
+
+        assertThat(validate(graph).errors())
+                .extracting(ValidationIssue::field)
+                .containsExactlyInAnyOrder("contextStoragePolicy", "ttlMs");
+    }
+
+    @Test
+    void whenEndStageHasStorage_thenItIsRejected() {
+        FlowGraph graph = withStage(valid, COMPLETE, stage -> withStorage(stage, ContextStoragePolicy.CLIENT, 1L));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.INVALID_STORAGE);
+    }
+
+    @Test
+    void whenStageRepeatsWithoutSelfConnector_thenItIsRejected() {
+        FlowGraph graph = withStage(
+                valid, INITIATE, stage -> withValidator(stage, new ValidatorSpec(0L, null, 1, 3, null, null)));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.INVALID_REPETITION);
+    }
+
+    @Test
+    void whenSelfConnectedStageCannotRepeat_thenItIsRejected() {
+        assertThat(codes(withConnector(valid, INITIATE, INITIATE))).containsExactly(IssueCode.INVALID_REPETITION);
+    }
+
+    @Test
+    void whenMinimumDelayOutlivesPreviousTtl_thenItIsRejected() {
+        FlowGraph graph = withStage(
+                valid, INITIATE, stage -> withValidator(stage, new ValidatorSpec(300_000L, null, 1, 1, null, null)));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.INVALID_TIMING);
+    }
+
+    @Test
+    void whenLookupGroupIsNotIndexedByPredecessor_thenItIsRejected() {
+        FlowGraph graph = withStage(
+                valid,
+                VERIFY,
+                stage -> withIdentifier(
+                        stage,
+                        new IdentifierSpec(
+                                "true",
+                                ResolutionPolicy.IDENTIFIER_ONLY,
+                                "{\"other\": [request.body.paymentId]}",
+                                null)));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.UNRESOLVABLE_LOOKUP);
+    }
+
+    @Test
+    void whenLookupTupleSizeDiffers_thenItIsRejected() {
+        FlowGraph graph = withStage(
+                valid,
+                VERIFY,
+                stage -> withIdentifier(
+                        stage,
+                        new IdentifierSpec(
+                                "true",
+                                ResolutionPolicy.IDENTIFIER_ONLY,
+                                "{\"payment\": [request.body.a, request.body.b]}",
+                                null)));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.UNRESOLVABLE_LOOKUP);
+    }
+
+    @Test
+    void whenClientPredecessorIsAdded_thenOnlyCookieFallbackResolvesIt() {
+        FlowGraph identifierOnly = withConnector(valid, CREATE, VERIFY);
+        FlowGraph withFallback = withStage(
+                identifierOnly,
+                VERIFY,
+                stage -> withIdentifier(
+                        stage,
+                        new IdentifierSpec(
+                                "true",
+                                ResolutionPolicy.COOKIE_OR_IDENTIFIER,
+                                "{\"payment\": [request.body.paymentId]}",
+                                null)));
+
+        assertThat(codes(identifierOnly)).containsExactly(IssueCode.UNRESOLVABLE_LOOKUP);
+        assertThat(codes(withFallback)).isEmpty();
+    }
+
+    @Test
+    void whenIndexIsUsedWithClientStorage_thenItIsRejected() {
+        FlowGraph graph = withStage(
+                valid,
+                CREATE,
+                stage -> withIdentifier(
+                        stage, new IdentifierSpec("true", ResolutionPolicy.INITIALIZE, null, "{\"a\": [context.a]}")));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.INVALID_STORAGE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "request.method ==",
+                "request.method",
+                "context.bookingId == 1",
+                "request.metod == \"POST\"",
+                "unknown == 1"
+            })
+    void whenRequestMatcherIsInvalid_thenExpressionIsRejected(String expression) {
+        FlowGraph graph = withStage(
+                valid,
+                CREATE,
+                stage ->
+                        withIdentifier(stage, new IdentifierSpec(expression, ResolutionPolicy.INITIALIZE, null, null)));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.INVALID_EXPRESSION);
+    }
+
+    @Test
+    void whenValidatorsUseTheirDocumentedInputs_thenTheyCompile() {
+        FlowGraph graph = withStage(
+                valid,
+                INITIATE,
+                stage -> withValidator(
+                        stage,
+                        new ValidatorSpec(
+                                0L,
+                                null,
+                                1,
+                                1,
+                                "has(request.body.amount) && request.body.amount == context.amount",
+                                "response.statusCode >= 200 && response.statusCode < 300")));
+
+        assertThat(codes(graph)).isEmpty();
+    }
+
+    @Test
+    void whenGroupsAreComputed_thenWarningIsReported() {
+        FlowGraph graph = withStage(
+                valid,
+                VERIFY,
+                stage -> withIdentifier(
+                        stage,
+                        new IdentifierSpec(
+                                "true",
+                                ResolutionPolicy.IDENTIFIER_ONLY,
+                                "has(request.body.paymentId) ? {\"payment\": [request.body.paymentId]} : {}",
+                                null)));
+
+        assertThat(codes(graph)).isEmpty();
+        assertThat(validate(graph).warnings())
+                .extracting(ValidationIssue::code)
+                .containsExactly(IssueCode.UNVERIFIED_GROUPS);
+    }
+
+    @Test
+    void whenMatchersAreIdentical_thenWarningIsReported() {
+        IdentifierSpec create = valid.stages().get(0).identifier();
+        FlowGraph graph = withStage(
+                valid,
+                COMPLETE,
+                stage -> withIdentifier(
+                        stage, new IdentifierSpec(create.requestMatcher(), ResolutionPolicy.COOKIE_ONLY, null, null)));
+
+        assertThat(validate(graph).warnings())
+                .extracting(ValidationIssue::stageKey)
+                .containsExactly(CREATE, COMPLETE);
+    }
+
+    @Test
+    void whenStartStageHasDelay_thenItIsRejected() {
+        FlowGraph graph =
+                withStage(valid, CREATE, stage -> withValidator(stage, new ValidatorSpec(1L, null, 1, 1, null, null)));
+
+        assertThat(codes(graph)).containsExactly(IssueCode.INVALID_TIMING);
+    }
+
+    @Test
+    void whenMaximumDelayOutlivesPreviousTtl_thenWarningIsReported() {
+        FlowGraph graph = withStage(
+                valid, INITIATE, stage -> withValidator(stage, new ValidatorSpec(0L, 300_001L, 1, 1, null, null)));
+
+        assertThat(codes(graph)).isEmpty();
+        assertThat(validate(graph).warnings())
+                .extracting(ValidationIssue::code)
+                .containsExactly(IssueCode.INVALID_TIMING);
+    }
+
+    @Test
+    void whenIdentifierPolicyHasNoLookup_thenItIsRejected() {
+        FlowGraph graph = withLookup(null);
+
+        assertThat(codes(graph)).containsExactly(IssueCode.REQUIRED);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{}",
+                "{\"payment\": []}",
+                "{\"\": [request.path]}",
+                "{\"payment\": [request.path], \"payment\": [request.method]}"
+            })
+    void whenGroupsAreMalformed_thenExpressionIsRejected(String lookup) {
+        assertThat(codes(withLookup(lookup))).contains(IssueCode.INVALID_EXPRESSION);
+    }
+
+    @Test
+    void whenDraftIsIncomplete_thenOnlyStorableFieldsAreRequired() {
+        FlowGraph graph = withStage(valid, CREATE, stage -> withIdentifier(withStorage(stage, null, null), null));
+
+        assertThat(DraftValidator.validate(graph, ALL_ACTIVE).errors()).isEmpty();
+    }
+
+    @Test
+    void whenDraftStageHasNoNameOrKnownService_thenDraftIsRejected() {
+        FlowGraph graph = withStage(valid, CREATE, stage -> withName(stage, " "));
+
+        assertThat(DraftValidator.validate(graph, new ServiceAvailability(Set.of(), Set.of()))
+                        .errors())
+                .extracting(ValidationIssue::code)
+                .contains(IssueCode.REQUIRED, IssueCode.UNKNOWN_SERVICE);
+    }
+
+    private FlowGraph withLookup(String lookup) {
+        return withStage(
+                valid,
+                VERIFY,
+                stage -> withIdentifier(
+                        stage, new IdentifierSpec("true", ResolutionPolicy.IDENTIFIER_ONLY, lookup, null)));
+    }
+
+    private static ValidationReport validate(FlowGraph graph) {
+        return FlowValidator.validate(graph, ALL_ACTIVE);
+    }
+
+    private static List<IssueCode> codes(FlowGraph graph) {
+        return validate(graph).errors().stream().map(ValidationIssue::code).toList();
+    }
+}

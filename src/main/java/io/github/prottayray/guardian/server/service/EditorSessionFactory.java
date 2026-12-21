@@ -1,0 +1,71 @@
+package io.github.prottayray.guardian.server.service;
+
+import io.github.prottayray.guardian.server.entity.Flow;
+import io.github.prottayray.guardian.server.entity.FlowVersion;
+import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.exception.ApiException;
+import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.model.EditedVersion;
+import io.github.prottayray.guardian.server.model.EditorSession;
+import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.FlowTarget;
+import io.github.prottayray.guardian.server.properties.EditorProperties;
+import io.github.prottayray.guardian.server.repository.FlowRepository;
+import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
+import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class EditorSessionFactory {
+
+    private static final String VERSION_RESOURCE = "Flow version";
+
+    private final FlowRepository flows;
+    private final FlowVersionRepository versions;
+    private final FlowGraphReader graphReader;
+    private final EditorProperties properties;
+    private final Clock clock;
+
+    @Transactional(readOnly = true)
+    public EditorSession create(OpenSessionRequest request, long userId) {
+        log.debug("Preparing an editing session for flow {}", request.flowId());
+        return request.flowId() == null ? forNewFlow(request, userId) : forExistingFlow(request, userId);
+    }
+
+    public Instant nextExpiry() {
+        return clock.instant().plus(properties.sessionTtl());
+    }
+
+    private EditorSession forNewFlow(OpenSessionRequest request, long userId) {
+        if (request.name() == null || request.baseVersionId() != null) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST, "A new flow needs a name and cannot have a base version");
+        }
+        FlowTarget target = new FlowTarget(null, request.name(), request.description());
+        return newSession(userId, target, null, FlowGraph.empty());
+    }
+
+    private EditorSession forExistingFlow(OpenSessionRequest request, long userId) {
+        Flow flow = flows.findById(request.flowId()).orElseThrow(() -> new ResourceNotFoundException("Flow"));
+        FlowVersion latest = versions.findFirstByFlowIdOrderByVersionDesc(flow.getId())
+                .orElseThrow(() -> new ResourceNotFoundException(VERSION_RESOURCE));
+        FlowVersion base = request.baseVersionId() == null
+                ? latest
+                : versions.findByIdAndFlowId(request.baseVersionId(), flow.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException(VERSION_RESOURCE));
+        FlowTarget target = new FlowTarget(flow.getId(), flow.getName(), flow.getDescription());
+        EditedVersion editedVersion = new EditedVersion(base.getId(), base.getRevision(), latest.getId());
+        return newSession(userId, target, editedVersion, graphReader.read(base));
+    }
+
+    private EditorSession newSession(long userId, FlowTarget target, EditedVersion base, FlowGraph graph) {
+        return new EditorSession(UUID.randomUUID(), userId, target, base, 0, graph, clock.instant(), nextExpiry());
+    }
+}

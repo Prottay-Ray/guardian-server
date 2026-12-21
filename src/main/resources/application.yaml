@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: guardian-server
+  datasource:
+    url: ${GUARDIAN_DB_URL:jdbc:postgresql://localhost:5432/guardian}
+    username: ${GUARDIAN_DB_USERNAME:guardian}
+    password: ${GUARDIAN_DB_PASSWORD:guardian}
+  data:
+    redis:
+      host: ${GUARDIAN_REDIS_HOST:localhost}
+      port: ${GUARDIAN_REDIS_PORT:6379}
+      password: ${GUARDIAN_REDIS_PASSWORD:}
+      timeout: 2s
+      connect-timeout: 2s
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  session:
+    timeout: 30m
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  forward-headers-strategy: ${GUARDIAN_FORWARD_HEADERS_STRATEGY:none}
+  servlet:
+    session:
+      cookie:
+        name: GUARDIAN_SESSION
+        http-only: true
+        secure: ${GUARDIAN_COOKIE_SECURE:true}
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  pattern:
+    # The key matches LoggingKeys.REQUEST_ID.
+    correlation: "[%X{requestId:-}] "
+
+springdoc:
+  show-login-endpoint: true
+
+guardian:
+  console-url: ${GUARDIAN_CONSOLE_URL:https://localhost:3000}
+  auth:
+    session-absolute-timeout: 24h
+    reauthentication-window: 10m
+    setup-token-ttl: 24h
+    reset-token-ttl: 30m
+    rate-limit-window: 15m
+    attempts-per-account: 10
+    attempts-per-ip: 100
+  bootstrap-admin:
+    email: ${GUARDIAN_BOOTSTRAP_ADMIN_EMAIL:}
+    display-name: ${GUARDIAN_BOOTSTRAP_ADMIN_NAME:Administrator}
+    password: ${GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD:}
+  secrets:
+    active-key-id: ${GUARDIAN_MASTER_KEY_ID:k1}
+    keys:
+      k1: ${GUARDIAN_MASTER_KEY}
+  editor:
+    session-ttl: 24h
+  sdk:
+    timestamp-skew: 5m

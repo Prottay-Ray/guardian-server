@@ -1,0 +1,24 @@
+package io.github.prottayray.guardian.server.constant;
+
+public final class Limits {
+
+    public static final int DEFAULT_PAGE_SIZE = 50;
+    public static final int DEFAULT_SDK_PAGE_SIZE = 20;
+    public static final int MAX_PAGE_SIZE = 100;
+
+    public static final int NAME_LENGTH = 128;
+    public static final int DESCRIPTION_LENGTH = 2000;
+    public static final int EMAIL_LENGTH = 320;
+    public static final int MIN_PASSWORD_LENGTH = 12;
+    public static final int MAX_PASSWORD_LENGTH = 128;
+    public static final int PASSWORD_TOKEN_LENGTH = 128;
+    public static final long MAX_GRACE_PERIOD_MS = 31_536_000_000L;
+
+    public static final int STAGES_PER_FLOW = 200;
+    public static final int CONNECTORS_PER_FLOW = 2000;
+    public static final int EXPRESSION_LENGTH = 4096;
+    public static final int EDITOR_SESSION_CHARACTERS = 1_000_000;
+    public static final int SDK_BODY_BYTES = 64 * 1024;
+
+    private Limits() {}
+}
