@@ -1,0 +1,17 @@
+logging:
+  level:
+    io.github.prottayray.guardian.server: DEBUG
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+guardian:
+  console-url: https://console.test
+  secrets:
+    active-key-id: k1
+    keys:
+      # Test-only key: 32 zero bytes.
+      k1: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
