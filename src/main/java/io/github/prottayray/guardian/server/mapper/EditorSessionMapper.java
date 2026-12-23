@@ -44,6 +44,7 @@ public final class EditorSessionMapper {
                 session.flow().name(),
                 session.base() == null ? null : session.base().id(),
                 stale,
+                session.hasUnsavedChanges(),
                 session.createdAt(),
                 session.expiresAt());
     }

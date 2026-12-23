@@ -10,5 +10,6 @@ public record EditorSessionSummaryResponse(
         String flowName,
         @Nullable Long baseVersionId,
         boolean stale,
+        boolean hasUnsavedChanges,
         Instant createdAt,
         Instant expiresAt) {}

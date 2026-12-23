@@ -66,6 +66,6 @@ public class EditorSessionFactory {
     }
 
     private EditorSession newSession(long userId, FlowTarget target, EditedVersion base, FlowGraph graph) {
-        return new EditorSession(UUID.randomUUID(), userId, target, base, 0, graph, clock.instant(), nextExpiry());
+        return new EditorSession(UUID.randomUUID(), userId, target, base, 0, 0L, graph, clock.instant(), nextExpiry());
     }
 }

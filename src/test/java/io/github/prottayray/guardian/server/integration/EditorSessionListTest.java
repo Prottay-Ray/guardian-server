@@ -37,7 +37,14 @@ class EditorSessionListTest extends FlowIntegrationTest {
         JsonNode session = items.get(0);
         assertThat(session.propertyNames())
                 .containsExactlyInAnyOrder(
-                        "id", "flowId", "flowName", "baseVersionId", "stale", "createdAt", "expiresAt");
+                        "id",
+                        "flowId",
+                        "flowName",
+                        "baseVersionId",
+                        "stale",
+                        "hasUnsavedChanges",
+                        "createdAt",
+                        "expiresAt");
         assertThat(session.path("id").asString()).isEqualTo(id);
         assertThat(session.path("flowName").asString()).isEqualTo("Booking");
         assertThat(session.path("flowId").isNull()).isTrue();
@@ -85,6 +92,42 @@ class EditorSessionListTest extends FlowIntegrationTest {
         assertThat(session.path("baseVersionId").asLong())
                 .isEqualTo(version.path("id").asLong());
         assertThat(session.path("stale").asBoolean()).isFalse();
+    }
+
+    @Test
+    void whenGraphIsChangedAndSaved_thenUnsavedChangesFollow() {
+        String id = openNewFlow("Booking");
+        assertThat(hasUnsavedChanges(id)).isFalse();
+
+        putGraph(id, 0, BookingFlow.graph(serviceId));
+        assertThat(hasUnsavedChanges(id)).isTrue();
+
+        save(id, 1);
+        assertThat(hasUnsavedChanges(id)).isFalse();
+
+        putGraph(id, 1, BookingFlow.graph(serviceId));
+        assertThat(hasUnsavedChanges(id)).isTrue();
+    }
+
+    @Test
+    void whenExistingFlowIsOpened_thenItHasNoUnsavedChanges() {
+        String original = openNewFlow("Booking");
+        long flowId = save(original, 0).json().path("flowId").asLong();
+
+        assertThat(hasUnsavedChanges(openFlow(flowId))).isFalse();
+    }
+
+    @Test
+    void whenSessionWasStoredByAnOlderServer_thenItsWorkIsKept() {
+        String id = openNewFlow("Booking");
+        putGraph(id, 0, BookingFlow.graph(serviceId));
+        removeStoredField(id, "session", "savedRevision");
+        removeStoredField(id, "summary", "hasUnsavedChanges");
+
+        assertThat(hasUnsavedChanges(id)).isTrue();
+        assertThat(admin.get(SESSIONS + "/" + id).status()).isEqualTo(200);
+        assertThat(save(id, 1).status()).isEqualTo(200);
+        assertThat(hasUnsavedChanges(id)).isFalse();
     }
 
     @Test
@@ -147,6 +190,24 @@ class EditorSessionListTest extends FlowIntegrationTest {
                 .isEqualTo("STALE_EDIT");
 
         assertThat(redis.opsForZSet().score(index, id)).isEqualTo(score);
+    }
+
+    private boolean hasUnsavedChanges(String id) {
+        JsonNode items = admin.get(SESSIONS).json().path("items");
+        return StreamSupport.stream(items.spliterator(), false)
+                .filter(item -> item.path("id").asString().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .path("hasUnsavedChanges")
+                .asBoolean();
+    }
+
+    private void removeStoredField(String id, String hashField, String property) {
+        String key = "GUARDIAN:EDITOR:" + id;
+        String json = redis.<String, String>opsForHash().get(key, hashField);
+        String older = json.replaceFirst("\"" + property + "\":[^,]+,", "");
+        assertThat(older).isNotEqualTo(json);
+        redis.opsForHash().put(key, hashField, older);
     }
 
     private List<String> listedIds() {
