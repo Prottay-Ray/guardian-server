@@ -3,8 +3,10 @@ package io.github.prottayray.guardian.server.repository;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
+import io.github.prottayray.guardian.server.model.ActorName;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
@@ -19,6 +21,9 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByEmail(String email);
 
     List<AppUser> findByIdGreaterThanOrderByIdAsc(long id, Limit limit);
+
+    @Query("select u.id, u.displayName from AppUser u where u.id in :ids")
+    List<ActorName> findNamesByIdIn(Collection<Long> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from AppUser u where u.id = :id")

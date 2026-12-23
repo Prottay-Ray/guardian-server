@@ -6,6 +6,8 @@ public final class Limits {
     public static final int DEFAULT_SDK_PAGE_SIZE = 20;
     public static final int MAX_PAGE_SIZE = 100;
 
+    public static final int FLOWS_PER_ERROR = 20;
+
     public static final int NAME_LENGTH = 128;
     public static final int DESCRIPTION_LENGTH = 2000;
     public static final int EMAIL_LENGTH = 320;

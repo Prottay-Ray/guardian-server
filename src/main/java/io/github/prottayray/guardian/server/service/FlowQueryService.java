@@ -4,7 +4,6 @@ import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.entity.FlowPublication;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
-import io.github.prottayray.guardian.server.mapper.FlowMapper;
 import io.github.prottayray.guardian.server.mapper.VersionDiffMapper;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
@@ -20,12 +19,14 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+// Repeatable read, because one response combines several queries that must see the same state.
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class FlowQueryService {
 
     private static final String FLOW_RESOURCE = "Flow";
@@ -34,16 +35,17 @@ public class FlowQueryService {
     private final FlowVersionRepository versions;
     private final FlowPublicationRepository publications;
     private final FlowGraphReader graphReader;
+    private final FlowResponseAssembler responses;
 
     public CursorPageResponse<FlowResponse> list(CursorPageRequest page) {
         List<Flow> rows = flows.findByIdGreaterThanOrderByIdAsc(page.idAfterCursor(), page.fetchLimit());
         log.debug("Listed {} flows", rows.size());
-        return CursorPageResponse.of(rows, page, Flow::getId, FlowMapper::toResponse);
+        return CursorPageResponse.of(rows, page, Flow::getId, responses.forFlows(rows));
     }
 
     public FlowResponse get(long flowId) {
         return flows.findById(flowId)
-                .map(FlowMapper::toResponse)
+                .map(responses::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException(FLOW_RESOURCE));
     }
 
@@ -51,19 +53,19 @@ public class FlowQueryService {
         requireFlow(flowId);
         List<FlowVersion> rows =
                 versions.findByFlowIdAndIdLessThanOrderByIdDesc(flowId, page.idBeforeCursor(), page.fetchLimit());
-        return CursorPageResponse.of(rows, page, FlowVersion::getId, FlowMapper::toResponse);
+        return CursorPageResponse.of(rows, page, FlowVersion::getId, responses.forVersions(rows));
     }
 
     public CursorPageResponse<PublicationResponse> listPublications(long flowId, CursorPageRequest page) {
         requireFlow(flowId);
         List<FlowPublication> rows =
                 publications.findByFlowIdAndIdLessThanOrderByIdDesc(flowId, page.idBeforeCursor(), page.fetchLimit());
-        return CursorPageResponse.of(rows, page, FlowPublication::getId, FlowMapper::toResponse);
+        return CursorPageResponse.of(rows, page, FlowPublication::getId, responses.forPublications(rows));
     }
 
     public VersionDetailResponse getVersion(long flowId, long versionId) {
         FlowVersion version = requireVersion(flowId, versionId);
-        return new VersionDetailResponse(FlowMapper.toResponse(version), graphReader.read(version));
+        return new VersionDetailResponse(responses.toResponse(version), graphReader.read(version));
     }
 
     public VersionDiffResponse diff(long flowId, long fromVersionId, long toVersionId) {

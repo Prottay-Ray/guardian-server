@@ -5,8 +5,9 @@ import io.github.prottayray.guardian.server.util.CursorCodec;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
+import org.jspecify.annotations.Nullable;
 
-public record CursorPageResponse<T>(List<T> items, String nextCursor) {
+public record CursorPageResponse<T>(List<T> items, @Nullable String nextCursor) {
 
     // Expects the rows fetched with CursorPageRequest.fetchLimit().
     public static <E, T> CursorPageResponse<T> of(

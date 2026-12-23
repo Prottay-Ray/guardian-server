@@ -2,7 +2,6 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
-import io.github.prottayray.guardian.server.mapper.FlowMapper;
 import io.github.prottayray.guardian.server.model.EditedVersion;
 import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.repository.EditorSessionRepository;
@@ -24,6 +23,7 @@ public class EditorSaveService {
     private final EditorSessionRepository sessions;
     private final EditorVersionService versionService;
     private final FlowValidationService validationService;
+    private final FlowResponseAssembler responses;
 
     public VersionResponse save(UUID id, SaveRequest request, long userId) {
         EditorSession session = sessionService.requireCurrent(id, request.editRevision(), userId);
@@ -31,7 +31,7 @@ public class EditorSaveService {
         FlowVersion version = versionService.persist(session, FlowVersionStatus.DRAFT);
         log.info("User {} saved editing session {} as flow version {}", userId, id, version.getId());
         updateSession(id, () -> sessions.replace(rebase(session, version), session.editRevision()));
-        return FlowMapper.toResponse(version);
+        return responses.toResponse(version);
     }
 
     public VersionResponse finalizeVersion(UUID id, SaveRequest request, long userId) {
@@ -39,8 +39,8 @@ public class EditorSaveService {
         validationService.requireFinalizable(session.graph());
         FlowVersion version = versionService.persist(session, FlowVersionStatus.FINALIZED);
         log.info("User {} finalized editing session {} as flow version {}", userId, id, version.getId());
-        updateSession(id, () -> sessions.delete(id));
-        return FlowMapper.toResponse(version);
+        updateSession(id, () -> sessions.delete(session));
+        return responses.toResponse(version);
     }
 
     private EditorSession rebase(EditorSession session, FlowVersion version) {

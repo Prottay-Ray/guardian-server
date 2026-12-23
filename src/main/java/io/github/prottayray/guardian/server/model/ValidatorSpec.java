@@ -2,15 +2,16 @@ package io.github.prottayray.guardian.server.model;
 
 import io.github.prottayray.guardian.server.util.Texts;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 // A null repeatMax means unlimited, as in the database.
 public record ValidatorSpec(
         Long delayMinMs,
-        Long delayMaxMs,
+        @Nullable Long delayMaxMs,
         Integer repeatMin,
-        Integer repeatMax,
-        String requestValidator,
-        String responseValidator) {
+        @Nullable Integer repeatMax,
+        @Nullable String requestValidator,
+        @Nullable String responseValidator) {
 
     public static final ValidatorSpec DEFAULT = new ValidatorSpec(0L, null, 1, 1, null, null);
 

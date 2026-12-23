@@ -115,6 +115,10 @@ Endpoints are under `/api/v1`.
 
 Errors are `application/problem+json` with a stable `code`. Lists take `limit` and `cursor` and return `nextCursor`.
 
+`GET /api/v1/editor-sessions` is the exception: it returns all open sessions of the caller at once, most recently changed first.
+
+In the OpenAPI document every response field is required, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed. Types used in both directions, such as `FlowGraph`, have a separate request schema with the suffix `Input`, where fields can be left out.
+
 ### SDK
 
 `GET /sdk/v1/flow-versions?limit=&cursor=` returns every version that was ever published and has a stage in the calling service.

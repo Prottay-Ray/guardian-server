@@ -4,7 +4,6 @@ import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.enums.EntityStatus;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
-import io.github.prottayray.guardian.server.mapper.FlowMapper;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
@@ -26,6 +25,7 @@ public class FlowService {
     private final FlowGraphReader graphReader;
     private final FlowVersionWriter versionWriter;
     private final FlowValidationService validationService;
+    private final FlowResponseAssembler responses;
 
     public FlowResponse update(long flowId, UpdateFlowRequest request) {
         Flow flow = lockFlow(flowId);
@@ -38,7 +38,7 @@ public class FlowService {
         Optional.ofNullable(request.description()).ifPresent(flow::describe);
         Optional.ofNullable(request.status()).ifPresent(flow::changeStatus);
         log.info("Updated flow {}: status {}", flowId, flow.getStatus());
-        return FlowMapper.toResponse(flows.saveAndFlush(flow));
+        return responses.toResponse(flows.saveAndFlush(flow));
     }
 
     public void deleteDraft(long flowId, long versionId) {

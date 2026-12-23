@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.CredentialMapper;
+import io.github.prottayray.guardian.server.model.ActorNames;
 import io.github.prottayray.guardian.server.model.StoredSecret;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.ServiceCredentialRepository;
@@ -21,6 +22,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,7 @@ public class CredentialService {
 
     private final ManagedServiceRepository services;
     private final ServiceCredentialRepository credentials;
+    private final ActorNameService actorNames;
     private final SecretStore secretStore;
     private final Clock clock;
 
@@ -48,7 +51,9 @@ public class CredentialService {
         List<ServiceCredential> rows = credentials.findByServiceIdAndIdLessThanOrderByIdDesc(
                 serviceId, page.idBeforeCursor(), page.fetchLimit());
         log.debug("Listed {} credentials of service {}", rows.size(), serviceId);
-        return CursorPageResponse.of(rows, page, ServiceCredential::getId, CredentialMapper::toResponse);
+        ActorNames names = findActorNames(rows);
+        return CursorPageResponse.of(
+                rows, page, ServiceCredential::getId, credential -> CredentialMapper.toResponse(credential, names));
     }
 
     public IssuedCredentialResponse generate(long serviceId) {
@@ -85,7 +90,11 @@ public class CredentialService {
             credential.revoke(actorId, clock.instant());
             log.info("User {} revoked credential {} of service {}", actorId, credentialId, serviceId);
         }
-        return CredentialMapper.toResponse(credential);
+        return CredentialMapper.toResponse(credential, findActorNames(List.of(credential)));
+    }
+
+    private ActorNames findActorNames(List<ServiceCredential> rows) {
+        return actorNames.find(rows, row -> Stream.of(row.getCreatedBy(), row.getRevokedBy()));
     }
 
     private ManagedService lockActiveService(long serviceId) {

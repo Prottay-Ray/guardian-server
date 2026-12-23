@@ -6,6 +6,7 @@ import io.github.prottayray.guardian.server.model.IdentifierSpec;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record StageConfigurationResponse(
         long id,
@@ -14,8 +15,8 @@ public record StageConfigurationResponse(
         String serviceName,
         String name,
         StageType type,
-        ContextStoragePolicy contextStoragePolicy,
-        Long ttlMs,
-        List<String> contextWhitelist,
+        @Nullable ContextStoragePolicy contextStoragePolicy,
+        @Nullable Long ttlMs,
+        @Nullable List<String> contextWhitelist,
         IdentifierSpec identifier,
         ValidatorSpec validator) {}

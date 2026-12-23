@@ -24,6 +24,10 @@ public record EditorSession(
         return new EditorSession(id, ownerId, savedFlow, saved, editRevision, graph, createdAt, newExpiry);
     }
 
+    public EditorSessionSummary summary() {
+        return new EditorSessionSummary(id, flow, base, createdAt, expiresAt);
+    }
+
     public VersionContent toContent(FlowVersionStatus status) {
         return new VersionContent(graph, status, id, editRevision);
     }

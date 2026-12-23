@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.model.DeliverableVersion;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,15 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
     Optional<FlowVersion> findFirstByFlowIdOrderByVersionDesc(long flowId);
 
     Optional<FlowVersion> findByEditorSessionId(UUID editorSessionId);
+
+    List<FlowVersion> findByEditorSessionIdIn(Collection<UUID> editorSessionIds);
+
+    @Query("""
+            select v from FlowVersion v
+            where v.flowId in :flowIds
+              and v.version = (select max(n.version) from FlowVersion n where n.flowId = v.flowId)
+            """)
+    List<FlowVersion> findNewest(Collection<Long> flowIds);
 
     boolean existsByFlowId(long flowId);
 

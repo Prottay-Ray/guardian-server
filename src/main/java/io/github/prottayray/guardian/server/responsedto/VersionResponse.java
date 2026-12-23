@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.responsedto;
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
 public record VersionResponse(
         long id,
@@ -12,7 +13,9 @@ public record VersionResponse(
         FlowVersionStatus status,
         boolean contextPropagationEnabled,
         EnforcementMode enforcementMode,
-        Long createdBy,
-        Long modifiedBy,
+        @Nullable Long createdBy,
+        @Nullable String createdByName,
+        @Nullable Long modifiedBy,
+        @Nullable String modifiedByName,
         Instant createdAt,
         Instant modifiedAt) {}

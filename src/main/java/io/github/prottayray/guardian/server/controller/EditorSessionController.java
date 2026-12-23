@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
 import io.github.prottayray.guardian.server.requestdto.ReplaceGraphRequest;
 import io.github.prottayray.guardian.server.requestdto.SaveRequest;
+import io.github.prottayray.guardian.server.responsedto.EditorSessionListResponse;
 import io.github.prottayray.guardian.server.responsedto.EditorSessionResponse;
 import io.github.prottayray.guardian.server.responsedto.ValidationReportResponse;
 import io.github.prottayray.guardian.server.responsedto.VersionResponse;
@@ -38,6 +39,11 @@ public class EditorSessionController {
     @ResponseStatus(HttpStatus.CREATED)
     EditorSessionResponse open(@Valid @RequestBody OpenSessionRequest request, SessionIdentity identity) {
         return editorSessionService.open(request, identity.userId());
+    }
+
+    @GetMapping
+    EditorSessionListResponse list(SessionIdentity identity) {
+        return editorSessionService.list(identity.userId());
     }
 
     @GetMapping("/{id}")

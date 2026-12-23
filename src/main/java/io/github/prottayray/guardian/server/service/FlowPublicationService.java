@@ -6,7 +6,6 @@ import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
-import io.github.prottayray.guardian.server.mapper.FlowMapper;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
@@ -27,6 +26,7 @@ public class FlowPublicationService {
     private final FlowPublicationRepository publications;
     private final FlowGraphReader graphReader;
     private final FlowValidationService validationService;
+    private final FlowResponseAssembler responses;
     private final Clock clock;
 
     @Transactional
@@ -37,7 +37,7 @@ public class FlowPublicationService {
         requirePublishable(flow, version);
         if (version.getId().equals(flow.getPublishedVersionId())) {
             log.info("Version {} of flow {} is already published", versionId, flowId);
-            return FlowMapper.toResponse(flow);
+            return responses.toResponse(flow);
         }
         validationService.requirePublishable(graphReader.read(version));
         FlowPublication publication = publications.save(flow.publish(versionId, actorId, clock.instant()));
@@ -47,7 +47,7 @@ public class FlowPublicationService {
                 versionId,
                 flowId,
                 publication.getPreviousVersionId());
-        return FlowMapper.toResponse(flows.saveAndFlush(flow));
+        return responses.toResponse(flows.saveAndFlush(flow));
     }
 
     private static void requirePublishable(Flow flow, FlowVersion version) {

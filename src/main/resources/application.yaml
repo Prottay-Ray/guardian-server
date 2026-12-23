@@ -47,6 +47,9 @@ logging:
 
 springdoc:
   show-login-endpoint: true
+  model-converters:
+    java-nullable-property-customizer:
+      enabled: true
 
 guardian:
   console-url: ${GUARDIAN_CONSOLE_URL:https://localhost:3000}

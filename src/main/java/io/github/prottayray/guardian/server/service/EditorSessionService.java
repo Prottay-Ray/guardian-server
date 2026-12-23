@@ -7,11 +7,14 @@ import io.github.prottayray.guardian.server.exception.StaleEditException;
 import io.github.prottayray.guardian.server.mapper.EditorSessionMapper;
 import io.github.prottayray.guardian.server.mapper.ValidationReportMapper;
 import io.github.prottayray.guardian.server.model.EditorSession;
+import io.github.prottayray.guardian.server.model.EditorSessionSummary;
 import io.github.prottayray.guardian.server.repository.EditorSessionRepository;
 import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
 import io.github.prottayray.guardian.server.requestdto.ReplaceGraphRequest;
+import io.github.prottayray.guardian.server.responsedto.EditorSessionListResponse;
 import io.github.prottayray.guardian.server.responsedto.EditorSessionResponse;
 import io.github.prottayray.guardian.server.responsedto.ValidationReportResponse;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +35,11 @@ public class EditorSessionService {
         sessions.create(session);
         log.info("User {} opened editing session {} for flow {}", userId, session.id(), request.flowId());
         return EditorSessionMapper.toResponse(session, false);
+    }
+
+    public EditorSessionListResponse list(long userId) {
+        List<EditorSessionSummary> own = sessions.findByOwner(userId);
+        return EditorSessionMapper.toListResponse(own, stalenessService.findStale(own));
     }
 
     public EditorSessionResponse get(UUID id, long userId) {
@@ -59,8 +67,7 @@ public class EditorSessionService {
     }
 
     public void discard(UUID id, long userId) {
-        requireOwned(id, userId);
-        sessions.delete(id);
+        sessions.delete(requireOwned(id, userId));
         log.info("User {} discarded editing session {}", userId, id);
     }
 
