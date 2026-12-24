@@ -58,6 +58,7 @@ public final class FlowMapper {
     }
 
     private static VersionSummaryResponse toSummary(FlowVersion version) {
-        return new VersionSummaryResponse(version.getId(), version.getVersion(), version.getStatus());
+        return new VersionSummaryResponse(
+                version.getId(), version.getVersion(), version.getStatus(), version.getModifiedAt());
     }
 }

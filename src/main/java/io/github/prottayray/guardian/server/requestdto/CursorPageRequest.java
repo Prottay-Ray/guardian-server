@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.requestdto;
 
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.util.CursorCodec;
+import io.github.prottayray.guardian.server.util.Texts;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -15,6 +16,10 @@ public record CursorPageRequest(
 
     public CursorPageRequest {
         limit = Objects.requireNonNullElse(limit, Limits.DEFAULT_PAGE_SIZE);
+    }
+
+    public boolean hasCursor() {
+        return Texts.blankToNull(cursor) != null;
     }
 
     public long idAfterCursor() {

@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.service;
 
-import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.entity.FlowPublication;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
@@ -36,12 +35,6 @@ public class FlowQueryService {
     private final FlowPublicationRepository publications;
     private final FlowGraphReader graphReader;
     private final FlowResponseAssembler responses;
-
-    public CursorPageResponse<FlowResponse> list(CursorPageRequest page) {
-        List<Flow> rows = flows.findByIdGreaterThanOrderByIdAsc(page.idAfterCursor(), page.fetchLimit());
-        log.debug("Listed {} flows", rows.size());
-        return CursorPageResponse.of(rows, page, Flow::getId, responses.forFlows(rows));
-    }
 
     public FlowResponse get(long flowId) {
         return flows.findById(flowId)

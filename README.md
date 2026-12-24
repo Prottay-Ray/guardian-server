@@ -115,7 +115,23 @@ Endpoints are under `/api/v1`.
 
 Errors are `application/problem+json` with a stable `code`. Lists take `limit` and `cursor` and return `nextCursor`.
 
-`GET /api/v1/editor-sessions` is the exception: it returns all open sessions of the caller at once, most recently changed first.
+`GET /api/v1/flows` can also be searched, filtered and sorted. Filters combine with AND.
+
+| Parameter | Values |
+|---|---|
+| `name` | Part of the name, ignoring case |
+| `status` | `ACTIVE`, `INACTIVE` |
+| `published` | `true` for flows with a published version, `false` for the others |
+| `newestVersionStatus` | `DRAFT`, `FINALIZED` |
+| `serviceId` | Flows with a stage of this service in the newest or the published version |
+| `sort` | `CREATED_AT` (default), `NAME`, `MODIFIED_AT`, `PUBLISHED_AT`, `NEWEST_VERSION_MODIFIED_AT` |
+| `direction` | `ASC` (default), `DESC` |
+
+- Unpublished flows come last when sorting by `PUBLISHED_AT`, in both directions.
+- `MODIFIED_AT` changes when the flow is renamed, described, switched on or off, or published. Saving a version changes `NEWEST_VERSION_MODIFIED_AT` instead.
+- A cursor belongs to the `sort` and `direction` it came from. Using it with others returns 400 `INVALID_CURSOR`. Start without a cursor when a filter changes.
+
+`GET /api/v1/editor-sessions` is the exception to paging: it returns all open sessions of the caller at once, most recently changed first.
 
 In the OpenAPI document every response field is required, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed. Types used in both directions, such as `FlowGraph`, have a separate request schema with the suffix `Input`, where fields can be left out.
 

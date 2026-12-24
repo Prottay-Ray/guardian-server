@@ -2,12 +2,14 @@ package io.github.prottayray.guardian.server.controller;
 
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
+import io.github.prottayray.guardian.server.requestdto.FlowSearchRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationResponse;
 import io.github.prottayray.guardian.server.security.EditorAccess;
 import io.github.prottayray.guardian.server.service.FlowQueryService;
+import io.github.prottayray.guardian.server.service.FlowSearchService;
 import io.github.prottayray.guardian.server.service.FlowService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,12 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FlowController {
 
+    private final FlowSearchService flowSearchService;
     private final FlowQueryService flowQueryService;
     private final FlowService flowService;
 
     @GetMapping
-    CursorPageResponse<FlowResponse> list(@ParameterObject @Valid CursorPageRequest page) {
-        return flowQueryService.list(page);
+    CursorPageResponse<FlowResponse> list(
+            @ParameterObject @Valid FlowSearchRequest search, @ParameterObject @Valid CursorPageRequest page) {
+        return flowSearchService.search(search, page);
     }
 
     @GetMapping("/{flowId}")

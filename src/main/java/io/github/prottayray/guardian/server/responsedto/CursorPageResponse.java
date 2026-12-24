@@ -7,15 +7,20 @@ import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import org.jspecify.annotations.Nullable;
 
+// The factory methods expect the rows fetched with CursorPageRequest.fetchLimit().
 public record CursorPageResponse<T>(List<T> items, @Nullable String nextCursor) {
 
-    // Expects the rows fetched with CursorPageRequest.fetchLimit().
     public static <E, T> CursorPageResponse<T> of(
             List<E> rows, CursorPageRequest request, ToLongFunction<E> id, Function<E, T> mapper) {
+        CursorPageResponse<E> page = of(rows, request, row -> CursorCodec.encodeId(id.applyAsLong(row)));
+        return new CursorPageResponse<>(page.items.stream().map(mapper).toList(), page.nextCursor);
+    }
+
+    public static <T> CursorPageResponse<T> of(List<T> rows, CursorPageRequest request, Function<T, String> cursor) {
         int limit = request.limit();
-        boolean hasMore = rows.size() > limit;
-        List<E> page = hasMore ? rows.subList(0, limit) : rows;
-        String nextCursor = hasMore ? CursorCodec.encodeId(id.applyAsLong(page.get(limit - 1))) : null;
-        return new CursorPageResponse<>(page.stream().map(mapper).toList(), nextCursor);
+        if (rows.size() <= limit) {
+            return new CursorPageResponse<>(rows, null);
+        }
+        return new CursorPageResponse<>(rows.subList(0, limit), cursor.apply(rows.get(limit - 1)));
     }
 }

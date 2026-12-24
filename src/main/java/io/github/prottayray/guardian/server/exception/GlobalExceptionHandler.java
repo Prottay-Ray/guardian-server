@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -55,7 +56,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<Map<String, String>> errors = exception.getBindingResult().getFieldErrors().stream()
-                .map(error -> Map.of("field", error.getField(), "message", String.valueOf(error.getDefaultMessage())))
+                .map(error -> Map.of("field", error.getField(), "message", messageOf(error)))
                 .toList();
         ProblemDetail problem = ProblemDetails.of(ErrorCode.INVALID_REQUEST, "The request is invalid");
         problem.setProperty("errors", errors);
@@ -79,6 +80,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static ResponseEntity<ProblemDetail> respond(ErrorCode code, String detail) {
         return ResponseEntity.of(ProblemDetails.of(code, detail)).build();
+    }
+
+    // The default message of a failed conversion names Java types.
+    private static String messageOf(FieldError error) {
+        return error.isBindingFailure() ? "is not a valid value" : String.valueOf(error.getDefaultMessage());
     }
 
     private static String constraintName(DataIntegrityViolationException exception) {
