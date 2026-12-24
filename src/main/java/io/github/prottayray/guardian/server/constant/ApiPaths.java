@@ -6,6 +6,8 @@ public final class ApiPaths {
     public static final String LOGIN = AUTH + "/login";
     public static final String LOGOUT = AUTH + "/logout";
     public static final String CSRF = AUTH + "/csrf";
+    public static final String AUTH_OPTIONS = AUTH + "/options";
+    public static final String FORGOT_PASSWORD = AUTH + "/forgot-password";
     public static final String SET_PASSWORD = AUTH + "/set-password";
     public static final String SET_PASSWORD_CHECK = SET_PASSWORD + "/check";
     public static final String USERS = "/api/v1/users";

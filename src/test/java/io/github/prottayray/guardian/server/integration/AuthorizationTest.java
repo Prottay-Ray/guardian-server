@@ -39,6 +39,8 @@ class AuthorizationTest extends FlowIntegrationTest {
             "POST " + SESSION + "/save",
             "POST " + SESSION + "/finalize",
             "GET /api/v1/auth/csrf",
+            "GET " + ApiPaths.AUTH_OPTIONS,
+            "POST " + ApiPaths.FORGOT_PASSWORD,
             "POST /api/v1/auth/reauthenticate",
             "POST /api/v1/auth/change-password",
             "POST " + ApiPaths.SET_PASSWORD,

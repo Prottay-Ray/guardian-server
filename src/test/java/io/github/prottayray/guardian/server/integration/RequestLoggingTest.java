@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IntegrationTest;
+import io.github.prottayray.guardian.server.support.PasswordLinkClient;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -56,22 +57,18 @@ class RequestLoggingTest extends IntegrationTest {
         Map<String, String> invitation =
                 Map.of("email", "invited@guardian.test", "displayName", "Invited Person", "role", "MEMBER");
         long userId = admin.post("/api/v1/users", invitation).json().path("id").asLong();
-        String url = admin.post("/api/v1/users/" + userId + "/password-link", null)
-                .json()
-                .path("url")
-                .asString();
-        String token = url.substring(url.indexOf("token=") + "token=".length());
-        Map<String, Object> newPassword = Map.of("userId", userId, "token", token, "password", "brand-new-password");
+        PasswordLinkClient link = PasswordLinkClient.of(
+                anonymous(),
+                admin.post("/api/v1/users/" + userId + "/password-link", null).json());
 
-        assertThat(anonymous().post("/api/v1/auth/set-password", newPassword).status())
-                .isEqualTo(204);
+        assertThat(link.setPassword().status()).isEqualTo(204);
         assertThat(output)
-                .contains("User " + userId + " set a password through a link")
+                .contains("User " + link.userId() + " set a password through a link")
                 .doesNotContain(
                         PASSWORD,
                         "wrong-password-value",
-                        "brand-new-password",
-                        token,
+                        PasswordLinkClient.NEW_PASSWORD,
+                        link.token(),
                         "@guardian.test",
                         "Invited Person",
                         admin.cookie("GUARDIAN_SESSION"),

@@ -6,7 +6,7 @@ Java 17, Spring Boot 4.2, PostgreSQL 14 or later, Redis 7.
 
 ## Run locally
 
-Start PostgreSQL and Redis:
+Start PostgreSQL, Redis and [Mailpit](https://mailpit.axllent.org), a mailbox for testing:
 
 ```bash
 docker compose up -d
@@ -29,6 +29,16 @@ GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD=<at least 12 characters> \
 ```
 
 The bootstrap administrator is only created while no users exist.
+
+To try the emails, also set these variables. Mailpit delivers nothing and shows every email at <http://localhost:8025>.
+
+```bash
+GUARDIAN_SMTP_ENABLED=true
+GUARDIAN_SMTP_HOST=localhost
+GUARDIAN_SMTP_PORT=1025
+GUARDIAN_SMTP_ENCRYPTION=NONE
+GUARDIAN_SMTP_FROM_ADDRESS=guardian@example.com
+```
 
 ## Concepts
 
@@ -127,6 +137,27 @@ Log IDs only. Never log passwords, tokens, secrets, signatures, emails, query st
 | `GUARDIAN_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `GUARDIAN_FORWARD_HEADERS_STRATEGY` | `none` | Set to `native` behind a trusted proxy, so rate limits see the client address |
 
+### Email
+
+Guardian can send password links through any SMTP server. This is optional. Without it, everything works the same, except that administrators pass on the links themselves and people ask them when they forgot their password.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GUARDIAN_SMTP_ENABLED` | `false` | Turns email on |
+| `GUARDIAN_SMTP_HOST`, `GUARDIAN_SMTP_PORT` | empty, `587` | Mail server |
+| `GUARDIAN_SMTP_USERNAME`, `GUARDIAN_SMTP_PASSWORD` | empty | Leave empty when the server needs no sign-in |
+| `GUARDIAN_SMTP_ENCRYPTION` | `STARTTLS` | `STARTTLS` (usually port 587), `TLS` (usually port 465) or `NONE` |
+| `GUARDIAN_SMTP_FROM_ADDRESS`, `GUARDIAN_SMTP_FROM_NAME` | empty, `Guardian` | Sender; the mail server has to accept the address |
+| `GUARDIAN_SMTP_SKIP_VERIFY` | `false` | Accepts any certificate. Only for testing |
+| `GUARDIAN_SMTP_EHLO_IDENTITY` | host name | Name that the server uses to introduce itself |
+
+- Email stays off while the host or the sender address is missing. The log says so at startup.
+- `STARTTLS` never falls back to an unencrypted connection.
+- A mail server that is down does not affect the health of Guardian. Administrators then receive the link to pass on. The reason of a failed email is in the log, without the address.
+- The templates are in `src/main/resources/email`. They use the colours of the console, in light and dark.
+
+### Master key
+
 To rotate the master key, add the new one as `GUARDIAN_SECRETS_KEYS_K2`, set `GUARDIAN_MASTER_KEY_ID=k2`, and keep the old key while credentials encrypted with it exist.
 
 ## API
@@ -163,6 +194,26 @@ Errors are `application/problem+json` with a stable `code`. Lists take `limit` a
 - A cursor belongs to the `sort` and `direction` it came from. Using it with others returns 400 `INVALID_CURSOR`. Start without a cursor when a filter changes.
 
 Some lists are short and returned at once, without `limit` and `cursor`: environments, projects, their services, members, and the caller's open editing sessions.
+
+#### Passwords
+
+A password is set with a link. It works once and expires after 24 hours for a new account and after 30 minutes for a reset. A new link replaces the previous one.
+
+An emailed link also needs the one-time code of 6 digits from the same email. The code expires with the link, and five wrong codes revoke both. A link that an administrator passes on has no code.
+
+| Request | Effect |
+|---|---|
+| `POST /api/v1/users` | Adds a user, and emails the link if email is on |
+| `POST /api/v1/users/{id}/password-link` | Emails a new link, or returns it |
+| `POST /api/v1/auth/forgot-password` | Emails a link to the given address. Works without signing in |
+| `POST /api/v1/auth/set-password/check` | Says whether a link is usable and needs a code |
+| `POST /api/v1/auth/set-password` | Sets the password |
+| `GET /api/v1/auth/options` | Says whether email is on. Works without signing in |
+
+- `delivery` of a link is `EMAILED`, `EMAIL_DISABLED` or `EMAIL_FAILED`. In the last two cases the answer contains the `url` to pass on.
+- After adding a user, `passwordLink` is null when email is off.
+- `forgot-password` answers 202 for every address, so it does not reveal who has an account. When email is off, it answers 409 `EMAIL_DISABLED`.
+- The email address of an account can never be changed.
 
 #### Publishing
 

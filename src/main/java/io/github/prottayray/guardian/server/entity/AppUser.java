@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.entity;
 
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -24,7 +25,9 @@ public class AppUser extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(updatable = false)
     private String email;
+
     private String displayName;
     private String passwordHash;
 
@@ -73,10 +76,9 @@ public class AppUser extends AuditableEntity {
         displayName = newDisplayName;
     }
 
-    // Every change to the login identity or permissions ends the user's existing sessions.
-    public void changeAccess(String newEmail, UserRole newRole, UserStatus newStatus) {
-        if (!newEmail.equals(email) || newRole != role || newStatus != status) {
-            email = newEmail;
+    // Every change to the permissions ends the user's existing sessions.
+    public void changeAccess(UserRole newRole, UserStatus newStatus) {
+        if (newRole != role || newStatus != status) {
             role = newRole;
             status = newStatus;
             invalidateSessions();

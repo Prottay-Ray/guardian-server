@@ -52,6 +52,8 @@ public class ConsoleSecurityConfig {
                         .permitAll()
                         .requestMatchers(
                                 ApiPaths.CSRF,
+                                ApiPaths.AUTH_OPTIONS,
+                                ApiPaths.FORGOT_PASSWORD,
                                 ApiPaths.SET_PASSWORD,
                                 ApiPaths.SET_PASSWORD_CHECK,
                                 ApiPaths.HEALTH_PATTERN)

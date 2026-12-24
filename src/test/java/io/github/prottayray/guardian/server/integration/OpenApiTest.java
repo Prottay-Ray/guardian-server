@@ -49,6 +49,7 @@ class OpenApiTest extends FlowIntegrationTest {
         assertThat(nullableFields("FlowResponse")).containsExactly("description");
         assertThat(nullableFields("FlowSettingResponse"))
                 .containsExactlyInAnyOrder("publishedByName", "modifiedByName");
+        assertThat(nullableFields("PasswordLinkResponse")).containsExactly("url");
         assertThat(nullableFields("StageNode"))
                 .containsExactlyInAnyOrder(
                         "serviceId",
@@ -100,6 +101,16 @@ class OpenApiTest extends FlowIntegrationTest {
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows"));
         assertMatches("/api/v1/editor-sessions", admin.get("/api/v1/editor-sessions"));
         assertMatches("/sdk/v1/flow-versions", sdk.pull(null));
+    }
+
+    @Test
+    void whenUserIsAdded_thenResponseMatchesTheDocument() {
+        Map<String, String> user = Map.of("email", "new@guardian.test", "displayName", "New", "role", "MEMBER");
+
+        JsonNode created = admin.post("/api/v1/users", user).json();
+
+        assertThat(created.path("email").asString()).isEqualTo("new@guardian.test");
+        assertMatches(schemas.path("InvitedUserResponse"), created, "created user");
     }
 
     @Test

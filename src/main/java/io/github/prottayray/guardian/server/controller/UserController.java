@@ -5,9 +5,12 @@ import io.github.prottayray.guardian.server.requestdto.CreateUserRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateUserRequest;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
+import io.github.prottayray.guardian.server.responsedto.InvitedUserResponse;
 import io.github.prottayray.guardian.server.responsedto.UserResponse;
 import io.github.prottayray.guardian.server.security.AdminOnly;
+import io.github.prottayray.guardian.server.service.PasswordLinkDeliveryService;
 import io.github.prottayray.guardian.server.service.UserService;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -28,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final PasswordLinkDeliveryService deliveryService;
 
     @GetMapping
     CursorPageResponse<UserResponse> list(@ParameterObject @Valid CursorPageRequest page) {
@@ -41,8 +45,8 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    UserResponse create(@Valid @RequestBody CreateUserRequest request) {
-        return userService.create(request);
+    InvitedUserResponse create(HttpSession session, @Valid @RequestBody CreateUserRequest request) {
+        return deliveryService.invite(request, session);
     }
 
     @PatchMapping("/{id}")

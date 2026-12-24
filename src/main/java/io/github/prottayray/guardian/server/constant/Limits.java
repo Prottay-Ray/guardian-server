@@ -14,6 +14,8 @@ public final class Limits {
     public static final int MIN_PASSWORD_LENGTH = 12;
     public static final int MAX_PASSWORD_LENGTH = 128;
     public static final int PASSWORD_TOKEN_LENGTH = 128;
+    public static final int PASSWORD_CODE_DIGITS = 6;
+    public static final int PASSWORD_CODE_ATTEMPTS = 5;
     public static final long MAX_GRACE_PERIOD_MS = 31_536_000_000L;
 
     public static final int STAGES_PER_FLOW = 200;

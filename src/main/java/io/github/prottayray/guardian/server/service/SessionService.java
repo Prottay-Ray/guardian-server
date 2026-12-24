@@ -1,6 +1,8 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.AppUser;
+import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.properties.AuthProperties;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
@@ -26,7 +28,13 @@ public class SessionService {
         log.debug("Recorded a password confirmation in the session");
     }
 
-    public boolean isRecentlyAuthenticated(HttpSession session) {
+    public void requireRecentAuthentication(HttpSession session) {
+        if (!isRecentlyAuthenticated(session)) {
+            throw new ApiException(ErrorCode.REAUTHENTICATION_REQUIRED, "Confirm your password to continue");
+        }
+    }
+
+    private boolean isRecentlyAuthenticated(HttpSession session) {
         return session != null
                 && session.getAttribute(AUTHENTICATED_AT) instanceof Long authenticatedAt
                 && clock.millis() - authenticatedAt

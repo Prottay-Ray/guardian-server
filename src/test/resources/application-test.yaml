@@ -1,6 +1,8 @@
 logging:
   level:
     io.github.prottayray.guardian.server: DEBUG
+    # The test mail server logs addresses and passwords.
+    com.icegreen.greenmail: WARN
 
 server:
   servlet:

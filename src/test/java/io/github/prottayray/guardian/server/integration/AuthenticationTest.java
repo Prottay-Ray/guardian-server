@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.prottayray.guardian.server.service.BootstrapAdminService;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IntegrationTest;
+import io.github.prottayray.guardian.server.support.PasswordLinkClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -12,10 +13,12 @@ import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
+import tools.jackson.databind.JsonNode;
 
 class AuthenticationTest extends IntegrationTest {
 
-    private static final String NEW_PASSWORD = "another-long-password";
+    private static final Map<String, String> NEW_USER =
+            Map.of("email", "new@guardian.test", "displayName", "New", "role", "MEMBER");
 
     @Autowired
     private BootstrapAdminService bootstrap;
@@ -107,76 +110,123 @@ class AuthenticationTest extends IntegrationTest {
 
         assertThat(client.post(
                                 "/api/v1/auth/change-password",
-                                Map.of("currentPassword", PASSWORD, "newPassword", NEW_PASSWORD))
+                                Map.of("currentPassword", PASSWORD, "newPassword", PasswordLinkClient.NEW_PASSWORD))
                         .status())
                 .isEqualTo(204);
 
         assertThat(client.get("/api/v1/auth/me").status()).isEqualTo(401);
         assertThat(other.get("/api/v1/auth/me").status()).isEqualTo(401);
-        assertThat(anonymous().login("admin@guardian.test", NEW_PASSWORD).status())
+        assertThat(anonymous()
+                        .login("admin@guardian.test", PasswordLinkClient.NEW_PASSWORD)
+                        .status())
                 .isEqualTo(204);
     }
 
     @Test
     void whenInvitedUserSetsPassword_thenAccountIsActivated() {
-        ApiClient admin = signedInAs("ADMIN");
-        long userId = invite(admin);
-        String token = issueToken(admin, userId);
+        PasswordLinkClient link = invite(signedInAs("ADMIN"));
 
-        assertThat(check(userId, token)).isTrue();
-        assertThat(setPassword(userId, token).status()).isEqualTo(204);
+        assertThat(link.isUsable()).isTrue();
+        assertThat(link.setPassword().status()).isEqualTo(204);
 
-        assertThat(anonymous().login("new@guardian.test", NEW_PASSWORD).status())
+        assertThat(anonymous()
+                        .login("new@guardian.test", PasswordLinkClient.NEW_PASSWORD)
+                        .status())
                 .isEqualTo(204);
     }
 
     @Test
-    void whenPasswordTokenIsReplayed_thenItIsRejected() {
+    void whenEmailIsDisabled_thenLinkIsCreatedSeparatelyAndNeedsNoCode() {
         ApiClient admin = signedInAs("ADMIN");
-        long userId = invite(admin);
-        String token = issueToken(admin, userId);
-        setPassword(userId, token);
 
-        assertThat(setPassword(userId, token).code()).isEqualTo("INVALID_PASSWORD_TOKEN");
+        ApiClient.Response created = admin.post("/api/v1/users", NEW_USER);
+        long userId = created.json().path("id").asLong();
+        assertThat(created.status()).isEqualTo(201);
+        assertThat(created.json().path("status").asString()).isEqualTo("INVITED");
+        assertThat(created.json().path("passwordLink").isNull()).isTrue();
+
+        JsonNode link =
+                admin.post("/api/v1/users/" + userId + "/password-link", null).json();
+        assertThat(link.path("delivery").asString()).isEqualTo("EMAIL_DISABLED");
+        assertThat(link.path("url").asString()).startsWith("https://console.test/set-password#user=" + userId);
+        PasswordLinkClient recipient = PasswordLinkClient.of(anonymous(), link);
+        assertThat(recipient.check().path("codeRequired").asBoolean()).isFalse();
+        assertThat(recipient.setPassword().status()).isEqualTo(204);
+    }
+
+    @Test
+    void whenEmailIsDisabled_thenForgottenPasswordNeedsAnAdministrator() {
+        ApiClient client = anonymous();
+
+        assertThat(client.get("/api/v1/auth/options")
+                        .json()
+                        .path("emailEnabled")
+                        .asBoolean())
+                .isFalse();
+        assertThat(client.post("/api/v1/auth/forgot-password", Map.of("email", "new@guardian.test"))
+                        .code())
+                .isEqualTo("EMAIL_DISABLED");
+    }
+
+    @Test
+    void whenPasswordTokenIsReplayed_thenItIsRejected() {
+        PasswordLinkClient link = invite(signedInAs("ADMIN"));
+        link.setPassword();
+
+        assertThat(link.setPassword().code()).isEqualTo("INVALID_PASSWORD_TOKEN");
     }
 
     @Test
     void whenPasswordLinkIsReissued_thenOlderTokenIsRejected() {
         ApiClient admin = signedInAs("ADMIN");
-        long userId = invite(admin);
-        String older = issueToken(admin, userId);
-        String newer = issueToken(admin, userId);
+        PasswordLinkClient older = invite(admin);
+        PasswordLinkClient newer = PasswordLinkClient.of(
+                anonymous(),
+                admin.post("/api/v1/users/" + older.userId() + "/password-link", null)
+                        .json());
 
-        assertThat(setPassword(userId, older).status()).isEqualTo(400);
-        assertThat(setPassword(userId, newer).status()).isEqualTo(204);
+        assertThat(older.setPassword().status()).isEqualTo(400);
+        assertThat(newer.setPassword().status()).isEqualTo(204);
     }
 
     @Test
     void whenPasswordTokenExpires_thenItIsRejected() {
-        ApiClient admin = signedInAs("ADMIN");
-        long userId = invite(admin);
-        String token = issueToken(admin, userId);
-        assertThat(redis.getExpire("AUTH:PASSWORD_ACTION:" + userId)).isPositive();
+        PasswordLinkClient link = invite(signedInAs("ADMIN"));
+        String key = "AUTH:PASSWORD_ACTION:" + link.userId();
+        assertThat(redis.getExpire(key)).isPositive();
 
-        redis.expire("AUTH:PASSWORD_ACTION:" + userId, Duration.ZERO);
+        redis.expire(key, Duration.ZERO);
 
-        assertThat(setPassword(userId, token).status()).isEqualTo(400);
+        assertThat(link.setPassword().status()).isEqualTo(400);
     }
 
     @Test
     void whenAccountChangesAfterLinkIsIssued_thenTokenIsRejected() {
         ApiClient admin = signedInAs("ADMIN");
-        long userId = invite(admin);
-        String token = issueToken(admin, userId);
-        admin.patch("/api/v1/users/" + userId, Map.of("role", "ADMIN"));
+        PasswordLinkClient link = invite(admin);
+        admin.patch("/api/v1/users/" + link.userId(), Map.of("role", "ADMIN"));
 
-        assertThat(setPassword(userId, token).status()).isEqualTo(400);
+        assertThat(link.setPassword().status()).isEqualTo(400);
+    }
+
+    @Test
+    void whenUserIsUpdated_thenEmailStaysTheSame() {
+        ApiClient admin = signedInAs("ADMIN");
+        long userId = createUser("member@guardian.test", "MEMBER");
+
+        ApiClient.Response updated = admin.patch(
+                "/api/v1/users/" + userId, Map.of("email", "other@guardian.test", "displayName", "Renamed"));
+
+        assertThat(updated.json().path("displayName").asString()).isEqualTo("Renamed");
+        assertThat(updated.json().path("email").asString()).isEqualTo("member@guardian.test");
+        assertThat(admin.get("/api/v1/users/" + userId).json().path("email").asString())
+                .isEqualTo("member@guardian.test");
     }
 
     @Test
     void whenAuthenticationIsNotRecent_thenPasswordLinkRequiresReauthentication() {
         ApiClient admin = signedInAs("ADMIN");
-        long userId = invite(admin);
+        long userId = invite(admin).userId();
         String sessionKey = redis.keys("spring:session:sessions:*").stream()
                 .filter(key ->
                         redis.opsForHash().getOperations().type(key).code().equals("hash"))
@@ -283,32 +333,10 @@ class AuthenticationTest extends IntegrationTest {
                 .isEqualTo("email");
     }
 
-    private long invite(ApiClient admin) {
-        return admin.post("/api/v1/users", Map.of("email", "new@guardian.test", "displayName", "New", "role", "MEMBER"))
-                .json()
-                .path("id")
-                .asLong();
-    }
-
-    private String issueToken(ApiClient admin, long userId) {
-        String url = admin.post("/api/v1/users/" + userId + "/password-link", null)
-                .json()
-                .path("url")
-                .asString();
-        assertThat(url).startsWith("https://console.test/set-password#user=" + userId);
-        return url.substring(url.indexOf("token=") + 6);
-    }
-
-    private boolean check(long userId, String token) {
-        return anonymous()
-                .post("/api/v1/auth/set-password/check", Map.of("userId", userId, "token", token))
-                .json()
-                .path("usable")
-                .asBoolean();
-    }
-
-    private ApiClient.Response setPassword(long userId, String token) {
-        return anonymous()
-                .post("/api/v1/auth/set-password", Map.of("userId", userId, "token", token, "password", NEW_PASSWORD));
+    private PasswordLinkClient invite(ApiClient admin) {
+        long userId = admin.post("/api/v1/users", NEW_USER).json().path("id").asLong();
+        return PasswordLinkClient.of(
+                anonymous(),
+                admin.post("/api/v1/users/" + userId + "/password-link", null).json());
     }
 }

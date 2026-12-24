@@ -70,7 +70,7 @@ public class UserService {
             throw new ApiException(
                     ErrorCode.LAST_ADMIN, "The last active administrator cannot be demoted or deactivated");
         }
-        user.changeAccess(resolveEmail(user, request.email()), role, status);
+        user.changeAccess(role, status);
         Optional.ofNullable(request.displayName()).ifPresent(user::rename);
         log.info("Updated user {}: role {}, status {}", id, role, status);
         return UserMapper.toResponse(users.saveAndFlush(user));
@@ -88,16 +88,6 @@ public class UserService {
             return user.getStatus();
         }
         return requested == UserStatus.ACTIVE && !user.hasPassword() ? UserStatus.INVITED : requested;
-    }
-
-    private String resolveEmail(AppUser user, String requested) {
-        if (requested == null) {
-            return user.getEmail();
-        }
-        if (!requested.equalsIgnoreCase(user.getEmail())) {
-            requireEmailAvailable(requested);
-        }
-        return requested;
     }
 
     private void requireEmailAvailable(String email) {
