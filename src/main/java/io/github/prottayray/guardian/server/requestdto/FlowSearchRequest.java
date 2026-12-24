@@ -1,8 +1,8 @@
 package io.github.prottayray.guardian.server.requestdto;
 
 import io.github.prottayray.guardian.server.constant.Limits;
-import io.github.prottayray.guardian.server.enums.EntityStatus;
 import io.github.prottayray.guardian.server.enums.FlowSort;
+import io.github.prottayray.guardian.server.enums.FlowStatus;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.model.FlowFilter;
 import io.github.prottayray.guardian.server.model.FlowOrder;
@@ -15,15 +15,23 @@ import org.springframework.data.domain.Sort;
 public record FlowSearchRequest(
         @Schema(description = "Part of the flow name, ignoring case") @Size(max = Limits.NAME_LENGTH) String name,
 
-        EntityStatus status,
+        FlowStatus status,
 
-        @Schema(description = "Whether the flow has a published version")
+        @Schema(description = "Whether the flow is switched on in an environment, or in the given one")
         Boolean published,
+
+        @Schema(description = "Used together with published, which is true unless given")
+        Long environmentId,
 
         FlowVersionStatus newestVersionStatus,
 
-        @Schema(description = "A service with a stage in the newest or the published version")
+        @Schema(description = "A service with a stage in the newest or a published version")
         Long serviceId,
+
+        Long projectId,
+
+        @Schema(description = "Whether the caller has access to the flow, but not to its project")
+        Boolean sharedWithMe,
 
         @Schema(
                 description = "Flows without the sorted value come last in both directions",
@@ -40,7 +48,14 @@ public record FlowSearchRequest(
     public FlowFilter filter() {
         String namePart = Texts.blankToNull(name);
         return new FlowFilter(
-                namePart == null ? null : namePart.strip(), status, published, newestVersionStatus, serviceId);
+                namePart == null ? null : namePart.strip(),
+                status,
+                published == null && environmentId != null ? Boolean.TRUE : published,
+                environmentId,
+                newestVersionStatus,
+                serviceId,
+                projectId,
+                sharedWithMe);
     }
 
     public FlowOrder order() {

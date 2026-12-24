@@ -22,23 +22,32 @@ class SchemaMigrationTest extends IntegrationTest {
         userId = createUser("schema@guardian.test", "ADMIN");
         serviceId = insert(
                 "insert into service (name, credential_rotation_grace_period_ms) values ('booking', 0) returning id");
-        flowA = insert("insert into flow (name) values ('A') returning id");
-        flowB = insert("insert into flow (name) values ('B') returning id");
+        flowA = insert("insert into flow (project_id, name) values (1, 'A') returning id");
+        flowB = insert("insert into flow (project_id, name) values (1, 'B') returning id");
         versionA = insert("insert into flow_version (flow_id, version) values (%d, 1) returning id".formatted(flowA));
         versionB = insert("insert into flow_version (flow_id, version) values (%d, 1) returning id".formatted(flowB));
     }
 
     @Test
-    void whenPublishedVersionBelongsToAnotherFlow_thenPointerIsRejected() {
-        assertRejected(
-                "update flow set published_version_id = %d, published_at = now(), published_by = %d where id = %d"
-                        .formatted(versionB, userId, flowA));
+    void whenPublishedVersionBelongsToAnotherFlow_thenSettingIsRejected() {
+        assertRejected(setting(versionB, "{}"));
+    }
+
+    @Test
+    void whenSecondSettingCoversTheWholeEnvironment_thenItIsRejected() {
+        jdbc.sql(setting(versionA, "{}")).update();
+        jdbc.sql(setting(versionA, "{team-a}")).update();
+
+        assertRejected(setting(versionA, "{}"));
     }
 
     @Test
     void whenPublicationReferencesAnotherFlowsVersion_thenItIsRejected() {
-        assertRejected("insert into flow_publication (flow_id, flow_version_id, published_by) values (%d, %d, %d)"
-                .formatted(flowA, versionB, userId));
+        assertRejected("""
+                insert into flow_publication (
+                  flow_id, environment_id, flow_version_id, audience_ids, enforcement_mode, enabled, published_by)
+                values (%d, 1, %d, '{}', 'MONITOR', true, %d)
+                """.formatted(flowA, versionB, userId));
     }
 
     @Test
@@ -91,28 +100,39 @@ class SchemaMigrationTest extends IntegrationTest {
     @Test
     void whenEmailDiffersOnlyInCase_thenItIsRejected() {
         assertRejected(
-                "insert into app_user (email, display_name, role) values ('SCHEMA@guardian.test', 'x', 'VIEWER')");
+                "insert into app_user (email, display_name, role) values ('SCHEMA@guardian.test', 'x', 'MEMBER')");
     }
 
     @Test
     void whenHmacCredentialHasNoSecretMaterial_thenItIsRejected() {
-        assertRejected("insert into service_credential (service_id, type) values (%d, 'HMAC')".formatted(serviceId));
+        assertRejected("insert into service_credential (service_id, environment_id, type) values (%d, 1, 'HMAC')"
+                .formatted(serviceId));
     }
 
     @Test
     void whenHmacCredentialHasReferenceAndCiphertext_thenItIsRejected() {
         assertRejected(
-                "insert into service_credential (service_id, type, secret_reference, secret_ciphertext) values (%d, 'HMAC', 'r', 'c')"
+                "insert into service_credential (service_id, environment_id, type, secret_reference, secret_ciphertext) values (%d, 1, 'HMAC', 'r', 'c')"
                         .formatted(serviceId));
     }
 
     @Test
     void whenSecondActiveCredentialIsAdded_thenItIsRejected() {
-        String sql = "insert into service_credential (service_id, type, secret_ciphertext) values (%d, 'HMAC', 'c')"
-                .formatted(serviceId);
+        String sql =
+                "insert into service_credential (service_id, environment_id, type, secret_ciphertext) values (%d, 1, 'HMAC', 'c')"
+                        .formatted(serviceId);
         jdbc.sql(sql).update();
 
         assertRejected(sql);
+    }
+
+    private String setting(long versionId, String audienceIds) {
+        return """
+                insert into flow_environment (
+                  flow_id, environment_id, audience_ids, flow_version_id, enforcement_mode, enabled,
+                  published_by, published_at, modified_by, modified_at)
+                values (%d, 1, '%s', %d, 'MONITOR', true, %d, now(), %d, now())
+                """.formatted(flowA, audienceIds, versionId, userId, userId);
     }
 
     private long insertStage(long versionId) {

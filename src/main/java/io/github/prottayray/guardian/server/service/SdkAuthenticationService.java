@@ -3,10 +3,12 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
 import io.github.prottayray.guardian.server.enums.CredentialType;
+import io.github.prottayray.guardian.server.enums.EntityStatus;
 import io.github.prottayray.guardian.server.exception.SdkAuthenticationException;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
 import io.github.prottayray.guardian.server.model.SignedRequest;
 import io.github.prottayray.guardian.server.properties.SdkProperties;
+import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.NonceRepository;
 import io.github.prottayray.guardian.server.repository.ServiceCredentialRepository;
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Service;
 public class SdkAuthenticationService {
 
     private final ManagedServiceRepository services;
+    private final EnvironmentRepository environments;
     private final ServiceCredentialRepository credentials;
     private final NonceRepository nonces;
     private final SecretStore secretStore;
@@ -39,11 +42,20 @@ public class SdkAuthenticationService {
                 .findByIdAndServiceId(parseNumber(request.credentialId()), service.getId())
                 .filter(candidate -> candidate.getType() == CredentialType.HMAC)
                 .filter(candidate -> candidate.isUsableAt(clock.instant()))
-                .orElseThrow(() -> new SdkAuthenticationException("unknown, expired or revoked credential"));
+                .filter(candidate ->
+                        environments.existsByIdAndStatus(candidate.getEnvironmentId(), EntityStatus.ACTIVE))
+                .orElseThrow(() -> new SdkAuthenticationException(
+                        "unknown, expired or revoked credential, or inactive environment"));
         requireSignature(request.sign(secretStore.retrieve(credential)), signature);
         reserveNonce(credential.getId(), request.nonce());
         log.debug("Authenticated service {} with credential {}", service.getId(), credential.getId());
-        return new SdkIdentity(service.getId(), service.getName(), credential.getId(), request.instanceId());
+        return new SdkIdentity(
+                service.getId(),
+                service.getName(),
+                credential.getEnvironmentId(),
+                credential.getId(),
+                request.instanceId(),
+                request.audienceId());
     }
 
     private void requireFresh(String timestamp) {

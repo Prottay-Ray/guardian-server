@@ -28,7 +28,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 class DraftValidatorTest {
 
     private static final long SERVICE = 1;
-    private static final ServiceAvailability SERVICES = new ServiceAvailability(Set.of(SERVICE), Set.of(SERVICE));
+    private static final ServiceAvailability SERVICES =
+            new ServiceAvailability(Set.of(SERVICE), Set.of(SERVICE), Set.of(SERVICE));
 
     @Test
     void whenNameIsTooLong_thenDraftIsRejected() {

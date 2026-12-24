@@ -1,5 +1,9 @@
 package io.github.prottayray.guardian.server.entity;
 
+import io.github.prottayray.guardian.server.model.PublicationNote;
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -9,6 +13,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// One entry of the history. There is no previous state for a new setting and no new state for a removed one.
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -19,16 +24,39 @@ public class FlowPublication {
     private Long id;
 
     private Long flowId;
-    private Long flowVersionId;
-    private Long previousVersionId;
+
+    private Long environmentId;
+
+    @Embedded
+    @AttributeOverride(name = "flowVersionId", column = @Column(name = "previous_version_id"))
+    @AttributeOverride(
+            name = "audienceIds",
+            column = @Column(name = "previous_audience_ids", columnDefinition = "varchar(128)[]"))
+    @AttributeOverride(name = "enforcementMode", column = @Column(name = "previous_enforcement_mode"))
+    @AttributeOverride(name = "enabled", column = @Column(name = "previous_enabled"))
+    private PublicationState previousState;
+
+    @Embedded
+    private PublicationState newState;
+
+    private String comment;
+
     private Long publishedBy;
+
     private Instant publishedAt;
 
-    FlowPublication(long flowId, long flowVersionId, Long previousVersionId, long publishedBy, Instant publishedAt) {
+    public FlowPublication(
+            long flowId,
+            long environmentId,
+            PublicationState previousState,
+            PublicationState newState,
+            PublicationNote note) {
         this.flowId = flowId;
-        this.flowVersionId = flowVersionId;
-        this.previousVersionId = previousVersionId;
-        this.publishedBy = publishedBy;
-        this.publishedAt = publishedAt;
+        this.environmentId = environmentId;
+        this.previousState = previousState;
+        this.newState = newState;
+        comment = note.comment();
+        publishedBy = note.actorId();
+        publishedAt = note.at();
     }
 }

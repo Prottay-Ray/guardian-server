@@ -25,7 +25,7 @@ public class ActiveUserDetailsService implements UserDetailsService {
     }
 
     private static UserDetails toDetails(AppUser user) {
-        SessionIdentity identity = new SessionIdentity(user.getId(), user.getAuthenticationVersion());
+        SessionIdentity identity = new SessionIdentity(user.getId(), user.getAuthenticationVersion(), user.isAdmin());
         return User.withUsername(identity.toUsername())
                 .password(user.getPasswordHash())
                 .roles(user.getRole().name())

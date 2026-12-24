@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.entity;
 
-import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.model.VersionContent;
 import jakarta.persistence.Column;
@@ -37,10 +36,6 @@ public class FlowVersion extends AuditableEntity {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private EnforcementMode enforcementMode;
-
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private FlowVersionStatus status;
 
     private UUID editorSessionId;
@@ -64,7 +59,6 @@ public class FlowVersion extends AuditableEntity {
 
     private void apply(VersionContent content) {
         contextPropagationEnabled = content.graph().contextPropagationEnabled();
-        enforcementMode = content.graph().enforcementMode();
         status = content.status();
         editorSessionId = content.editorSessionId();
         editorRevision = content.editorRevision();

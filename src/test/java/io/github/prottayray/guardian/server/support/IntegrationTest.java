@@ -1,5 +1,7 @@
 package io.github.prottayray.guardian.server.support;
 
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,6 +20,11 @@ import org.springframework.test.context.ActiveProfiles;
 public abstract class IntegrationTest {
 
     protected static final String PASSWORD = "correct-horse-battery";
+    protected static final long MAIN = 1;
+    protected static final long DEVELOPMENT = 1;
+    protected static final long STAGING = 2;
+    protected static final long PRODUCTION = 3;
+    protected static final Map<String, Long> IN_DEVELOPMENT = Map.of("environmentId", DEVELOPMENT);
     private static String passwordHash;
 
     @Autowired
@@ -36,6 +43,11 @@ public abstract class IntegrationTest {
     void resetState() {
         jdbc.sql("truncate app_user, service, flow, flow_version restart identity cascade")
                 .update();
+        jdbc.sql("""
+                        insert into environment (name, type)
+                        values ('Development', 'DEVELOPMENT'), ('Staging', 'STAGING'), ('Production', 'PRODUCTION')
+                        """).update();
+        jdbc.sql("insert into project (name) values ('Main')").update();
         redis.execute((RedisCallback<Void>) connection -> {
             connection.serverCommands().flushDb();
             return null;
@@ -67,9 +79,20 @@ public abstract class IntegrationTest {
         return client;
     }
 
-    protected ApiClient signedInAs(String role) {
-        String email = role.toLowerCase() + "@guardian.test";
-        createUser(email, role);
+    // Someone with one of the access levels is a member of the project "Main".
+    protected ApiClient signedInAs(String roleOrLevel) {
+        String email = roleOrLevel.toLowerCase() + "@guardian.test";
+        if (List.of("ADMIN", "MEMBER").contains(roleOrLevel)) {
+            createUser(email, roleOrLevel);
+        } else {
+            addToProject(MAIN, createUser(email, "MEMBER"), roleOrLevel);
+        }
         return signIn(email);
+    }
+
+    protected void addToProject(long projectId, long userId, String level) {
+        jdbc.sql("insert into project_member (project_id, user_id, access_level) values (?, ?, ?::access_level)")
+                .params(projectId, userId, level)
+                .update();
     }
 }

@@ -1,27 +1,19 @@
 package io.github.prottayray.guardian.server.service;
 
-import io.github.prottayray.guardian.server.entity.FlowVersion;
-import io.github.prottayray.guardian.server.entity.ManagedService;
-import io.github.prottayray.guardian.server.entity.Stage;
-import io.github.prottayray.guardian.server.entity.StageConnector;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.mapper.ConfigurationMapper;
 import io.github.prottayray.guardian.server.model.DeliverableVersion;
+import io.github.prottayray.guardian.server.model.SdkIdentity;
 import io.github.prottayray.guardian.server.model.SnapshotCursor;
+import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
-import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
-import io.github.prottayray.guardian.server.repository.StageConnectorRepository;
-import io.github.prottayray.guardian.server.repository.StageRepository;
 import io.github.prottayray.guardian.server.requestdto.ConfigurationPageRequest;
 import io.github.prottayray.guardian.server.responsedto.ConfigurationPageResponse;
-import io.github.prottayray.guardian.server.responsedto.FlowVersionConfigurationResponse;
+import io.github.prottayray.guardian.server.responsedto.SdkEnvironmentResponse;
 import io.github.prottayray.guardian.server.util.Hashing;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,23 +27,24 @@ import tools.jackson.databind.json.JsonMapper;
 public class ConfigurationService {
 
     private static final String CONTRACT_VERSION = "1";
+    private static final String NO_AUDIENCE = "";
 
+    private final EnvironmentRepository environments;
     private final FlowVersionRepository versions;
-    private final StageRepository stages;
-    private final StageConnectorRepository connectors;
-    private final ManagedServiceRepository services;
+    private final ConfigurationAssembler configurationAssembler;
     private final JsonMapper jsonMapper;
 
     @Transactional(readOnly = true)
-    public String currentSnapshotId(long serviceId) {
-        return snapshotId(versions.findDeliverable(serviceId));
+    public String currentSnapshotId(SdkIdentity caller) {
+        return snapshotId(caller, findEnvironment(caller), findDeliverable(caller));
     }
 
     // Repeatable read keeps the snapshot ID and the graphs of one page consistent.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public ConfigurationPageResponse getPage(long serviceId, ConfigurationPageRequest request) {
-        List<DeliverableVersion> deliverable = versions.findDeliverable(serviceId);
-        String snapshotId = snapshotId(deliverable);
+    public ConfigurationPageResponse getPage(SdkIdentity caller, ConfigurationPageRequest request) {
+        SdkEnvironmentResponse environment = findEnvironment(caller);
+        List<DeliverableVersion> deliverable = findDeliverable(caller);
+        String snapshotId = snapshotId(caller, environment, deliverable);
         long afterVersionId = request.snapshotCursor()
                 .map(cursor -> requireSameSnapshot(cursor, snapshotId))
                 .orElse(0L);
@@ -63,8 +56,14 @@ public class ConfigurationService {
         String nextCursor = remaining.size() > page.size()
                 ? new SnapshotCursor(snapshotId, page.get(page.size() - 1).versionId()).encode()
                 : null;
-        log.debug("Delivering {} of {} flow versions to service {}", page.size(), deliverable.size(), serviceId);
-        return new ConfigurationPageResponse(CONTRACT_VERSION, snapshotId, load(page), nextCursor);
+        log.debug("Delivering {} of {} flow versions to {}", page.size(), deliverable.size(), caller);
+        return new ConfigurationPageResponse(
+                CONTRACT_VERSION,
+                snapshotId,
+                environment,
+                caller.audienceId(),
+                configurationAssembler.assemble(page),
+                nextCursor);
     }
 
     private static long requireSameSnapshot(SnapshotCursor cursor, String snapshotId) {
@@ -75,36 +74,23 @@ public class ConfigurationService {
         return cursor.afterVersionId();
     }
 
-    private String snapshotId(List<DeliverableVersion> deliverable) {
-        return Hashing.sha256Hex(CONTRACT_VERSION + jsonMapper.writeValueAsString(deliverable));
+    private SdkEnvironmentResponse findEnvironment(SdkIdentity caller) {
+        return ConfigurationMapper.toResponse(
+                environments.findById(caller.environmentId()).orElseThrow());
     }
 
-    private List<FlowVersionConfigurationResponse> load(List<DeliverableVersion> page) {
-        if (page.isEmpty()) {
-            return List.of();
-        }
-        List<Long> versionIds = page.stream().map(DeliverableVersion::versionId).toList();
-        Map<Long, FlowVersion> versionsById = versions.findAllById(versionIds).stream()
-                .collect(Collectors.toMap(FlowVersion::getId, Function.identity()));
-        List<Stage> stageRows = stages.findByVersions(versionIds);
-        Map<Long, List<Stage>> stagesByVersion =
-                stageRows.stream().collect(Collectors.groupingBy(Stage::getFlowVersionId));
-        Map<Long, List<StageConnector>> connectorsByVersion = connectors.findByVersions(versionIds).stream()
-                .collect(Collectors.groupingBy(StageConnector::getFlowVersionId));
-        Map<Long, String> serviceNames = serviceNames(stageRows);
-        return page.stream()
-                .map(row -> ConfigurationMapper.toResponse(
-                        row,
-                        versionsById.get(row.versionId()),
-                        stagesByVersion.get(row.versionId()),
-                        connectorsByVersion.getOrDefault(row.versionId(), List.of()),
-                        serviceNames))
-                .toList();
+    private List<DeliverableVersion> findDeliverable(SdkIdentity caller) {
+        return versions.findDeliverable(
+                caller.serviceId(),
+                caller.environmentId(),
+                Objects.requireNonNullElse(caller.audienceId(), NO_AUDIENCE));
     }
 
-    private Map<Long, String> serviceNames(List<Stage> stageRows) {
-        Set<Long> serviceIds = stageRows.stream().map(Stage::getServiceId).collect(Collectors.toSet());
-        return services.findAllById(serviceIds).stream()
-                .collect(Collectors.toMap(ManagedService::getId, ManagedService::getName));
+    // Covers everything that can change in the response.
+    private String snapshotId(
+            SdkIdentity caller, SdkEnvironmentResponse environment, List<DeliverableVersion> deliverable) {
+        String audienceId = Objects.requireNonNullElse(caller.audienceId(), NO_AUDIENCE);
+        return Hashing.sha256Hex(
+                jsonMapper.writeValueAsString(List.of(CONTRACT_VERSION, environment, audienceId, deliverable)));
     }
 }

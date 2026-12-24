@@ -9,9 +9,9 @@ import java.util.List;
 public final class FlowValidator {
 
     private static final List<FlowRule> RULES = List.of(
-            new EnabledModeRule(),
             new StructureRule(),
             new ServiceStatusRule(),
+            new ProjectServiceRule(),
             new StorageRule(),
             new RepetitionRule(),
             new IdentifierRule(),

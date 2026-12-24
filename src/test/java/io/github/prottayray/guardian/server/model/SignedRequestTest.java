@@ -27,7 +27,8 @@ class SignedRequestTest {
                         vector.path("credentialId").asString(),
                         vector.path("timestamp").asString(),
                         vector.path("nonce").asString(),
-                        vector.path("instanceId").asString());
+                        vector.path("instanceId").asString(),
+                        vector.path("audienceId").asString(null));
 
                 assertThat(request.canonicalForm())
                         .isEqualTo(vector.path("canonicalForm").asString());

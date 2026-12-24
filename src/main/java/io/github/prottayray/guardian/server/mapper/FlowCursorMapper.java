@@ -4,6 +4,9 @@ import io.github.prottayray.guardian.server.enums.FlowSort;
 import io.github.prottayray.guardian.server.model.FlowCursor;
 import io.github.prottayray.guardian.server.model.FlowOrder;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
+import io.github.prottayray.guardian.server.responsedto.FlowSettingResponse;
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -13,12 +16,19 @@ public final class FlowCursorMapper {
             FlowSort.NAME, FlowResponse::name,
             FlowSort.CREATED_AT, FlowResponse::createdAt,
             FlowSort.MODIFIED_AT, FlowResponse::modifiedAt,
-            FlowSort.PUBLISHED_AT, FlowResponse::publishedAt,
+            FlowSort.PUBLISHED_AT, FlowCursorMapper::lastPublishedAt,
             FlowSort.NEWEST_VERSION_MODIFIED_AT, flow -> flow.newestVersion().modifiedAt());
 
     private FlowCursorMapper() {}
 
     public static FlowCursor toCursor(FlowResponse flow, FlowOrder order) {
         return new FlowCursor(order, flow.id(), SORT_VALUES.get(order.sort()).apply(flow));
+    }
+
+    private static Instant lastPublishedAt(FlowResponse flow) {
+        return flow.settings().stream()
+                .map(FlowSettingResponse::publishedAt)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
     }
 }

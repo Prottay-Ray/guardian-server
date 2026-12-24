@@ -29,7 +29,8 @@ class ActorNameTest extends FlowIntegrationTest {
         JsonNode versions = viewer.get(flow + "/versions").json();
         JsonNode publications = viewer.get(flow + "/publications").json();
 
-        assertThat(flowJson.path("publishedByName").asString()).isEqualTo(ADMIN_NAME);
+        JsonNode setting = flowJson.path("settings").get(0);
+        assertThat(setting.path("publishedByName").asString()).isEqualTo(ADMIN_NAME);
         assertThat(versions.path("items").get(0).path("createdByName").asString())
                 .isEqualTo(ADMIN_NAME);
         assertThat(versions.path("items").get(0).path("modifiedByName").asString())
@@ -52,7 +53,10 @@ class ActorNameTest extends FlowIntegrationTest {
     @Test
     void whenCredentialIsRevoked_thenBothActorsAreNamed() {
         String credentials = "/api/v1/services/" + serviceId + "/credentials";
-        long id = admin.post(credentials, null).json().path("credentialId").asLong();
+        long id = admin.post(credentials, IN_DEVELOPMENT)
+                .json()
+                .path("credentialId")
+                .asLong();
         JsonNode active = admin.get(credentials).json().path("items").get(0);
 
         JsonNode revoked = admin.post(credentials + "/" + id + "/revoke", null).json();
@@ -76,10 +80,5 @@ class ActorNameTest extends FlowIntegrationTest {
         assertThat(version.path("createdBy").isNull()).isTrue();
         assertThat(version.path("createdByName").isNull()).isTrue();
         assertThat(version.path("modifiedByName").isNull()).isTrue();
-        assertThat(admin.get("/api/v1/flows/" + flowId)
-                        .json()
-                        .path("publishedByName")
-                        .isNull())
-                .isTrue();
     }
 }

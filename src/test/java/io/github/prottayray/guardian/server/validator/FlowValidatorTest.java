@@ -14,7 +14,6 @@ import static io.github.prottayray.guardian.server.support.BookingFlow.withValid
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
-import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.enums.IssueCode;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
 import io.github.prottayray.guardian.server.model.Connector;
@@ -34,7 +33,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class FlowValidatorTest {
 
     private static final long SERVICE = 1;
-    private static final ServiceAvailability ALL_ACTIVE = new ServiceAvailability(Set.of(SERVICE), Set.of(SERVICE));
+    private static final ServiceAvailability ALL_ACTIVE =
+            new ServiceAvailability(Set.of(SERVICE), Set.of(SERVICE), Set.of(SERVICE));
 
     private final FlowGraph valid = BookingFlow.graph(SERVICE);
 
@@ -53,8 +53,7 @@ class FlowValidatorTest {
 
     @Test
     void whenFlowHasSingleStage_thenItIsRejected() {
-        FlowGraph graph = new FlowGraph(
-                true, EnforcementMode.ENFORCE, List.of(valid.stages().get(0)), List.of());
+        FlowGraph graph = new FlowGraph(true, List.of(valid.stages().get(0)), List.of());
 
         assertThat(codes(graph)).contains(IssueCode.START_COUNT, IssueCode.NO_END);
     }
@@ -73,7 +72,6 @@ class FlowValidatorTest {
     void whenStageIsDisconnected_thenItIsUnreachable() {
         FlowGraph graph = new FlowGraph(
                 true,
-                EnforcementMode.ENFORCE,
                 valid.stages(),
                 List.of(
                         new Connector(CREATE, INITIATE),
@@ -90,7 +88,6 @@ class FlowValidatorTest {
     void whenCycleHasNoExit_thenPathToEndIsMissing() {
         FlowGraph graph = new FlowGraph(
                 true,
-                EnforcementMode.ENFORCE,
                 valid.stages(),
                 List.of(
                         new Connector(CREATE, INITIATE),
@@ -106,18 +103,20 @@ class FlowValidatorTest {
     }
 
     @Test
-    void whenNothingIsEnabled_thenFlowIsRejected() {
-        FlowGraph graph = new FlowGraph(false, EnforcementMode.DISABLED, valid.stages(), valid.connectors());
-
-        assertThat(codes(graph)).containsExactly(IssueCode.NOTHING_ENABLED);
-    }
-
-    @Test
     void whenServiceIsInactive_thenFlowIsRejected() {
-        assertThat(FlowValidator.validate(valid, new ServiceAvailability(Set.of(SERVICE), Set.of()))
+        assertThat(FlowValidator.validate(valid, new ServiceAvailability(Set.of(SERVICE), Set.of(), Set.of(SERVICE)))
                         .errors())
                 .extracting(ValidationIssue::code)
                 .containsOnly(IssueCode.INACTIVE_SERVICE);
+    }
+
+    @Test
+    void whenServiceIsNotAssignedToProject_thenFlowIsRejected() {
+        ServiceAvailability notAssigned = new ServiceAvailability(Set.of(SERVICE), Set.of(SERVICE), Set.of());
+
+        assertThat(FlowValidator.validate(valid, notAssigned).errors())
+                .extracting(ValidationIssue::code)
+                .containsOnly(IssueCode.SERVICE_NOT_IN_PROJECT);
     }
 
     @Test
@@ -347,7 +346,7 @@ class FlowValidatorTest {
     void whenDraftStageHasNoNameOrKnownService_thenDraftIsRejected() {
         FlowGraph graph = withStage(valid, CREATE, stage -> withName(stage, " "));
 
-        assertThat(DraftValidator.validate(graph, new ServiceAvailability(Set.of(), Set.of()))
+        assertThat(DraftValidator.validate(graph, new ServiceAvailability(Set.of(), Set.of(), Set.of()))
                         .errors())
                 .extracting(ValidationIssue::code)
                 .contains(IssueCode.REQUIRED, IssueCode.UNKNOWN_SERVICE);

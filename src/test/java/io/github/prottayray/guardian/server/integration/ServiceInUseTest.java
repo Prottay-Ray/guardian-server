@@ -12,10 +12,10 @@ import tools.jackson.databind.JsonNode;
 class ServiceInUseTest extends FlowIntegrationTest {
 
     @Test
-    void whenPublishedFlowsUseTheService_thenOnlyActiveOnesAreNamed() {
+    void whenPublishedFlowsUseTheService_thenOnlyThoseSwitchedOnAreNamed() {
         long active = publishFlow("Active", serviceId);
         long inactive = publishFlow("Inactive", serviceId);
-        admin.patch("/api/v1/flows/" + inactive, Map.of("status", "INACTIVE"));
+        switchOff(inactive);
         publishFlow("Other service", createService("payments"));
         finalizeNewFlow("Not published", BookingFlow.graph(serviceId));
 
@@ -41,7 +41,7 @@ class ServiceInUseTest extends FlowIntegrationTest {
 
     private long publishFlow(String name, long service) {
         ApiClient.Response version = finalizeNewFlow(name, BookingFlow.graph(service));
-        assertThat(publish(version).status()).isEqualTo(200);
+        assertThat(publish(version).status()).isEqualTo(201);
         return version.json().path("flowId").asLong();
     }
 
@@ -50,21 +50,24 @@ class ServiceInUseTest extends FlowIntegrationTest {
     }
 
     private void copyPublishedFlow(int copies) {
-        jdbc.sql("insert into flow (name) select 'Copy ' || n from generate_series(1, ?) n")
+        jdbc.sql("insert into flow (project_id, name) select 1, 'Copy ' || n from generate_series(1, ?) n")
                 .param(copies)
                 .update();
         jdbc.sql("""
                         insert into flow_version (flow_id, version, status)
-                        select id, 1, 'FINALIZED' from flow where published_version_id is null
+                        select id, 1, 'FINALIZED' from flow where name like 'Copy%'
                         """).update();
         jdbc.sql("""
                         insert into stage (flow_version_id, service_id, name)
                         select v.id, ?, 'Stage' from flow_version v join flow f on f.id = v.flow_id
-                        where f.published_version_id is null
+                        where f.name like 'Copy%'
                         """).param(serviceId).update();
         jdbc.sql("""
-                        update flow f set published_version_id = v.id, published_at = now(), published_by = 1
-                        from flow_version v where v.flow_id = f.id and f.published_version_id is null
+                        insert into flow_environment (
+                          flow_id, environment_id, flow_version_id, enforcement_mode, enabled,
+                          published_by, published_at, modified_by, modified_at)
+                        select f.id, 1, v.id, 'ENFORCE', true, 1, now(), 1, now()
+                        from flow f join flow_version v on v.flow_id = f.id where f.name like 'Copy%'
                         """).update();
     }
 }

@@ -135,16 +135,16 @@ class ConfigurationPullTest extends FlowIntegrationTest {
                 .param(flowVersionId)
                 .query(Long.class)
                 .single();
-        admin.patch("/api/v1/flows/" + flowId, Map.of("status", "INACTIVE"));
+        switchOff(flowId);
         ApiClient.Response changed = sdk.pull(null, condition);
         assertThat(changed.status()).isEqualTo(200);
         assertThat(changed.json()
                         .path("items")
                         .get(0)
                         .path("flow")
-                        .path("status")
-                        .asString())
-                .isEqualTo("INACTIVE");
+                        .path("enabled")
+                        .asBoolean())
+                .isFalse();
     }
 
     @Test
@@ -155,12 +155,12 @@ class ConfigurationPullTest extends FlowIntegrationTest {
 
     private long publishNew(String name, FlowGraph graph) {
         ApiClient.Response version = finalizeNewFlow(name, graph);
-        assertThat(publish(version).status()).isEqualTo(200);
+        assertThat(publish(version).status()).isEqualTo(201);
         return version.json().path("id").asLong();
     }
 
     private SdkClient sdkFor(long id) {
-        return new SdkClient(anonymous(), admin.post("/api/v1/services/" + id + "/credentials", null));
+        return new SdkClient(anonymous(), admin.post("/api/v1/services/" + id + "/credentials", IN_DEVELOPMENT));
     }
 
     private static StageNode onService(StageNode stage, long id) {

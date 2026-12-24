@@ -1,6 +1,6 @@
 # guardian-server
 
-Control plane for Guardian: user and service administration, the flow builder APIs, publication, and configuration delivery to SDKs.
+Control plane for Guardian: projects and access, services and their credentials, the flow builder APIs, publishing to environments, and configuration delivery to SDKs.
 
 Java 17, Spring Boot 4.2, PostgreSQL 14 or later, Redis 7.
 
@@ -29,6 +29,34 @@ GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD=<at least 12 characters> \
 ```
 
 The bootstrap administrator is only created while no users exist.
+
+## Concepts
+
+**Environments** belong to the whole organisation. Development and Production exist once and keep their names. Staging environments can be added, renamed and removed by an administrator.
+
+**Services** have separate credentials for each environment.
+
+**Projects** contain flows and the services that these flows may use. The first project is "Main", and it can be renamed.
+
+**Publishing** creates a setting: the version, the enforcement mode, and whether the flow is on. Every environment has its own settings, so the same version can run in `ENFORCE` in staging and in `MONITOR` in production.
+
+**Audiences** separate teams that share an environment. Outside Production, a setting can be limited to a list of audience IDs. An SDK that sends one of them uses this setting. Every other SDK uses the setting for the whole environment.
+
+### Access
+
+An account is an administrator or a member. Members only see projects and flows they were added to. Access to a project covers all of its flows, and the higher level counts.
+
+| Can do | Viewer | Editor | Manager | Administrator |
+|---|---|---|---|---|
+| See flows, versions and history | ✓ | ✓ | ✓ | ✓ |
+| Create and edit flows, finalize, delete drafts | | ✓ | ✓ | ✓ |
+| Publish, except to Production | | ✓ | ✓ | ✓ |
+| Publish to Production, archive and move flows, manage people | | | ✓ | ✓ |
+| Create, change and delete projects, assign services | | | ✓ | ✓ |
+| Manage accounts, services, credentials and environments | | | | ✓ |
+
+- Something the caller cannot see is answered with 404. Something they can see but not change is answered with 403 and the `requiredLevel`.
+- `AccessService` makes these decisions. `AuthorizationTest` fails when an endpoint has no access rule.
 
 ## Structure
 
@@ -120,24 +148,43 @@ Errors are `application/problem+json` with a stable `code`. Lists take `limit` a
 | Parameter | Values |
 |---|---|
 | `name` | Part of the name, ignoring case |
-| `status` | `ACTIVE`, `INACTIVE` |
-| `published` | `true` for flows with a published version, `false` for the others |
+| `status` | `ACTIVE`, `ARCHIVED` |
+| `projectId` | Flows of this project |
+| `sharedWithMe` | `true` for flows the caller can see without access to their project |
+| `published` | `true` for flows that are on in at least one environment, `false` for the others |
+| `environmentId` | Limits `published` to this environment, and sets it to `true` if it is not given |
 | `newestVersionStatus` | `DRAFT`, `FINALIZED` |
-| `serviceId` | Flows with a stage of this service in the newest or the published version |
+| `serviceId` | Flows with a stage of this service in the newest or a published version |
 | `sort` | `CREATED_AT` (default), `NAME`, `MODIFIED_AT`, `PUBLISHED_AT`, `NEWEST_VERSION_MODIFIED_AT` |
 | `direction` | `ASC` (default), `DESC` |
 
-- Unpublished flows come last when sorting by `PUBLISHED_AT`, in both directions.
-- `MODIFIED_AT` changes when the flow is renamed, described, switched on or off, or published. Saving a version changes `NEWEST_VERSION_MODIFIED_AT` instead.
+- `PUBLISHED_AT` is the most recent publication in any environment. Unpublished flows come last, in both directions.
+- `MODIFIED_AT` changes when the flow is renamed, described, moved, archived or restored. Saving a version changes `NEWEST_VERSION_MODIFIED_AT` instead.
 - A cursor belongs to the `sort` and `direction` it came from. Using it with others returns 400 `INVALID_CURSOR`. Start without a cursor when a filter changes.
 
-`GET /api/v1/editor-sessions` is the exception to paging: it returns all open sessions of the caller at once, most recently changed first.
+Some lists are short and returned at once, without `limit` and `cursor`: environments, projects, their services, members, and the caller's open editing sessions.
+
+#### Publishing
+
+| Request | Effect |
+|---|---|
+| `POST /api/v1/flows/{id}/environments/{environmentId}/settings` | Publishes a version, to the whole environment or to `audienceIds` |
+| `PUT …/settings/{settingId}` | Replaces the setting: another version, mode or audiences, or on and off |
+| `DELETE …/settings/{settingId}?revision=` | Removes the setting |
+
+- `PUT` and `DELETE` need the `revision` that the caller has seen. If someone else changed the setting, the answer is 409 `STALE_EDIT`.
+- An audience can be in one setting per flow and environment. A second one is rejected with 409 `SETTING_EXISTS`.
+- `GET /api/v1/flows/{id}` contains all settings of the flow, and `/publications` their history.
 
 In the OpenAPI document every response field is required, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed. Types used in both directions, such as `FlowGraph`, have a separate request schema with the suffix `Input`, where fields can be left out.
 
 ### SDK
 
-`GET /sdk/v1/flow-versions?limit=&cursor=` returns every version that was ever published and has a stage in the calling service.
+`GET /sdk/v1/flow-versions?limit=&cursor=` returns every version that was ever published for the caller and has a stage in the calling service.
+
+- The credential decides the environment. Versions that were only published elsewhere are never returned.
+- `X-Audience-ID` is optional. With it, versions published to this audience are returned too.
+- `flow` contains the setting for the caller: `enabled`, `enforcementMode` and `publishedVersionId`. A flow without a setting for the caller is not returned.
 
 - Send the `ETag` back as `If-None-Match` on the first page to get 304 when nothing changed.
 - On 409 `SNAPSHOT_CHANGED`, discard the pages and restart without a cursor.
@@ -149,6 +196,7 @@ Every request is signed:
 | `X-Service-Name` | Service name |
 | `X-Credential-ID` | Credential ID |
 | `X-Instance-Identifier` | Diagnostic instance name |
+| `X-Audience-ID` | Optional; 1–128 characters of `A-Z a-z 0-9 . _ : -` |
 | `X-Timestamp` | Epoch milliseconds, within 5 minutes of server time |
 | `X-Nonce` | 16–128 characters of `A-Z a-z 0-9 _ -`, never reused |
 | `X-Signature` | Unpadded Base64URL of the HMAC-SHA256 |
@@ -166,6 +214,7 @@ GUARDIAN-HMAC-SHA256-V1
 <timestamp>
 <nonce>
 <instance identifier>
+<audience ID, or empty>
 ```
 
 [`hmac-vectors.json`](src/test/resources/hmac-vectors.json) contains test vectors for SDK implementations.

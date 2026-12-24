@@ -35,7 +35,7 @@ class CredentialTest extends IntegrationTest {
 
     @Test
     void whenCredentialIsGenerated_thenSecretIsReturnedOnceAndStoredEncrypted() {
-        ApiClient.Response issued = admin.post(credentials, null);
+        ApiClient.Response issued = admin.post(credentials, IN_DEVELOPMENT);
         String secret = issued.json().path("secret").asString();
 
         assertThat(issued.status()).isEqualTo(201);
@@ -48,18 +48,61 @@ class CredentialTest extends IntegrationTest {
         assertThat(admin.get(credentials).json().toString())
                 .doesNotContain(secret)
                 .doesNotContain("iphertext");
-        assertThat(admin.post(credentials, null).status()).isEqualTo(409);
+        assertThat(admin.post(credentials, IN_DEVELOPMENT).status()).isEqualTo(409);
+    }
+
+    @Test
+    void whenServiceHasSeveralEnvironments_thenEachHasItsOwnCredential() {
+        Map<String, Long> inStaging = Map.of("environmentId", STAGING);
+        SdkClient development = sdk(admin.post(credentials, IN_DEVELOPMENT));
+        SdkClient staging = sdk(admin.post(credentials, inStaging));
+
+        admin.patch("/api/v1/services/" + serviceId, Map.of("credentialRotationGracePeriodMs", 0));
+        admin.post(credentials + "/rotate", inStaging);
+
+        assertThat(development.pull(null).status()).isEqualTo(200);
+        assertThat(staging.pull(null).status()).isEqualTo(401);
+        assertThat(admin.get(credentials).json().path("items").size()).isEqualTo(3);
+        assertThat(admin.get(credentials + "?environmentId=" + DEVELOPMENT)
+                        .json()
+                        .path("items")
+                        .size())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void whenEnvironmentIsMissingUnknownOrInactive_thenNoCredentialIsIssued() {
+        admin.patch("/api/v1/environments/" + STAGING, Map.of("status", "INACTIVE"));
+
+        assertThat(admin.post(credentials, Map.of()).status()).isEqualTo(400);
+        assertThat(admin.post(credentials, Map.of("environmentId", 999)).status())
+                .isEqualTo(404);
+        assertThat(admin.post(credentials, Map.of("environmentId", STAGING)).status())
+                .isEqualTo(409);
+    }
+
+    @Test
+    void whenEnvironmentIsSwitchedOff_thenSdkIsRejected() {
+        SdkClient sdk = sdk(admin.post(credentials, Map.of("environmentId", STAGING)));
+        String environment = "/api/v1/environments/" + STAGING;
+
+        admin.patch(environment, Map.of("status", "INACTIVE"));
+        assertThat(sdk.pull(null).status()).isEqualTo(401);
+
+        admin.patch(environment, Map.of("status", "ACTIVE"));
+        assertThat(sdk.pull(null).status()).isEqualTo(200);
     }
 
     @Test
     void whenRequestIsSigned_thenSdkIsAuthenticated() {
-        assertThat(sdk(admin.post(credentials, null)).pull("limit=5").status()).isEqualTo(200);
+        assertThat(sdk(admin.post(credentials, IN_DEVELOPMENT)).pull("limit=5").status())
+                .isEqualTo(200);
     }
 
     @Test
     void whenCredentialIsRotated_thenBothWorkDuringGracePeriod() {
-        SdkClient older = sdk(admin.post(credentials, null));
-        SdkClient newer = sdk(admin.post(credentials + "/rotate", null));
+        SdkClient older = sdk(admin.post(credentials, IN_DEVELOPMENT));
+        SdkClient newer = sdk(admin.post(credentials + "/rotate", IN_DEVELOPMENT));
 
         assertThat(older.pull(null).status()).isEqualTo(200);
         assertThat(newer.pull(null).status()).isEqualTo(200);
@@ -73,8 +116,8 @@ class CredentialTest extends IntegrationTest {
     @Test
     void whenGracePeriodIsZero_thenRotationRevokesOlderCredential() {
         admin.patch("/api/v1/services/" + serviceId, Map.of("credentialRotationGracePeriodMs", 0));
-        SdkClient older = sdk(admin.post(credentials, null));
-        SdkClient newer = sdk(admin.post(credentials + "/rotate", null));
+        SdkClient older = sdk(admin.post(credentials, IN_DEVELOPMENT));
+        SdkClient newer = sdk(admin.post(credentials + "/rotate", IN_DEVELOPMENT));
 
         assertThat(older.pull(null).status()).isEqualTo(401);
         assertThat(newer.pull(null).status()).isEqualTo(200);
@@ -82,7 +125,7 @@ class CredentialTest extends IntegrationTest {
 
     @Test
     void whenCredentialIsRevoked_thenItStopsWorkingImmediately() {
-        ApiClient.Response issued = admin.post(credentials, null);
+        ApiClient.Response issued = admin.post(credentials, IN_DEVELOPMENT);
         SdkClient sdk = sdk(issued);
 
         ApiClient.Response revoked = admin.post(
@@ -95,7 +138,7 @@ class CredentialTest extends IntegrationTest {
 
     @Test
     void whenServiceIsDeactivated_thenSdkIsRejected() {
-        SdkClient sdk = sdk(admin.post(credentials, null));
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
 
         admin.patch("/api/v1/services/" + serviceId, Map.of("status", "INACTIVE"));
 
@@ -104,7 +147,7 @@ class CredentialTest extends IntegrationTest {
 
     @Test
     void whenNonceIsReplayed_thenRequestIsRejected() {
-        SdkClient sdk = sdk(admin.post(credentials, null));
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
         Map<String, String> headers = sdk.sign("GET", null, "", System.currentTimeMillis(), SdkClient.newNonce());
 
         assertThat(sdk.send("GET", null, null, headers).status()).isEqualTo(200);
@@ -113,7 +156,7 @@ class CredentialTest extends IntegrationTest {
 
     @Test
     void whenTimestampIsOutsideWindow_thenRequestIsRejected() {
-        SdkClient sdk = sdk(admin.post(credentials, null));
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
         long now = System.currentTimeMillis();
 
         for (long timestamp : new long[] {now - 301_000, now + 330_000}) {
@@ -124,7 +167,7 @@ class CredentialTest extends IntegrationTest {
 
     @Test
     void whenSignedPartsAreTampered_thenRequestIsRejected() {
-        SdkClient sdk = sdk(admin.post(credentials, null));
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
         long now = System.currentTimeMillis();
 
         Map<String, String> query = sdk.sign("GET", "limit=5", "", now, SdkClient.newNonce());
@@ -140,7 +183,7 @@ class CredentialTest extends IntegrationTest {
 
     @Test
     void whenSignatureHeadersAreMissing_thenRequestIsRejected() {
-        SdkClient sdk = sdk(admin.post(credentials, null));
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
 
         assertThat(sdk.send("GET", null, null, new HashMap<>()).code()).isEqualTo("SDK_AUTHENTICATION_FAILED");
     }
@@ -152,7 +195,7 @@ class CredentialTest extends IntegrationTest {
 
     @Test
     void whenRedisIsUnavailable_thenSdkAuthenticationFailsClosed() {
-        SdkClient sdk = sdk(admin.post(credentials, null));
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
         var docker = DockerClientFactory.instance().client();
         docker.pauseContainerCmd(redisContainer.getContainerId()).exec();
         try {

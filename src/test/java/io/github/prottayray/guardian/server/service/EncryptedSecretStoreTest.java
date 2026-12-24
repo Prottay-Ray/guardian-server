@@ -56,7 +56,7 @@ class EncryptedSecretStoreTest {
     }
 
     private static ServiceCredential credential(long serviceId, String ciphertext) {
-        return ServiceCredential.hmac(serviceId, new StoredSecret(null, ciphertext), Instant.EPOCH);
+        return ServiceCredential.hmac(serviceId, 1, new StoredSecret(null, ciphertext), Instant.EPOCH);
     }
 
     private static String key(byte value) {

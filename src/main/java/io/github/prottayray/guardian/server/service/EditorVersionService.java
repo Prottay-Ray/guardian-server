@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.exception.StaleEditException;
 import io.github.prottayray.guardian.server.model.EditedVersion;
 import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.model.FlowTarget;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.model.VersionContent;
 import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
@@ -25,33 +26,37 @@ public class EditorVersionService {
 
     private final AdvisoryLockRepository advisoryLocks;
     private final FlowRepository flows;
+    private final FlowLockService flowLocks;
     private final FlowVersionRepository versions;
     private final FlowVersionWriter versionWriter;
 
     // Repeating a save returns the version written the first time, even if Redis missed that save.
     @Transactional
-    public FlowVersion persist(EditorSession session, FlowVersionStatus status) {
+    public FlowVersion persist(EditorSession session, FlowVersionStatus status, SessionIdentity caller) {
         advisoryLocks.lockUntilCommit(session.id().toString());
         FlowVersion written = versions.findByEditorSessionId(session.id()).orElse(null);
         VersionContent content = session.toContent(status);
         if (written != null) {
-            return isAlreadyApplied(written, content)
-                    ? written
-                    : update(written.getFlowId(), written, session, content);
+            if (isAlreadyApplied(written, content)) {
+                return written;
+            }
+            flowLocks.lockForSaving(written.getFlowId(), caller);
+            return update(written.getFlowId(), written, session, content);
         }
-        return session.base() == null
-                ? createFlow(session.flow(), content)
-                : update(session.flow().id(), null, session, content);
+        if (session.base() == null) {
+            return createFlow(session.flow(), content);
+        }
+        flowLocks.lockForSaving(session.flow().id(), caller);
+        return update(session.flow().id(), null, session, content);
     }
 
     private FlowVersion createFlow(FlowTarget target, VersionContent content) {
-        Flow flow = flows.save(new Flow(target.name(), target.description()));
+        Flow flow = flows.save(new Flow(target.projectId(), target.name(), target.description()));
         log.info("Created flow {}", flow.getId());
         return versionWriter.create(flow.getId(), FIRST_VERSION, content);
     }
 
     private FlowVersion update(long flowId, FlowVersion written, EditorSession session, VersionContent content) {
-        flows.findByIdForUpdate(flowId).orElseThrow(() -> new StaleEditException("The flow was deleted"));
         FlowVersion latest = versions.findFirstByFlowIdOrderByVersionDesc(flowId)
                 .orElseThrow(() -> new StaleEditException("The flow has no versions"));
         requireNoNewerVersion(latest, written, session.base());

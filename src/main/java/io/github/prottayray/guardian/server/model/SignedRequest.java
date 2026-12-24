@@ -5,8 +5,10 @@ import io.github.prottayray.guardian.server.util.Hashing;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
+import java.util.Objects;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.jspecify.annotations.Nullable;
 
 // Path and query are the raw, percent-encoded values from the request line.
 public record SignedRequest(
@@ -18,7 +20,8 @@ public record SignedRequest(
         String credentialId,
         String timestamp,
         String nonce,
-        String instanceId) {
+        String instanceId,
+        @Nullable String audienceId) {
 
     private static final String SCHEME = "GUARDIAN-HMAC-SHA256-V1";
     private static final String ALGORITHM = "HmacSHA256";
@@ -36,7 +39,8 @@ public record SignedRequest(
                 credentialId,
                 timestamp,
                 nonce,
-                instanceId);
+                instanceId,
+                Objects.requireNonNullElse(audienceId, ""));
     }
 
     public String sign(byte[] secret) {

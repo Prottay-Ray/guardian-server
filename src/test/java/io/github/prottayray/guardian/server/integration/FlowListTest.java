@@ -31,7 +31,7 @@ class FlowListTest extends FlowIntegrationTest {
 
         JsonNode flow = admin.get(FLOWS).json().path("items").get(0);
 
-        assertThat(flow.path("publishedVersion").asInt()).isEqualTo(1);
+        assertThat(flow.path("settings").get(0).path("version").asInt()).isEqualTo(1);
         assertThat(flow.path("newestVersion").path("id").asLong()).isEqualTo(draftId);
         assertThat(flow.path("newestVersion").path("version").asInt()).isEqualTo(2);
         assertThat(flow.path("newestVersion").path("status").asString()).isEqualTo("DRAFT");
@@ -39,12 +39,12 @@ class FlowListTest extends FlowIntegrationTest {
     }
 
     @Test
-    void whenFlowIsNotPublished_thenPublishedVersionIsNull() {
+    void whenFlowIsNotPublished_thenItHasNoSettings() {
         save(openNewFlow("Booking"), 0);
 
         JsonNode flow = admin.get(FLOWS).json().path("items").get(0);
 
-        assertThat(flow.path("publishedVersion").isNull()).isTrue();
+        assertThat(flow.path("settings").isEmpty()).isTrue();
         assertThat(flow.path("newestVersion").path("version").asInt()).isEqualTo(1);
     }
 
@@ -58,7 +58,7 @@ class FlowListTest extends FlowIntegrationTest {
                 .json();
 
         for (JsonNode flow : List.of(published, renamed)) {
-            assertThat(flow.path("publishedVersion").asInt()).isEqualTo(1);
+            assertThat(flow.path("settings").get(0).path("version").asInt()).isEqualTo(1);
             assertThat(flow.path("newestVersion").path("status").asString()).isEqualTo("FINALIZED");
         }
     }

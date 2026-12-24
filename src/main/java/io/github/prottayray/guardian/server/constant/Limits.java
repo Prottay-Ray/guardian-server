@@ -18,6 +18,9 @@ public final class Limits {
 
     public static final int STAGES_PER_FLOW = 200;
     public static final int CONNECTORS_PER_FLOW = 2000;
+    public static final int AUDIENCES_PER_SETTING = 100;
+    public static final int AUDIENCE_SUGGESTIONS = 500;
+    public static final int MEMBER_CANDIDATES = 20;
     public static final int EXPRESSION_LENGTH = 4096;
     public static final int EDITOR_SESSION_CHARACTERS = 1_000_000;
     public static final int SDK_BODY_BYTES = 64 * 1024;

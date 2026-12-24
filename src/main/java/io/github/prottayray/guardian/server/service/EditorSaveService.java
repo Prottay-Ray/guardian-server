@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.model.EditedVersion;
 import io.github.prottayray.guardian.server.model.EditorSession;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.EditorSessionRepository;
 import io.github.prottayray.guardian.server.requestdto.SaveRequest;
 import io.github.prottayray.guardian.server.responsedto.VersionResponse;
@@ -23,22 +24,22 @@ public class EditorSaveService {
     private final EditorSessionRepository sessions;
     private final EditorVersionService versionService;
     private final FlowValidationService validationService;
-    private final FlowResponseAssembler responses;
+    private final VersionResponseAssembler responses;
 
-    public VersionResponse save(UUID id, SaveRequest request, long userId) {
-        EditorSession session = sessionService.requireCurrent(id, request.editRevision(), userId);
-        validationService.requireStorable(session.graph());
-        FlowVersion version = versionService.persist(session, FlowVersionStatus.DRAFT);
-        log.info("User {} saved editing session {} as flow version {}", userId, id, version.getId());
+    public VersionResponse save(UUID id, SaveRequest request, SessionIdentity caller) {
+        EditorSession session = sessionService.requireCurrent(id, request.editRevision(), caller);
+        validationService.requireStorable(session.graph(), session.flow().projectId());
+        FlowVersion version = versionService.persist(session, FlowVersionStatus.DRAFT, caller);
+        log.info("User {} saved editing session {} as flow version {}", caller.userId(), id, version.getId());
         updateSession(id, () -> sessions.replace(rebase(session, version), session.editRevision()));
         return responses.toResponse(version);
     }
 
-    public VersionResponse finalizeVersion(UUID id, SaveRequest request, long userId) {
-        EditorSession session = sessionService.requireCurrent(id, request.editRevision(), userId);
-        validationService.requireFinalizable(session.graph());
-        FlowVersion version = versionService.persist(session, FlowVersionStatus.FINALIZED);
-        log.info("User {} finalized editing session {} as flow version {}", userId, id, version.getId());
+    public VersionResponse finalizeVersion(UUID id, SaveRequest request, SessionIdentity caller) {
+        EditorSession session = sessionService.requireCurrent(id, request.editRevision(), caller);
+        validationService.requireFinalizable(session.graph(), session.flow().projectId());
+        FlowVersion version = versionService.persist(session, FlowVersionStatus.FINALIZED, caller);
+        log.info("User {} finalized editing session {} as flow version {}", caller.userId(), id, version.getId());
         updateSession(id, () -> sessions.delete(session));
         return responses.toResponse(version);
     }

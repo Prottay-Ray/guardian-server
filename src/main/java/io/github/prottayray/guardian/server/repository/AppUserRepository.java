@@ -25,6 +25,14 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     @Query("select u.id, u.displayName from AppUser u where u.id in :ids")
     List<ActorName> findNamesByIdIn(Collection<Long> ids);
 
+    @Query("""
+            select u from AppUser u
+            where u.role = :role and u.status <> :excludedStatus
+              and (locate(lower(:text), lower(u.displayName)) > 0 or locate(lower(:text), lower(u.email)) > 0)
+            order by lower(u.displayName), u.id
+            """)
+    List<AppUser> search(String text, UserRole role, UserStatus excludedStatus, Limit limit);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from AppUser u where u.id = :id")
     Optional<AppUser> findByIdForUpdate(long id);

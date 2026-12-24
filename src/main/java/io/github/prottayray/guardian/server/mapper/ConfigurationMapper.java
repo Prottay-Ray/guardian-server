@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.mapper;
 
+import io.github.prottayray.guardian.server.entity.Environment;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.Stage;
 import io.github.prottayray.guardian.server.entity.StageConnector;
@@ -8,6 +9,7 @@ import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.responsedto.ConnectorConfigurationResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowSummaryResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowVersionConfigurationResponse;
+import io.github.prottayray.guardian.server.responsedto.SdkEnvironmentResponse;
 import io.github.prottayray.guardian.server.responsedto.StageConfigurationResponse;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +17,10 @@ import java.util.Map;
 public final class ConfigurationMapper {
 
     private ConfigurationMapper() {}
+
+    public static SdkEnvironmentResponse toResponse(Environment environment) {
+        return new SdkEnvironmentResponse(environment.getId(), environment.getName(), environment.getType());
+    }
 
     public static FlowVersionConfigurationResponse toResponse(
             DeliverableVersion deliverable,
@@ -27,7 +33,6 @@ public final class ConfigurationMapper {
                 version.getVersion(),
                 toSummary(deliverable),
                 version.isContextPropagationEnabled(),
-                version.getEnforcementMode(),
                 stages.stream()
                         .map(stage -> toResponse(stage, serviceNames.get(stage.getServiceId())))
                         .toList(),
@@ -38,7 +43,8 @@ public final class ConfigurationMapper {
         return new FlowSummaryResponse(
                 deliverable.flowId(),
                 deliverable.flowName(),
-                deliverable.flowStatus(),
+                deliverable.enabled(),
+                deliverable.enforcementMode(),
                 deliverable.publishedVersionId());
     }
 

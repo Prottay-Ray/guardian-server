@@ -11,6 +11,7 @@ public final class CredentialMapper {
     public static CredentialResponse toResponse(ServiceCredential credential, ActorNames names) {
         return new CredentialResponse(
                 credential.getId(),
+                credential.getEnvironmentId(),
                 credential.getType(),
                 credential.getStatus(),
                 credential.getValidFrom(),

@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 public record EditorSessionResponse(
         UUID id,
+        long projectId,
         @Nullable Long flowId,
         String flowName,
         @Nullable String flowDescription,

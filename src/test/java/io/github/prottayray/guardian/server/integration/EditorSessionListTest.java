@@ -58,7 +58,8 @@ class EditorSessionListTest extends FlowIntegrationTest {
         ApiClient editor = signedInAs("EDITOR");
 
         assertThat(editor.get(SESSIONS).json().path("items").size()).isZero();
-        assertThat(signedInAs("VIEWER").get(SESSIONS).status()).isEqualTo(403);
+        assertThat(signedInAs("VIEWER").get(SESSIONS).json().path("items").size())
+                .isZero();
         assertThat(anonymous().get(SESSIONS).status()).isEqualTo(401);
     }
 

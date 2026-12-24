@@ -5,6 +5,7 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -16,7 +17,26 @@ public interface ManagedServiceRepository extends JpaRepository<ManagedService, 
 
     Optional<ManagedService> findByName(String name);
 
-    List<ManagedService> findByIdGreaterThanOrderByIdAsc(long id, Limit limit);
+    @Query("""
+            select s from ManagedService s
+            where s.id > :id
+              and (:projectId is null or exists (
+                select 1 from ProjectServiceAssignment a where a.projectId = :projectId and a.serviceId = s.id))
+            order by s.id
+            """)
+    List<ManagedService> findPage(@Nullable Long projectId, long id, Limit limit);
+
+    // The services that a flow uses wherever it is switched on, but that a project may not use.
+    @Query("""
+            select s.name from ManagedService s
+            where exists (
+                select 1 from FlowEnvironment e join Stage t on t.flowVersionId = e.state.flowVersionId
+                where e.flowId = :flowId and e.state.enabled and t.serviceId = s.id)
+              and not exists (
+                select 1 from ProjectServiceAssignment a where a.projectId = :projectId and a.serviceId = s.id)
+            order by s.name
+            """)
+    List<String> findNamesInUseOutsideProject(long flowId, long projectId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from ManagedService s where s.id = :id")

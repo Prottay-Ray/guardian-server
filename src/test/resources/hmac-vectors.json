@@ -12,8 +12,9 @@
       "timestamp": "1798000000000",
       "nonce": "4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11",
       "instanceId": "instance-1",
-      "canonicalForm": "GUARDIAN-HMAC-SHA256-V1\nGET\n/sdk/v1/flow-versions\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nbooking-service\n42\n1798000000000\n4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11\ninstance-1",
-      "signature": "gKSquWryVTcAi4ILn4SRG9wNWEwJ9m073w5sTZh2e3E"
+      "audienceId": null,
+      "canonicalForm": "GUARDIAN-HMAC-SHA256-V1\nGET\n/sdk/v1/flow-versions\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nbooking-service\n42\n1798000000000\n4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11\ninstance-1\n",
+      "signature": "mmJYaaOKBkXvgRQ4ZKEXZWdr4JyqL6TtT18VqY_9sq4"
     },
     {
       "name": "query parameters are sorted",
@@ -27,8 +28,9 @@
       "timestamp": "1798000000000",
       "nonce": "4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11",
       "instanceId": "instance-1",
-      "canonicalForm": "GUARDIAN-HMAC-SHA256-V1\nGET\n/sdk/v1/flow-versions\ncursor=YWJjOjE&limit=20\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nbooking-service\n42\n1798000000000\n4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11\ninstance-1",
-      "signature": "LkiXYg2pFuLetYLp9bMg2L2vU2n-gFq8KjV7zqPdTBE"
+      "audienceId": null,
+      "canonicalForm": "GUARDIAN-HMAC-SHA256-V1\nGET\n/sdk/v1/flow-versions\ncursor=YWJjOjE&limit=20\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nbooking-service\n42\n1798000000000\n4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11\ninstance-1\n",
+      "signature": "TKnzuW5VasKHJLELlW9SYyf2iWbQW9OHd2OYc-r1_XM"
     },
     {
       "name": "body",
@@ -42,8 +44,25 @@
       "timestamp": "1798000000000",
       "nonce": "4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11",
       "instanceId": "instance-1",
-      "canonicalForm": "GUARDIAN-HMAC-SHA256-V1\nPOST\n/sdk/v1/flow-versions\n\n645fa443126a8954fc6d871912b8fc67bc2ee8feae417efe55546251962ca74d\nbooking-service\n42\n1798000000000\n4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11\ninstance-1",
-      "signature": "brVZ0Kw_e4fl0ydYZ-6jjd3tMikDpRinhpnY5aNBOIM"
+      "audienceId": null,
+      "canonicalForm": "GUARDIAN-HMAC-SHA256-V1\nPOST\n/sdk/v1/flow-versions\n\n645fa443126a8954fc6d871912b8fc67bc2ee8feae417efe55546251962ca74d\nbooking-service\n42\n1798000000000\n4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11\ninstance-1\n",
+      "signature": "E6tDRi5ChaRAI0D8GBjpXn3lkdPv25p5wIxzDCF0ckM"
+    },
+    {
+      "name": "audience",
+      "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "method": "GET",
+      "path": "/sdk/v1/flow-versions",
+      "query": "",
+      "body": "",
+      "serviceName": "booking-service",
+      "credentialId": "42",
+      "timestamp": "1798000000000",
+      "nonce": "4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11",
+      "instanceId": "instance-1",
+      "audienceId": "team-a",
+      "canonicalForm": "GUARDIAN-HMAC-SHA256-V1\nGET\n/sdk/v1/flow-versions\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nbooking-service\n42\n1798000000000\n4b0c1f5e-6a5d-4f0e-9d53-1c2f7a9e0b11\ninstance-1\nteam-a",
+      "signature": "HeaN7Ac5tI-AT5gcjZgsTKY4IUz97CgTMYjjnep0UFo"
     }
   ]
 }

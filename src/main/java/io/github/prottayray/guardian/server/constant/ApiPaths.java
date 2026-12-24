@@ -11,8 +11,13 @@ public final class ApiPaths {
     public static final String USERS = "/api/v1/users";
     public static final String SERVICES = "/api/v1/services";
     public static final String CREDENTIALS = SERVICES + "/{serviceId}/credentials";
+    public static final String ENVIRONMENTS = "/api/v1/environments";
+    public static final String PROJECTS = "/api/v1/projects";
+    public static final String PROJECT_MEMBERS = PROJECTS + "/{projectId}";
     public static final String FLOWS = "/api/v1/flows";
     public static final String FLOW_VERSIONS = FLOWS + "/{flowId}/versions";
+    public static final String FLOW_SETTINGS = FLOWS + "/{flowId}/environments/{environmentId}/settings";
+    public static final String FLOW_MEMBERS = FLOWS + "/{flowId}";
     public static final String EDITOR_SESSIONS = "/api/v1/editor-sessions";
     public static final String SDK_FLOW_VERSIONS = "/sdk/v1/flow-versions";
 

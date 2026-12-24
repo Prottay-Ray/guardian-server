@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.mapper.FlowCursorMapper;
 import io.github.prottayray.guardian.server.model.FlowCursor;
 import io.github.prottayray.guardian.server.model.FlowOrder;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.FlowSearchRepository;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.FlowSearchRequest;
@@ -26,12 +27,14 @@ public class FlowSearchService {
     private final FlowSearchRepository flows;
     private final FlowResponseAssembler responses;
 
-    public CursorPageResponse<FlowResponse> search(FlowSearchRequest search, CursorPageRequest page) {
+    public CursorPageResponse<FlowResponse> search(
+            FlowSearchRequest search, CursorPageRequest page, SessionIdentity caller) {
         FlowOrder order = search.order();
         FlowCursor after = page.hasCursor() ? FlowCursor.decode(page.cursor(), order) : null;
-        List<Flow> rows = flows.find(search.filter(), order, after, page.fetchLimit());
+        List<Flow> rows = flows.find(search.filter(), caller, order, after, page.fetchLimit());
         log.debug("Found {} flows sorted by {} {}", rows.size(), order.sort(), order.direction());
-        List<FlowResponse> items = rows.stream().map(responses.forFlows(rows)).toList();
+        List<FlowResponse> items =
+                rows.stream().map(responses.forFlows(rows, caller)).toList();
         return CursorPageResponse.of(
                 items, page, flow -> FlowCursorMapper.toCursor(flow, order).encode());
     }

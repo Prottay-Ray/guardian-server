@@ -2,7 +2,6 @@ package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
@@ -47,14 +46,9 @@ class OpenApiTest extends FlowIntegrationTest {
 
     @Test
     void whenFieldCanBeNull_thenOnlyThatFieldIsNullable() {
-        assertThat(nullableFields("FlowResponse"))
-                .containsExactlyInAnyOrder(
-                        "description",
-                        "publishedVersionId",
-                        "publishedVersion",
-                        "publishedBy",
-                        "publishedByName",
-                        "publishedAt");
+        assertThat(nullableFields("FlowResponse")).containsExactly("description");
+        assertThat(nullableFields("FlowSettingResponse"))
+                .containsExactlyInAnyOrder("publishedByName", "modifiedByName");
         assertThat(nullableFields("StageNode"))
                 .containsExactlyInAnyOrder(
                         "serviceId",
@@ -93,13 +87,15 @@ class OpenApiTest extends FlowIntegrationTest {
         publish(finalizeNewFlow("Booking", BookingFlow.graph(serviceId)));
         save(openNewFlow("Not published"), 0);
         openNewFlow("Not saved");
-        createUser("viewer@guardian.test", "VIEWER");
+        createUser("viewer@guardian.test", "MEMBER");
         String credentials = "/api/v1/services/" + serviceId + "/credentials";
-        SdkClient sdk = new SdkClient(anonymous(), admin.post(credentials, null));
+        SdkClient sdk = new SdkClient(anonymous(), admin.post(credentials, IN_DEVELOPMENT));
 
         assertMatches("/api/v1/users", admin.get("/api/v1/users"));
         assertMatches("/api/v1/services", admin.get("/api/v1/services"));
         assertMatches("/api/v1/services/{serviceId}/credentials", admin.get(credentials));
+        assertMatches("/api/v1/environments", admin.get("/api/v1/environments"));
+        assertMatches("/api/v1/environments/{id}/audiences", admin.get("/api/v1/environments/1/audiences"));
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows?limit=1"));
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows"));
         assertMatches("/api/v1/editor-sessions", admin.get("/api/v1/editor-sessions"));
@@ -131,7 +127,7 @@ class OpenApiTest extends FlowIntegrationTest {
     private FlowGraph incompleteGraph() {
         FlowGraph graph = BookingFlow.withStage(
                 BookingFlow.graph(serviceId), BookingFlow.CREATE, stage -> BookingFlow.withIdentifier(stage, null));
-        return new FlowGraph(true, EnforcementMode.ENFORCE, graph.stages(), List.of());
+        return new FlowGraph(true, graph.stages(), List.of());
     }
 
     private void assertMatches(String path, ApiClient.Response response) {

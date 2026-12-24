@@ -1,7 +1,6 @@
 package io.github.prottayray.guardian.server.support;
 
 import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
-import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
 import io.github.prottayray.guardian.server.enums.StageType;
 import io.github.prottayray.guardian.server.model.Connector;
@@ -37,7 +36,7 @@ public final class BookingFlow {
                 new Connector(INITIATE, PROCESS),
                 new Connector(PROCESS, VERIFY),
                 new Connector(VERIFY, COMPLETE));
-        return new FlowGraph(true, EnforcementMode.ENFORCE, stages, connectors);
+        return new FlowGraph(true, stages, connectors);
     }
 
     private static StageNode createBooking(long serviceId) {
@@ -80,13 +79,13 @@ public final class BookingFlow {
         List<StageNode> stages = graph.stages().stream()
                 .map(stage -> stage.stageKey().equals(key) ? change.apply(stage) : stage)
                 .toList();
-        return new FlowGraph(graph.contextPropagationEnabled(), graph.enforcementMode(), stages, graph.connectors());
+        return new FlowGraph(graph.contextPropagationEnabled(), stages, graph.connectors());
     }
 
     public static FlowGraph withConnector(FlowGraph graph, UUID from, UUID to) {
         List<Connector> connectors = new ArrayList<>(graph.connectors());
         connectors.add(new Connector(from, to));
-        return new FlowGraph(graph.contextPropagationEnabled(), graph.enforcementMode(), graph.stages(), connectors);
+        return new FlowGraph(graph.contextPropagationEnabled(), graph.stages(), connectors);
     }
 
     public static StageNode withIdentifier(StageNode stage, IdentifierSpec identifier) {

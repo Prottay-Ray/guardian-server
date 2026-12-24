@@ -1,61 +1,112 @@
 package io.github.prottayray.guardian.server.service;
 
+import io.github.prottayray.guardian.server.entity.Environment;
 import io.github.prottayray.guardian.server.entity.Flow;
+import io.github.prottayray.guardian.server.entity.FlowEnvironment;
 import io.github.prottayray.guardian.server.entity.FlowPublication;
-import io.github.prottayray.guardian.server.entity.FlowVersion;
-import io.github.prottayray.guardian.server.enums.ErrorCode;
-import io.github.prottayray.guardian.server.exception.ApiException;
+import io.github.prottayray.guardian.server.entity.PublicationState;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.exception.StaleEditException;
+import io.github.prottayray.guardian.server.mapper.PublicationMapper;
+import io.github.prottayray.guardian.server.model.PublicationNote;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.SettingReference;
+import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
+import io.github.prottayray.guardian.server.repository.FlowEnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
-import io.github.prottayray.guardian.server.repository.FlowRepository;
-import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
+import io.github.prottayray.guardian.server.requestdto.PublishRequest;
+import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class FlowPublicationService {
 
-    private final FlowRepository flows;
-    private final FlowVersionRepository versions;
+    private final FlowLockService flowLocks;
+    private final EnvironmentRepository environments;
+    private final FlowEnvironmentRepository settings;
     private final FlowPublicationRepository publications;
-    private final FlowGraphReader graphReader;
-    private final FlowValidationService validationService;
+    private final PublicationCheckService checks;
     private final FlowResponseAssembler responses;
     private final Clock clock;
 
-    @Transactional
-    public FlowResponse publish(long flowId, long versionId, long actorId) {
-        Flow flow = flows.findByIdForUpdate(flowId).orElseThrow(() -> new ResourceNotFoundException("Flow"));
-        FlowVersion version = versions.findByIdAndFlowId(versionId, flowId)
-                .orElseThrow(() -> new ResourceNotFoundException("Flow version"));
-        requirePublishable(flow, version);
-        if (version.getId().equals(flow.getPublishedVersionId())) {
-            log.info("Version {} of flow {} is already published", versionId, flowId);
-            return responses.toResponse(flow);
-        }
-        validationService.requirePublishable(graphReader.read(version));
-        FlowPublication publication = publications.save(flow.publish(versionId, actorId, clock.instant()));
-        log.info(
-                "User {} published version {} of flow {}, replacing {}",
-                actorId,
-                versionId,
-                flowId,
-                publication.getPreviousVersionId());
-        return responses.toResponse(flows.saveAndFlush(flow));
+    public FlowResponse publish(long flowId, long environmentId, PublishRequest request, SessionIdentity caller) {
+        Flow flow = lock(flowId, environmentId, caller);
+        PublicationState state = PublicationMapper.toState(request);
+        checks.requireAllowed(flow, environmentId, null, state);
+        PublicationNote note = note(caller, request.comment());
+        FlowEnvironment setting = settings.saveAndFlush(new FlowEnvironment(flowId, environmentId, state, note));
+        record(setting, null, state, note);
+        return responses.toResponse(flow, caller);
     }
 
-    private static void requirePublishable(Flow flow, FlowVersion version) {
-        if (!version.isFinalized()) {
-            throw new ApiException(ErrorCode.VERSION_NOT_FINALIZED, "Only a finalized version can be published");
+    public FlowResponse update(SettingReference reference, UpdateSettingRequest request, SessionIdentity caller) {
+        Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
+        FlowEnvironment setting = requireCurrent(reference, request.revision());
+        PublicationState before = setting.getState();
+        PublicationState after = PublicationMapper.toState(request);
+        if (after.equals(before)) {
+            log.info("Setting {} of flow {} already has the requested state", setting.getId(), flow.getId());
+            return responses.toResponse(flow, caller);
         }
-        if (!flow.isActive()) {
-            throw new ApiException(ErrorCode.CONFLICT, "The flow is inactive");
+        checks.requireAllowed(flow, reference.environmentId(), setting, after);
+        PublicationNote note = note(caller, request.comment());
+        setting.change(after, note);
+        settings.saveAndFlush(setting);
+        record(setting, before, after, note);
+        return responses.toResponse(flow, caller);
+    }
+
+    public FlowResponse remove(SettingReference reference, long revision, SessionIdentity caller) {
+        Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
+        FlowEnvironment setting = requireCurrent(reference, revision);
+        settings.delete(setting);
+        settings.flush();
+        record(setting, setting.getState(), null, note(caller, null));
+        return responses.toResponse(flow, caller);
+    }
+
+    private Flow lock(long flowId, long environmentId, SessionIdentity caller) {
+        Environment environment =
+                environments.findById(environmentId).orElseThrow(() -> new ResourceNotFoundException("Environment"));
+        return flowLocks.lockForChange(flowId, environment.getType().getPublishingLevel(), caller);
+    }
+
+    private FlowEnvironment requireCurrent(SettingReference reference, long revision) {
+        FlowEnvironment setting = settings.findByIdAndFlowIdAndEnvironmentId(
+                        reference.settingId(), reference.flowId(), reference.environmentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Setting"));
+        if (setting.getRevision() != revision) {
+            throw new StaleEditException("The setting was changed by someone else");
         }
+        return setting;
+    }
+
+    private PublicationNote note(SessionIdentity caller, @Nullable String comment) {
+        return new PublicationNote(caller.userId(), clock.instant(), comment);
+    }
+
+    private void record(
+            FlowEnvironment setting,
+            @Nullable PublicationState before,
+            @Nullable PublicationState after,
+            PublicationNote note) {
+        publications.save(new FlowPublication(setting.getFlowId(), setting.getEnvironmentId(), before, after, note));
+        log.info(
+                "User {} changed setting {} of flow {} in environment {} from {} to {}",
+                note.actorId(),
+                setting.getId(),
+                setting.getFlowId(),
+                setting.getEnvironmentId(),
+                before,
+                after);
     }
 }

@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.enums.FlowSort;
 import io.github.prottayray.guardian.server.model.FlowCursor;
 import io.github.prottayray.guardian.server.model.FlowFilter;
 import io.github.prottayray.guardian.server.model.FlowOrder;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.util.HashMap;
@@ -32,20 +33,33 @@ public class FlowSearchRepository {
     private static final String USES_SERVICE = """
             exists (
               select 1 from Stage s
-              where s.serviceId = :serviceId and s.flowVersionId in (n.id, f.publishedVersionId))""";
+              where s.serviceId = :serviceId
+                and (s.flowVersionId = n.id or s.flowVersionId in (
+                  select e.state.flowVersionId from FlowEnvironment e where e.flowId = f.id)))""";
+    private static final String IS_PUBLISHED = """
+            exists (
+              select 1 from FlowEnvironment e
+              where e.flowId = f.id and e.state.enabled
+                and (:environmentId is null or e.environmentId = :environmentId))""";
 
+    private static final String IN_VISIBLE_PROJECT =
+            "exists (select 1 from ProjectMember m where m.projectId = f.projectId and m.userId = :userId)";
+    private static final String IS_SHARED =
+            "exists (select 1 from FlowMember m where m.flowId = f.id and m.userId = :userId)";
     private static final Map<FlowSort, String> SORT_KEYS = Map.of(
             FlowSort.NAME, "lower(f.name)",
             FlowSort.CREATED_AT, "f.createdAt",
             FlowSort.MODIFIED_AT, "f.modifiedAt",
-            FlowSort.PUBLISHED_AT, "f.publishedAt",
+            FlowSort.PUBLISHED_AT, "(select max(e.publishedAt) from FlowEnvironment e where e.flowId = f.id)",
             FlowSort.NEWEST_VERSION_MODIFIED_AT, "n.modifiedAt");
 
     private final EntityManager entityManager;
 
-    public List<Flow> find(FlowFilter filter, FlowOrder order, @Nullable FlowCursor after, Limit limit) {
+    public List<Flow> find(
+            FlowFilter filter, SessionIdentity caller, FlowOrder order, @Nullable FlowCursor after, Limit limit) {
         StringJoiner conditions = new StringJoiner(" and ", " where ", "").setEmptyValue("");
         Map<String, Object> parameters = new HashMap<>();
+        addAccess(filter.sharedWithMe(), caller, conditions, parameters);
         addFilter(filter, conditions, parameters);
         if (after != null) {
             addPosition(after, conditions, parameters);
@@ -59,6 +73,23 @@ public class FlowSearchRepository {
         return query.setMaxResults(limit.max()).getResultList();
     }
 
+    private static void addAccess(
+            @Nullable Boolean sharedWithMe,
+            SessionIdentity caller,
+            StringJoiner conditions,
+            Map<String, Object> parameters) {
+        String onlyShared = "%s and not %s".formatted(IS_SHARED, IN_VISIBLE_PROJECT);
+        if (sharedWithMe != null) {
+            conditions.add(sharedWithMe ? onlyShared : "not (%s)".formatted(onlyShared));
+        }
+        if (!caller.admin()) {
+            conditions.add("(%s or %s)".formatted(IN_VISIBLE_PROJECT, IS_SHARED));
+        }
+        if (sharedWithMe != null || !caller.admin()) {
+            parameters.put("userId", caller.userId());
+        }
+    }
+
     private static void addFilter(FlowFilter filter, StringJoiner conditions, Map<String, Object> parameters) {
         if (filter.name() != null) {
             conditions.add("locate(lower(:name), lower(f.name)) > 0");
@@ -69,11 +100,16 @@ public class FlowSearchRepository {
             parameters.put("status", filter.status());
         }
         if (filter.published() != null) {
-            conditions.add(filter.published() ? "f.publishedVersionId is not null" : "f.publishedVersionId is null");
+            conditions.add(filter.published() ? IS_PUBLISHED : "not " + IS_PUBLISHED);
+            parameters.put("environmentId", filter.environmentId());
         }
         if (filter.newestVersionStatus() != null) {
             conditions.add("n.status = :newestVersionStatus");
             parameters.put("newestVersionStatus", filter.newestVersionStatus());
+        }
+        if (filter.projectId() != null) {
+            conditions.add("f.projectId = :projectId");
+            parameters.put("projectId", filter.projectId());
         }
         if (filter.serviceId() != null) {
             conditions.add(USES_SERVICE);

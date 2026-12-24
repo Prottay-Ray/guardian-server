@@ -1,20 +1,22 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Flow;
-import io.github.prottayray.guardian.server.entity.FlowPublication;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
+import io.github.prottayray.guardian.server.entity.Project;
+import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.mapper.FlowMapper;
-import io.github.prottayray.guardian.server.model.ActorNames;
+import io.github.prottayray.guardian.server.mapper.ProjectMapper;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
+import io.github.prottayray.guardian.server.repository.ProjectRepository;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
-import io.github.prottayray.guardian.server.responsedto.PublicationResponse;
-import io.github.prottayray.guardian.server.responsedto.VersionResponse;
+import io.github.prottayray.guardian.server.responsedto.FlowSettingResponse;
+import io.github.prottayray.guardian.server.responsedto.ProjectSummaryResponse;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,41 +27,30 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class FlowResponseAssembler {
 
+    private final ProjectRepository projects;
     private final FlowVersionRepository versions;
-    private final ActorNameService actorNames;
+    private final AccessLevelService accessLevels;
+    private final PublicationResponseAssembler publications;
 
-    public FlowResponse toResponse(Flow flow) {
-        return forFlows(List.of(flow)).apply(flow);
+    public FlowResponse toResponse(Flow flow, SessionIdentity caller) {
+        return forFlows(List.of(flow), caller).apply(flow);
     }
 
-    public VersionResponse toResponse(FlowVersion version) {
-        return forVersions(List.of(version)).apply(version);
-    }
-
-    public Function<Flow, FlowResponse> forFlows(List<Flow> rows) {
-        List<Long> publishedIds = rows.stream()
-                .map(Flow::getPublishedVersionId)
-                .filter(Objects::nonNull)
-                .toList();
-        Map<Long, FlowVersion> published = byFlowId(versions.findAllById(publishedIds));
-        Map<Long, FlowVersion> newest =
-                byFlowId(versions.findNewest(rows.stream().map(Flow::getId).toList()));
-        ActorNames names = actorNames.find(rows, flow -> Stream.of(flow.getPublishedBy()));
-        log.debug("Loaded the versions of {} flows", rows.size());
-        return flow -> FlowMapper.toResponse(flow, published.get(flow.getId()), newest.get(flow.getId()), names);
-    }
-
-    public Function<FlowVersion, VersionResponse> forVersions(List<FlowVersion> rows) {
-        ActorNames names = actorNames.find(rows, row -> Stream.of(row.getCreatedBy(), row.getModifiedBy()));
-        return version -> FlowMapper.toResponse(version, names);
-    }
-
-    public Function<FlowPublication, PublicationResponse> forPublications(List<FlowPublication> rows) {
-        ActorNames names = actorNames.find(rows, row -> Stream.of(row.getPublishedBy()));
-        return publication -> FlowMapper.toResponse(publication, names);
-    }
-
-    private static Map<Long, FlowVersion> byFlowId(List<FlowVersion> rows) {
-        return rows.stream().collect(Collectors.toMap(FlowVersion::getFlowId, Function.identity()));
+    public Function<Flow, FlowResponse> forFlows(List<Flow> rows, SessionIdentity caller) {
+        List<Long> flowIds = rows.stream().map(Flow::getId).toList();
+        Map<Long, FlowVersion> newest = versions.findNewest(flowIds).stream()
+                .collect(Collectors.toMap(FlowVersion::getFlowId, Function.identity()));
+        Map<Long, List<FlowSettingResponse>> settingsByFlow = publications.settingsByFlow(flowIds);
+        Map<Long, AccessLevel> levels = accessLevels.onFlows(rows, caller);
+        Set<Long> projectIds = rows.stream().map(Flow::getProjectId).collect(Collectors.toSet());
+        Map<Long, ProjectSummaryResponse> projectsById = projects.findAllById(projectIds).stream()
+                .collect(Collectors.toMap(Project::getId, ProjectMapper::toSummary));
+        log.debug("Loaded the versions and settings of {} flows", rows.size());
+        return flow -> FlowMapper.toResponse(
+                flow,
+                projectsById.get(flow.getProjectId()),
+                levels.get(flow.getId()),
+                newest.get(flow.getId()),
+                settingsByFlow.getOrDefault(flow.getId(), List.of()));
     }
 }

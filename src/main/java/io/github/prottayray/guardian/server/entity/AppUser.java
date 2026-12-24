@@ -61,6 +61,10 @@ public class AppUser extends AuditableEntity {
         return status == UserStatus.ACTIVE;
     }
 
+    public boolean isAdmin() {
+        return role == UserRole.ADMIN;
+    }
+
     public boolean hasPassword() {
         return passwordHash != null;
     }

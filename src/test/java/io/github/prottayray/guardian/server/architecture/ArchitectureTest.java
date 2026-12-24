@@ -19,6 +19,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.conditions.ArchConditions;
 import io.github.prottayray.guardian.server.GuardianServerApplication;
 import io.github.prottayray.guardian.server.exception.ProblemDetails;
+import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.servlet.Filter;
@@ -166,6 +167,8 @@ class ArchitectureTest {
                 .beAnnotatedWith(Entity.class)
                 .orShould()
                 .beAnnotatedWith(MappedSuperclass.class)
+                .orShould()
+                .beAnnotatedWith(Embeddable.class)
                 .check(PRODUCTION_CODE);
         noMethods()
                 .that()

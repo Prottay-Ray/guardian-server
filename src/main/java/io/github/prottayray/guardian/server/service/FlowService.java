@@ -2,12 +2,20 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
-import io.github.prottayray.guardian.server.enums.EntityStatus;
+import io.github.prottayray.guardian.server.enums.AccessLevel;
+import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.enums.FlowStatus;
+import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.repository.FlowEnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
+import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,27 +30,34 @@ public class FlowService {
 
     private final FlowRepository flows;
     private final FlowVersionRepository versions;
-    private final FlowGraphReader graphReader;
     private final FlowVersionWriter versionWriter;
-    private final FlowValidationService validationService;
+    private final FlowEnvironmentRepository settings;
+    private final ManagedServiceRepository services;
+    private final FlowLockService flowLocks;
+    private final ProjectLockService projectLocks;
+    private final AccessService access;
     private final FlowResponseAssembler responses;
 
-    public FlowResponse update(long flowId, UpdateFlowRequest request) {
-        Flow flow = lockFlow(flowId);
-        boolean reactivated = request.status() == EntityStatus.ACTIVE && !flow.isActive();
-        if (reactivated && flow.getPublishedVersionId() != null) {
-            FlowVersion published = requireVersion(flowId, flow.getPublishedVersionId());
-            validationService.requirePublishable(graphReader.read(published));
+    public FlowResponse update(long flowId, UpdateFlowRequest request, SessionIdentity caller) {
+        AccessLevel needed = request.isManagement() ? AccessLevel.MANAGER : AccessLevel.EDITOR;
+        Flow flow = request.status() == FlowStatus.ACTIVE
+                ? flowLocks.lock(flowId, needed, caller)
+                : flowLocks.lockForChange(flowId, needed, caller);
+        if (request.status() == FlowStatus.ARCHIVED) {
+            requireSwitchedOff(flowId);
+        }
+        if (request.projectId() != null && !request.projectId().equals(flow.getProjectId())) {
+            move(flow, request.projectId(), caller);
         }
         Optional.ofNullable(request.name()).ifPresent(flow::rename);
         Optional.ofNullable(request.description()).ifPresent(flow::describe);
         Optional.ofNullable(request.status()).ifPresent(flow::changeStatus);
-        log.info("Updated flow {}: status {}", flowId, flow.getStatus());
-        return responses.toResponse(flows.saveAndFlush(flow));
+        log.info("User {} updated flow {}: status {}", caller.userId(), flowId, flow.getStatus());
+        return responses.toResponse(flows.saveAndFlush(flow), caller);
     }
 
-    public void deleteDraft(long flowId, long versionId) {
-        Flow flow = lockFlow(flowId);
+    public void deleteDraft(long flowId, long versionId, SessionIdentity caller) {
+        Flow flow = flowLocks.lockForChange(flowId, AccessLevel.EDITOR, caller);
         versionWriter.delete(requireVersion(flowId, versionId));
         if (!versions.existsByFlowId(flowId)) {
             flows.delete(flow);
@@ -50,8 +65,31 @@ public class FlowService {
         }
     }
 
-    private Flow lockFlow(long flowId) {
-        return flows.findByIdForUpdate(flowId).orElseThrow(() -> new ResourceNotFoundException("Flow"));
+    private void requireSwitchedOff(long flowId) {
+        if (settings.existsEnabledByFlow(flowId)) {
+            throw new ApiException(
+                    ErrorCode.FLOW_PUBLISHED, "Switch the flow off in every environment before archiving it");
+        }
+    }
+
+    private void move(Flow flow, long projectId, SessionIdentity caller) {
+        access.requireProjectOf(flow, AccessLevel.MANAGER, caller);
+        access.requireProject(projectId, AccessLevel.MANAGER, caller);
+        projectLocks.lockAssignments(projectId);
+        List<String> missing = services.findNamesInUseOutsideProject(flow.getId(), projectId);
+        if (!missing.isEmpty()) {
+            throw new ApiException(
+                    ErrorCode.SERVICE_NOT_IN_PROJECT,
+                    "The flow is switched on with services that are not assigned to the other project",
+                    Map.of("services", missing));
+        }
+        log.info(
+                "User {} moves flow {} from project {} to {}",
+                caller.userId(),
+                flow.getId(),
+                flow.getProjectId(),
+                projectId);
+        flow.moveTo(projectId);
     }
 
     private FlowVersion requireVersion(long flowId, long versionId) {

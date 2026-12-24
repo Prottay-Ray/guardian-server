@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.mapper.EditorSessionMapper;
 import io.github.prottayray.guardian.server.mapper.ValidationReportMapper;
 import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.model.EditorSessionSummary;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.EditorSessionRepository;
 import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
 import io.github.prottayray.guardian.server.requestdto.ReplaceGraphRequest;
@@ -27,28 +28,29 @@ public class EditorSessionService {
 
     private final EditorSessionRepository sessions;
     private final EditorSessionFactory sessionFactory;
+    private final EditorAccessService editorAccess;
     private final EditorStalenessService stalenessService;
     private final FlowValidationService validationService;
 
-    public EditorSessionResponse open(OpenSessionRequest request, long userId) {
-        EditorSession session = sessionFactory.create(request, userId);
+    public EditorSessionResponse open(OpenSessionRequest request, SessionIdentity caller) {
+        EditorSession session = sessionFactory.create(request, caller);
         sessions.create(session);
-        log.info("User {} opened editing session {} for flow {}", userId, session.id(), request.flowId());
+        log.info("User {} opened editing session {} for flow {}", caller.userId(), session.id(), request.flowId());
         return EditorSessionMapper.toResponse(session, false);
     }
 
-    public EditorSessionListResponse list(long userId) {
-        List<EditorSessionSummary> own = sessions.findByOwner(userId);
+    public EditorSessionListResponse list(SessionIdentity caller) {
+        List<EditorSessionSummary> own = editorAccess.retainEditable(sessions.findByOwner(caller.userId()), caller);
         return EditorSessionMapper.toListResponse(own, stalenessService.findStale(own));
     }
 
-    public EditorSessionResponse get(UUID id, long userId) {
-        EditorSession session = requireOwned(id, userId);
+    public EditorSessionResponse get(UUID id, SessionIdentity caller) {
+        EditorSession session = requireEditable(id, caller);
         return EditorSessionMapper.toResponse(session, stalenessService.isStale(session));
     }
 
-    public EditorSessionResponse replaceGraph(UUID id, ReplaceGraphRequest request, long userId) {
-        EditorSession session = requireCurrent(id, request.editRevision(), userId);
+    public EditorSessionResponse replaceGraph(UUID id, ReplaceGraphRequest request, SessionIdentity caller) {
+        EditorSession session = requireCurrent(id, request.editRevision(), caller);
         if (request.graph().hasDuplicateStageKeys()) {
             throw new ApiException(ErrorCode.INVALID_REQUEST, "Stage keys must be unique");
         }
@@ -61,27 +63,32 @@ public class EditorSessionService {
         return EditorSessionMapper.toResponse(updated, stalenessService.isStale(updated));
     }
 
-    public ValidationReportResponse validate(UUID id, long userId) {
-        EditorSession session = requireOwned(id, userId);
-        return ValidationReportMapper.toResponse(validationService.validate(session.graph()));
+    public ValidationReportResponse validate(UUID id, SessionIdentity caller) {
+        EditorSession session = requireEditable(id, caller);
+        return ValidationReportMapper.toResponse(
+                validationService.validate(session.graph(), session.flow().projectId()));
     }
 
-    public void discard(UUID id, long userId) {
-        sessions.delete(requireOwned(id, userId));
-        log.info("User {} discarded editing session {}", userId, id);
+    public void discard(UUID id, SessionIdentity caller) {
+        sessions.delete(requireOwned(id, caller));
+        log.info("User {} discarded editing session {}", caller.userId(), id);
     }
 
-    public EditorSession requireCurrent(UUID id, long editRevision, long userId) {
-        EditorSession session = requireOwned(id, userId);
+    public EditorSession requireCurrent(UUID id, long editRevision, SessionIdentity caller) {
+        EditorSession session = requireEditable(id, caller);
         if (session.editRevision() != editRevision) {
             throw changedElsewhere();
         }
         return session;
     }
 
-    private EditorSession requireOwned(UUID id, long userId) {
+    private EditorSession requireEditable(UUID id, SessionIdentity caller) {
+        return editorAccess.requireEditable(requireOwned(id, caller), caller);
+    }
+
+    private EditorSession requireOwned(UUID id, SessionIdentity caller) {
         return sessions.find(id)
-                .filter(session -> session.ownerId() == userId)
+                .filter(session -> session.ownerId() == caller.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Editing session"));
     }
 

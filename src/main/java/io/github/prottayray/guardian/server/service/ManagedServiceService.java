@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.ManagedServiceMapper;
 import io.github.prottayray.guardian.server.model.FlowReference;
+import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.requestdto.CreateServiceRequest;
@@ -22,6 +23,7 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -38,9 +40,14 @@ public class ManagedServiceService {
 
     private final ManagedServiceRepository services;
     private final FlowRepository flows;
+    private final AccessService access;
 
-    public CursorPageResponse<ManagedServiceResponse> list(CursorPageRequest page) {
-        List<ManagedService> rows = services.findByIdGreaterThanOrderByIdAsc(page.idAfterCursor(), page.fetchLimit());
+    public CursorPageResponse<ManagedServiceResponse> list(
+            @Nullable Long projectId, CursorPageRequest page, SessionIdentity caller) {
+        if (projectId != null) {
+            access.requireServicesOfProject(projectId, caller);
+        }
+        List<ManagedService> rows = services.findPage(projectId, page.idAfterCursor(), page.fetchLimit());
         log.debug("Listed {} services", rows.size());
         return CursorPageResponse.of(rows, page, ManagedService::getId, ManagedServiceMapper::toResponse);
     }
@@ -79,12 +86,12 @@ public class ManagedServiceService {
     }
 
     private void requireUnused(long id) {
-        Page<FlowReference> users = flows.findByServiceInPublishedVersion(
-                id, EntityStatus.ACTIVE, PageRequest.ofSize(Limits.FLOWS_PER_ERROR));
+        Page<FlowReference> users =
+                flows.findPublishedWithService(id, null, PageRequest.ofSize(Limits.FLOWS_PER_ERROR));
         if (!users.isEmpty()) {
             throw new ApiException(
                     ErrorCode.SERVICE_IN_USE,
-                    "An active flow's published version uses this service",
+                    "A flow that is switched on uses this service",
                     Map.of("flows", users.getContent(), "flowCount", users.getTotalElements()));
         }
     }

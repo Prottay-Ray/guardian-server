@@ -46,16 +46,28 @@ class FlowSearchTest extends FlowIntegrationTest {
         createFinalized("Finalized");
         createPublished("Published");
         openAndSaveDraft(createPublished("Published with draft"));
-        admin.patch(FLOWS + "/" + createPublished("Inactive"), Map.of("status", "INACTIVE"));
+        long archived = createPublished("Archived");
+        switchOff(archived);
+        admin.patch(FLOWS + "/" + archived, Map.of("status", "ARCHIVED"));
 
-        assertThat(names("status=INACTIVE")).containsExactly("Inactive");
-        assertThat(names("status=ACTIVE")).doesNotContain("Inactive").hasSize(4);
-        assertThat(names("published=true")).containsExactly("Published", "Published with draft", "Inactive");
-        assertThat(names("published=false")).containsExactly("Draft", "Finalized");
+        assertThat(names("status=ARCHIVED")).containsExactly("Archived");
+        assertThat(names("status=ACTIVE")).doesNotContain("Archived").hasSize(4);
+        assertThat(names("published=true")).containsExactly("Published", "Published with draft");
+        assertThat(names("published=false")).containsExactly("Draft", "Finalized", "Archived");
         assertThat(names("newestVersionStatus=DRAFT")).containsExactly("Draft", "Published with draft");
-        assertThat(names("newestVersionStatus=FINALIZED")).containsExactly("Finalized", "Published", "Inactive");
+        assertThat(names("newestVersionStatus=FINALIZED")).containsExactly("Finalized", "Published", "Archived");
         assertThat(names("published=true&newestVersionStatus=DRAFT&status=ACTIVE&name=with"))
                 .containsExactly("Published with draft");
+    }
+
+    @Test
+    void whenEnvironmentIsGiven_thenOnlyThatOneCountsAsPublished() {
+        createPublished("In development");
+        publish(createFinalized("In staging"), STAGING);
+
+        assertThat(names("environmentId=" + STAGING)).containsExactly("In staging");
+        assertThat(names("published=true&environmentId=" + DEVELOPMENT)).containsExactly("In development");
+        assertThat(names("published=false&environmentId=" + STAGING)).containsExactly("In development");
     }
 
     @Test

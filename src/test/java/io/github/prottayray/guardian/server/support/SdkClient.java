@@ -13,8 +13,14 @@ public class SdkClient {
     private final String serviceName;
     private final String credentialId;
     private final byte[] secret;
+    private final String audienceId;
 
     public SdkClient(ApiClient http, ApiClient.Response issuedCredential) {
+        this(http, issuedCredential, null);
+    }
+
+    public SdkClient(ApiClient http, ApiClient.Response issuedCredential, String audienceId) {
+        this.audienceId = audienceId;
         this.http = http;
         serviceName = issuedCredential.json().path("serviceName").asString();
         credentialId = issuedCredential.json().path("credentialId").asString();
@@ -46,13 +52,17 @@ public class SdkClient {
                 credentialId,
                 Long.toString(timestamp),
                 nonce,
-                "instance-1");
+                "instance-1",
+                audienceId);
         Map<String, String> headers = new HashMap<>();
         headers.put("X-Service-Name", serviceName);
         headers.put("X-Credential-ID", credentialId);
         headers.put("X-Timestamp", Long.toString(timestamp));
         headers.put("X-Nonce", nonce);
         headers.put("X-Instance-Identifier", "instance-1");
+        if (audienceId != null) {
+            headers.put("X-Audience-ID", audienceId);
+        }
         headers.put("X-Signature", request.sign(secret));
         return headers;
     }

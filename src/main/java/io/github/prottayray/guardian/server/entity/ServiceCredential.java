@@ -31,6 +31,8 @@ public class ServiceCredential {
 
     private Long serviceId;
 
+    private Long environmentId;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private CredentialType type;
@@ -53,9 +55,10 @@ public class ServiceCredential {
     private Long revokedBy;
     private Instant createdAt;
 
-    public static ServiceCredential hmac(long serviceId, StoredSecret secret, Instant now) {
+    public static ServiceCredential hmac(long serviceId, long environmentId, StoredSecret secret, Instant now) {
         ServiceCredential credential = new ServiceCredential();
         credential.serviceId = serviceId;
+        credential.environmentId = environmentId;
         credential.type = CredentialType.HMAC;
         credential.secretReference = secret.reference();
         credential.secretCiphertext = secret.ciphertext();

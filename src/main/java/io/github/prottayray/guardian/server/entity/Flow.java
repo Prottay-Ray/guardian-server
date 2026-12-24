@@ -1,13 +1,12 @@
 package io.github.prottayray.guardian.server.entity;
 
-import io.github.prottayray.guardian.server.enums.EntityStatus;
+import io.github.prottayray.guardian.server.enums.FlowStatus;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,26 +22,30 @@ public class Flow extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private Long projectId;
+
     private String name;
+
     private String description;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private EntityStatus status;
+    private FlowStatus status;
 
-    private Long publishedVersionId;
-    private Long publishedBy;
-    private Instant publishedAt;
-
-    public Flow(String name, String description) {
+    public Flow(long projectId, String name, String description) {
         super();
+        this.projectId = projectId;
         this.name = name;
         this.description = description;
-        status = EntityStatus.ACTIVE;
+        status = FlowStatus.ACTIVE;
     }
 
-    public boolean isActive() {
-        return status == EntityStatus.ACTIVE;
+    public boolean isArchived() {
+        return status == FlowStatus.ARCHIVED;
+    }
+
+    public void moveTo(long newProjectId) {
+        projectId = newProjectId;
     }
 
     public void rename(String newName) {
@@ -53,15 +56,7 @@ public class Flow extends AuditableEntity {
         description = newDescription;
     }
 
-    public void changeStatus(EntityStatus newStatus) {
+    public void changeStatus(FlowStatus newStatus) {
         status = newStatus;
-    }
-
-    public FlowPublication publish(long versionId, long actorId, Instant now) {
-        FlowPublication publication = new FlowPublication(id, versionId, publishedVersionId, actorId, now);
-        publishedVersionId = versionId;
-        publishedBy = actorId;
-        publishedAt = now;
-        return publication;
     }
 }

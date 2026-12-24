@@ -30,10 +30,9 @@ public class SdkConfigurationController {
             @ParameterObject @Valid ConfigurationPageRequest page,
             WebRequest request) {
         // Spring has already prepared the 304 response when the ETag matches.
-        if (page.cursor() == null
-                && request.checkNotModified(configurationService.currentSnapshotId(identity.serviceId()))) {
+        if (page.cursor() == null && request.checkNotModified(configurationService.currentSnapshotId(identity))) {
             return null;
         }
-        return configurationService.getPage(identity.serviceId(), page);
+        return configurationService.getPage(identity, page);
     }
 }

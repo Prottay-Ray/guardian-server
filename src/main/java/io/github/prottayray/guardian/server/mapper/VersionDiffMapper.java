@@ -41,9 +41,6 @@ public final class VersionDiffMapper {
         if (!from.contextPropagationEnabled().equals(to.contextPropagationEnabled())) {
             settings.add(FlowFields.CONTEXT_PROPAGATION_ENABLED);
         }
-        if (from.enforcementMode() != to.enforcementMode()) {
-            settings.add(FlowFields.ENFORCEMENT_MODE);
-        }
         return settings;
     }
 

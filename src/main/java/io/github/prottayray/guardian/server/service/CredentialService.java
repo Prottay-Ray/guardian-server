@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.CredentialMapper;
 import io.github.prottayray.guardian.server.model.ActorNames;
 import io.github.prottayray.guardian.server.model.StoredSecret;
+import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.ServiceCredentialRepository;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
@@ -25,6 +26,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,35 +40,40 @@ public class CredentialService {
     private static final String SERVICE_RESOURCE = "Service";
 
     private final ManagedServiceRepository services;
+    private final EnvironmentRepository environments;
     private final ServiceCredentialRepository credentials;
     private final ActorNameService actorNames;
     private final SecretStore secretStore;
     private final Clock clock;
 
     @Transactional(readOnly = true)
-    public CursorPageResponse<CredentialResponse> list(long serviceId, CursorPageRequest page) {
+    public CursorPageResponse<CredentialResponse> list(
+            long serviceId, @Nullable Long environmentId, CursorPageRequest page) {
         if (!services.existsById(serviceId)) {
             throw new ResourceNotFoundException(SERVICE_RESOURCE);
         }
-        List<ServiceCredential> rows = credentials.findByServiceIdAndIdLessThanOrderByIdDesc(
-                serviceId, page.idBeforeCursor(), page.fetchLimit());
+        List<ServiceCredential> rows =
+                credentials.findPage(serviceId, environmentId, page.idBeforeCursor(), page.fetchLimit());
         log.debug("Listed {} credentials of service {}", rows.size(), serviceId);
         ActorNames names = findActorNames(rows);
         return CursorPageResponse.of(
                 rows, page, ServiceCredential::getId, credential -> CredentialMapper.toResponse(credential, names));
     }
 
-    public IssuedCredentialResponse generate(long serviceId) {
+    public IssuedCredentialResponse generate(long serviceId, long environmentId) {
         ManagedService service = lockActiveService(serviceId);
-        if (findActive(serviceId).isPresent()) {
-            throw new ApiException(ErrorCode.CONFLICT, "An active credential already exists, rotate it instead");
+        requireActiveEnvironment(environmentId);
+        if (findActive(serviceId, environmentId).isPresent()) {
+            throw new ApiException(
+                    ErrorCode.CONFLICT, "This environment already has an active credential, rotate it instead");
         }
-        return issue(service, clock.instant());
+        return issue(service, environmentId, clock.instant());
     }
 
-    public IssuedCredentialResponse rotate(long serviceId, long actorId) {
+    public IssuedCredentialResponse rotate(long serviceId, long environmentId, long actorId) {
         ManagedService service = lockActiveService(serviceId);
-        ServiceCredential current = findActive(serviceId)
+        requireActiveEnvironment(environmentId);
+        ServiceCredential current = findActive(serviceId, environmentId)
                 .orElseThrow(() -> new ApiException(ErrorCode.CONFLICT, "There is no active credential to rotate"));
         Instant now = clock.instant();
         long gracePeriodMs = service.getCredentialRotationGracePeriodMs();
@@ -78,7 +85,7 @@ public class CredentialService {
         // Hibernate runs inserts before updates, which would briefly break the one-active-credential index.
         credentials.saveAndFlush(current);
         log.info("User {} rotated credential {} of service {}", actorId, current.getId(), serviceId);
-        return issue(service, now);
+        return issue(service, environmentId, now);
     }
 
     public CredentialResponse revoke(long serviceId, long credentialId, long actorId) {
@@ -106,15 +113,32 @@ public class CredentialService {
         return service;
     }
 
-    private Optional<ServiceCredential> findActive(long serviceId) {
-        return credentials.findByServiceIdAndTypeAndStatus(serviceId, CredentialType.HMAC, CredentialStatus.ACTIVE);
+    private void requireActiveEnvironment(long environmentId) {
+        boolean active = environments
+                .findByIdForShare(environmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Environment"))
+                .isActive();
+        if (!active) {
+            throw new ApiException(ErrorCode.CONFLICT, "The environment is inactive");
+        }
     }
 
-    private IssuedCredentialResponse issue(ManagedService service, Instant now) {
+    private Optional<ServiceCredential> findActive(long serviceId, long environmentId) {
+        return credentials.findByServiceIdAndEnvironmentIdAndTypeAndStatus(
+                serviceId, environmentId, CredentialType.HMAC, CredentialStatus.ACTIVE);
+    }
+
+    private IssuedCredentialResponse issue(ManagedService service, long environmentId, Instant now) {
         byte[] secret = SecureRandomBytes.generate(SECRET_BYTES);
         StoredSecret stored = secretStore.store(service.getId(), secret);
-        ServiceCredential credential = credentials.save(ServiceCredential.hmac(service.getId(), stored, now));
-        log.info("Issued credential {} for service {}", credential.getId(), service.getId());
-        return new IssuedCredentialResponse(credential.getId(), service.getName(), Base64Url.encode(secret));
+        ServiceCredential credential =
+                credentials.save(ServiceCredential.hmac(service.getId(), environmentId, stored, now));
+        log.info(
+                "Issued credential {} for service {} in environment {}",
+                credential.getId(),
+                service.getId(),
+                environmentId);
+        return new IssuedCredentialResponse(
+                credential.getId(), environmentId, service.getName(), Base64Url.encode(secret));
     }
 }

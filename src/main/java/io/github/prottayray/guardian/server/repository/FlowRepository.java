@@ -1,10 +1,10 @@
 package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.Flow;
-import io.github.prottayray.guardian.server.enums.EntityStatus;
 import io.github.prottayray.guardian.server.model.FlowReference;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,12 +17,23 @@ public interface FlowRepository extends JpaRepository<Flow, Long> {
     @Query("select f from Flow f where f.id = :id")
     Optional<Flow> findByIdForUpdate(long id);
 
+    boolean existsByProjectId(long projectId);
+
     @Query("""
             select f.id, f.name from Flow f
-            where f.status = :status
-              and exists (
-                select 1 from Stage s where s.flowVersionId = f.publishedVersionId and s.serviceId = :serviceId)
+            where (:projectId is null or f.projectId = :projectId) and exists (
+                select 1 from FlowEnvironment e join Stage s on s.flowVersionId = e.state.flowVersionId
+                where e.flowId = f.id and e.state.enabled and s.serviceId = :serviceId)
             order by f.id
             """)
-    Page<FlowReference> findByServiceInPublishedVersion(long serviceId, EntityStatus status, Pageable page);
+    Page<FlowReference> findPublishedWithService(long serviceId, @Nullable Long projectId, Pageable page);
+
+    @Query("""
+            select f.id, f.name from Flow f
+            where exists (
+                select 1 from FlowEnvironment e
+                where e.flowId = f.id and e.state.enabled and e.environmentId = :environmentId)
+            order by f.id
+            """)
+    Page<FlowReference> findPublishedInEnvironment(long environmentId, Pageable page);
 }

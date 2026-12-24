@@ -28,9 +28,13 @@ public record EditorSession(
     }
 
     public EditorSession savedAs(long flowId, EditedVersion saved, Instant newExpiry) {
-        FlowTarget savedFlow = new FlowTarget(flowId, flow.name(), flow.description());
         return new EditorSession(
-                id, ownerId, savedFlow, saved, editRevision, editRevision, graph, createdAt, newExpiry);
+                id, ownerId, flow.savedAs(flowId), saved, editRevision, editRevision, graph, createdAt, newExpiry);
+    }
+
+    public EditorSession inProject(long projectId) {
+        return new EditorSession(
+                id, ownerId, flow.inProject(projectId), base, editRevision, savedRevision, graph, createdAt, expiresAt);
     }
 
     public EditorSessionSummary summary() {

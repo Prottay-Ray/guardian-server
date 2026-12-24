@@ -4,7 +4,6 @@ import static io.github.prottayray.guardian.server.support.BookingFlow.COMPLETE;
 import static io.github.prottayray.guardian.server.support.BookingFlow.INITIATE;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.support.ApiClient;
@@ -83,7 +82,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
     void whenDraftIsIncomplete_thenItCanBeSavedButNotFinalized() {
         String session = openNewFlow("Booking");
         FlowGraph graph = BookingFlow.graph(serviceId);
-        putGraph(session, 0, new FlowGraph(true, EnforcementMode.ENFORCE, graph.stages(), List.of()));
+        putGraph(session, 0, new FlowGraph(true, graph.stages(), List.of()));
 
         assertThat(save(session, 1).status()).isEqualTo(200);
         ApiClient.Response finalized = finalizeVersion(session, 1);
@@ -104,7 +103,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
                 .filter(stage -> !stage.stageKey().equals(COMPLETE))
                 .toList();
 
-        JsonNode result = putGraph(session, 0, new FlowGraph(true, null, remaining, graph.connectors()))
+        JsonNode result = putGraph(session, 0, new FlowGraph(true, remaining, graph.connectors()))
                 .json();
 
         assertThat(result.path("graph").path("connectors").size()).isEqualTo(3);
@@ -116,7 +115,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
         List<StageNode> duplicated = new ArrayList<>(graph.stages());
         duplicated.add(graph.stages().get(0));
 
-        assertThat(putGraph(openNewFlow("Booking"), 0, new FlowGraph(true, null, duplicated, null))
+        assertThat(putGraph(openNewFlow("Booking"), 0, new FlowGraph(true, duplicated, null))
                         .status())
                 .isEqualTo(400);
     }
@@ -271,8 +270,8 @@ class FlowBuilderTest extends FlowIntegrationTest {
         assertThat(finalized.path("status").asString()).isEqualTo("FINALIZED");
         assertThat(admin.get("/api/v1/flows/" + draft.path("flowId").asLong())
                         .json()
-                        .path("publishedVersionId")
-                        .isNull())
+                        .path("settings")
+                        .isEmpty())
                 .isTrue();
         assertThat(admin.get(session(session)).status()).isEqualTo(404);
     }
@@ -312,14 +311,12 @@ class FlowBuilderTest extends FlowIntegrationTest {
     @Test
     void whenAnotherUserOpensTheSession_thenItIsNotFound() {
         String session = openNewFlow("Booking");
-        createUser("editor@guardian.test", "EDITOR");
 
-        assertThat(signIn("editor@guardian.test").get(session(session)).status())
-                .isEqualTo(404);
+        assertThat(signedInAs("EDITOR").get(session(session)).status()).isEqualTo(404);
     }
 
     @Test
-    void whenVersionIsPublishedAndRolledBack_thenPointerAndHistoryFollow() {
+    void whenVersionIsPublishedAndRolledBack_thenSettingAndHistoryFollow() {
         ApiClient.Response first = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
         long flowId = first.json().path("flowId").asLong();
         ApiClient.Response second = finalizeNextVersion(flowId, BookingFlow.graph(serviceId));
@@ -329,14 +326,14 @@ class FlowBuilderTest extends FlowIntegrationTest {
         ApiClient.Response rolledBack = publish(first);
         publish(first);
 
-        assertThat(rolledBack.json().path("publishedVersionId").asLong())
+        assertThat(rolledBack.json().path("settings").get(0).path("versionId").asLong())
                 .isEqualTo(first.json().path("id").asLong());
         JsonNode history =
                 admin.get("/api/v1/flows/" + flowId + "/publications").json().path("items");
         assertThat(history.size()).isEqualTo(3);
-        assertThat(history.get(0).path("previousVersionId").asLong())
+        assertThat(history.get(0).path("before").path("versionId").asLong())
                 .isEqualTo(second.json().path("id").asLong());
-        assertThat(history.get(2).path("previousVersionId").isNull()).isTrue();
+        assertThat(history.get(2).path("before").isNull()).isTrue();
     }
 
     @Test
@@ -352,13 +349,15 @@ class FlowBuilderTest extends FlowIntegrationTest {
         ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
         publish(version);
         String service = "/api/v1/services/" + serviceId;
-        String flow = "/api/v1/flows/" + version.json().path("flowId").asLong();
+        long flowId = version.json().path("flowId").asLong();
 
         assertThat(admin.patch(service, Map.of("status", "INACTIVE")).code()).isEqualTo("SERVICE_IN_USE");
 
-        admin.patch(flow, Map.of("status", "INACTIVE"));
+        switchOff(flowId);
         assertThat(admin.patch(service, Map.of("status", "INACTIVE")).status()).isEqualTo(200);
-        assertThat(admin.patch(flow, Map.of("status", "ACTIVE")).code()).isEqualTo("FLOW_INVALID");
+        assertThat(change(flowId, setting(flowId, DEVELOPMENT), Map.of("enabled", true))
+                        .code())
+                .isEqualTo("FLOW_INVALID");
     }
 
     @Test

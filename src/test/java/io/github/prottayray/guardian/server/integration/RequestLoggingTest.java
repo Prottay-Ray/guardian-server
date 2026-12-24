@@ -54,7 +54,7 @@ class RequestLoggingTest extends IntegrationTest {
         ApiClient admin = signedInAs("ADMIN");
         anonymous().login("admin@guardian.test", "wrong-password-value");
         Map<String, String> invitation =
-                Map.of("email", "invited@guardian.test", "displayName", "Invited Person", "role", "VIEWER");
+                Map.of("email", "invited@guardian.test", "displayName", "Invited Person", "role", "MEMBER");
         long userId = admin.post("/api/v1/users", invitation).json().path("id").asLong();
         String url = admin.post("/api/v1/users/" + userId + "/password-link", null)
                 .json()
@@ -85,7 +85,7 @@ class RequestLoggingTest extends IntegrationTest {
                 .json()
                 .path("id")
                 .asLong();
-        ApiClient.Response credential = admin.post("/api/v1/services/" + serviceId + "/credentials", null);
+        ApiClient.Response credential = admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT);
         SdkClient sdk = new SdkClient(anonymous(), credential);
         String nonce = SdkClient.newNonce();
         Map<String, String> headers = sdk.sign("GET", null, "", System.currentTimeMillis(), nonce);

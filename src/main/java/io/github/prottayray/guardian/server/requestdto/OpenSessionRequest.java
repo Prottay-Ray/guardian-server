@@ -5,10 +5,11 @@ import io.github.prottayray.guardian.server.constant.ValidationPatterns;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// A flow ID edits an existing flow; without one, the name and description describe a new flow.
+// A flow ID edits an existing flow; without one, the project, name and description describe a new flow.
 public record OpenSessionRequest(
         Long flowId,
         Long baseVersionId,
+        Long projectId,
 
         @Pattern(regexp = ValidationPatterns.NOT_BLANK) @Size(max = Limits.NAME_LENGTH) String name,
 

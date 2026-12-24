@@ -1,7 +1,6 @@
 package io.github.prottayray.guardian.server.model;
 
 import io.github.prottayray.guardian.server.constant.Limits;
-import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -17,19 +16,17 @@ import java.util.stream.Collectors;
  */
 public record FlowGraph(
         Boolean contextPropagationEnabled,
-        EnforcementMode enforcementMode,
         @Size(max = Limits.STAGES_PER_FLOW) List<@NotNull @Valid StageNode> stages,
         @Size(max = Limits.CONNECTORS_PER_FLOW) List<@NotNull @Valid Connector> connectors) {
 
     public FlowGraph {
         contextPropagationEnabled = Objects.requireNonNullElse(contextPropagationEnabled, true);
-        enforcementMode = Objects.requireNonNullElse(enforcementMode, EnforcementMode.MONITOR);
         stages = Objects.requireNonNullElse(stages, List.of());
         connectors = Objects.requireNonNullElse(connectors, List.of());
     }
 
     public static FlowGraph empty() {
-        return new FlowGraph(null, null, null, null);
+        return new FlowGraph(null, null, null);
     }
 
     public Set<UUID> stageKeys() {
@@ -54,6 +51,6 @@ public record FlowGraph(
                 .filter(connector -> keys.contains(connector.fromStageKey()) && keys.contains(connector.toStageKey()))
                 .distinct()
                 .toList();
-        return new FlowGraph(contextPropagationEnabled, enforcementMode, stages, connected);
+        return new FlowGraph(contextPropagationEnabled, stages, connected);
     }
 }

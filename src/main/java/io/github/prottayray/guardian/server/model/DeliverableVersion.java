@@ -1,6 +1,11 @@
 package io.github.prottayray.guardian.server.model;
 
-import io.github.prottayray.guardian.server.enums.EntityStatus;
+import io.github.prottayray.guardian.server.enums.EnforcementMode;
 
 public record DeliverableVersion(
-        Long versionId, Long flowId, String flowName, EntityStatus flowStatus, Long publishedVersionId) {}
+        Long versionId,
+        Long flowId,
+        String flowName,
+        Boolean enabled,
+        EnforcementMode enforcementMode,
+        Long publishedVersionId) {}

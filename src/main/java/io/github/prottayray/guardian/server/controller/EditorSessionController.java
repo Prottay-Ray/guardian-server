@@ -9,7 +9,6 @@ import io.github.prottayray.guardian.server.responsedto.EditorSessionListRespons
 import io.github.prottayray.guardian.server.responsedto.EditorSessionResponse;
 import io.github.prottayray.guardian.server.responsedto.ValidationReportResponse;
 import io.github.prottayray.guardian.server.responsedto.VersionResponse;
-import io.github.prottayray.guardian.server.security.EditorAccess;
 import io.github.prottayray.guardian.server.service.EditorSaveService;
 import io.github.prottayray.guardian.server.service.EditorSessionService;
 import jakarta.validation.Valid;
@@ -28,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping(ApiPaths.EDITOR_SESSIONS)
-@EditorAccess
 @RequiredArgsConstructor
 public class EditorSessionController {
 
@@ -38,44 +36,44 @@ public class EditorSessionController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     EditorSessionResponse open(@Valid @RequestBody OpenSessionRequest request, SessionIdentity identity) {
-        return editorSessionService.open(request, identity.userId());
+        return editorSessionService.open(request, identity);
     }
 
     @GetMapping
     EditorSessionListResponse list(SessionIdentity identity) {
-        return editorSessionService.list(identity.userId());
+        return editorSessionService.list(identity);
     }
 
     @GetMapping("/{id}")
     EditorSessionResponse get(@PathVariable UUID id, SessionIdentity identity) {
-        return editorSessionService.get(id, identity.userId());
+        return editorSessionService.get(id, identity);
     }
 
     @PutMapping("/{id}/graph")
     EditorSessionResponse replaceGraph(
             @PathVariable UUID id, @Valid @RequestBody ReplaceGraphRequest request, SessionIdentity identity) {
-        return editorSessionService.replaceGraph(id, request, identity.userId());
+        return editorSessionService.replaceGraph(id, request, identity);
     }
 
     @PostMapping("/{id}/validate")
     ValidationReportResponse validate(@PathVariable UUID id, SessionIdentity identity) {
-        return editorSessionService.validate(id, identity.userId());
+        return editorSessionService.validate(id, identity);
     }
 
     @PostMapping("/{id}/save")
     VersionResponse save(@PathVariable UUID id, @Valid @RequestBody SaveRequest request, SessionIdentity identity) {
-        return editorSaveService.save(id, request, identity.userId());
+        return editorSaveService.save(id, request, identity);
     }
 
     @PostMapping("/{id}/finalize")
     VersionResponse finalizeVersion(
             @PathVariable UUID id, @Valid @RequestBody SaveRequest request, SessionIdentity identity) {
-        return editorSaveService.finalizeVersion(id, request, identity.userId());
+        return editorSaveService.finalizeVersion(id, request, identity);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void discard(@PathVariable UUID id, SessionIdentity identity) {
-        editorSessionService.discard(id, identity.userId());
+        editorSessionService.discard(id, identity);
     }
 }

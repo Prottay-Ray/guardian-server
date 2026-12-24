@@ -7,10 +7,12 @@ import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.ServiceAvailability;
 import io.github.prottayray.guardian.server.model.ValidationReport;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
+import io.github.prottayray.guardian.server.repository.ProjectServiceAssignmentRepository;
 import io.github.prottayray.guardian.server.validator.DraftValidator;
 import io.github.prottayray.guardian.server.validator.FlowValidator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,34 +26,37 @@ import org.springframework.transaction.annotation.Transactional;
 public class FlowValidationService {
 
     private final ManagedServiceRepository services;
+    private final ProjectServiceAssignmentRepository assignments;
+    private final ProjectLockService projectLocks;
 
-    public ValidationReport validate(FlowGraph graph) {
-        return FlowValidator.validate(graph, availability(services.findAllById(graph.serviceIds())));
+    public ValidationReport validate(FlowGraph graph, long projectId) {
+        return FlowValidator.validate(graph, availability(services.findAllById(graph.serviceIds()), projectId));
     }
 
-    public void requireStorable(FlowGraph graph) {
-        ServiceAvailability availability = availability(services.findAllById(graph.serviceIds()));
+    public void requireStorable(FlowGraph graph, long projectId) {
+        ServiceAvailability availability = availability(services.findAllById(graph.serviceIds()), projectId);
         requireValid(DraftValidator.validate(graph, availability));
     }
 
-    public void requireFinalizable(FlowGraph graph) {
-        requireValid(validate(graph));
+    public void requireFinalizable(FlowGraph graph, long projectId) {
+        requireValid(validate(graph, projectId));
     }
 
-    // The shared lock stops a service from being deactivated until the publication commits.
+    // The shared locks stop a service from being deactivated or leaving the project until the publication commits.
     @Transactional(propagation = Propagation.MANDATORY)
-    public void requirePublishable(FlowGraph graph) {
-        ServiceAvailability availability = availability(services.findAllByIdForShare(graph.serviceIds()));
+    public void requirePublishable(FlowGraph graph, long projectId) {
+        projectLocks.lockAssignments(projectId);
+        ServiceAvailability availability = availability(services.findAllByIdForShare(graph.serviceIds()), projectId);
         requireValid(FlowValidator.validate(graph, availability));
     }
 
-    private static ServiceAvailability availability(List<ManagedService> services) {
-        return new ServiceAvailability(
-                services.stream().map(ManagedService::getId).collect(Collectors.toSet()),
-                services.stream()
-                        .filter(ManagedService::isActive)
-                        .map(ManagedService::getId)
-                        .collect(Collectors.toSet()));
+    private ServiceAvailability availability(List<ManagedService> found, long projectId) {
+        Set<Long> knownIds = found.stream().map(ManagedService::getId).collect(Collectors.toSet());
+        Set<Long> activeIds = found.stream()
+                .filter(ManagedService::isActive)
+                .map(ManagedService::getId)
+                .collect(Collectors.toSet());
+        return new ServiceAvailability(knownIds, activeIds, assignments.findServiceIds(projectId, knownIds));
     }
 
     private static void requireValid(ValidationReport report) {

@@ -31,12 +31,25 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
 
     boolean existsByFlowId(long flowId);
 
+    // The setting that lists the audience comes before the one of the whole environment.
+    // The audience is empty for a caller without one, which no setting lists.
     @Query("""
-            select v.id, f.id, f.name, f.status, f.publishedVersionId
-            from FlowVersion v join Flow f on f.id = v.flowId
+            select v.id, f.id, f.name, e.state.enabled, e.state.enforcementMode, e.state.flowVersionId
+            from FlowVersion v
+              join Flow f on f.id = v.flowId
+              join FlowEnvironment e on e.flowId = f.id and e.environmentId = :environmentId
             where exists (select 1 from Stage s where s.flowVersionId = v.id and s.serviceId = :serviceId)
-              and exists (select 1 from FlowPublication p where p.flowVersionId = v.id)
+              and (array_contains(e.state.audienceIds, :audienceId)
+                or array_length(e.state.audienceIds) = 0 and not exists (
+                  select 1 from FlowEnvironment own
+                  where own.flowId = f.id and own.environmentId = :environmentId
+                    and array_contains(own.state.audienceIds, :audienceId)))
+              and exists (
+                select 1 from FlowPublication p
+                where p.newState.flowVersionId = v.id and p.environmentId = :environmentId
+                  and (array_length(p.newState.audienceIds) = 0
+                    or array_contains(p.newState.audienceIds, :audienceId)))
             order by v.id
             """)
-    List<DeliverableVersion> findDeliverable(long serviceId);
+    List<DeliverableVersion> findDeliverable(long serviceId, long environmentId, String audienceId);
 }

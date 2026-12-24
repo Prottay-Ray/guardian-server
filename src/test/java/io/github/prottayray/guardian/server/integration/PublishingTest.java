@@ -1,0 +1,214 @@
+package io.github.prottayray.guardian.server.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.support.ApiClient;
+import io.github.prottayray.guardian.server.support.BookingFlow;
+import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+class PublishingTest extends FlowIntegrationTest {
+
+    private ApiClient.Response first;
+    private long flowId;
+
+    @BeforeEach
+    void finalizeFirstVersion() {
+        first = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        flowId = first.json().path("flowId").asLong();
+    }
+
+    @Test
+    void whenOnlyTheVersionIsGiven_thenItIsMonitoredInTheWholeEnvironment() {
+        ApiClient.Response published = admin.post(settings(flowId, STAGING), Map.of("versionId", id(first)));
+
+        JsonNode setting = published.json().path("settings").get(0);
+        assertThat(published.status()).isEqualTo(201);
+        assertThat(setting.path("environmentId").asLong()).isEqualTo(STAGING);
+        assertThat(setting.path("audienceIds").isEmpty()).isTrue();
+        assertThat(setting.path("enforcementMode").asString()).isEqualTo("MONITOR");
+        assertThat(setting.path("enabled").asBoolean()).isTrue();
+    }
+
+    @Test
+    void whenVersionsDifferPerEnvironment_thenEachKeepsItsOwn() {
+        ApiClient.Response second = finalizeNextVersion(flowId, BookingFlow.graph(serviceId));
+        publish(second, DEVELOPMENT);
+        publish(first, PRODUCTION);
+
+        change(flowId, setting(flowId, DEVELOPMENT), Map.of("enforcementMode", "ENFORCE"));
+
+        assertThat(setting(flowId, DEVELOPMENT).path("version").asInt()).isEqualTo(2);
+        assertThat(setting(flowId, DEVELOPMENT).path("enforcementMode").asString())
+                .isEqualTo("ENFORCE");
+        assertThat(setting(flowId, PRODUCTION).path("version").asInt()).isEqualTo(1);
+        assertThat(setting(flowId, PRODUCTION).path("enforcementMode").asString())
+                .isEqualTo("MONITOR");
+    }
+
+    @Test
+    void whenSettingChanges_thenHistoryShowsBeforeAndAfter() {
+        publish(first);
+        JsonNode published = setting(flowId, DEVELOPMENT);
+        change(flowId, published, Map.of("enforcementMode", "ENFORCE", "comment", "Ready"));
+        JsonNode current = setting(flowId, DEVELOPMENT);
+        admin.delete(path(current) + "?revision=" + current.path("revision").asLong());
+        publish(first, STAGING);
+
+        JsonNode history = history("?environmentId=" + DEVELOPMENT);
+
+        assertThat(history.size()).isEqualTo(3);
+        assertThat(history.get(0).path("after").isNull()).isTrue();
+        assertThat(history.get(0).path("before").path("enforcementMode").asString())
+                .isEqualTo("ENFORCE");
+        assertThat(history.get(1).path("comment").asString()).isEqualTo("Ready");
+        assertThat(history.get(1).path("before").path("enforcementMode").asString())
+                .isEqualTo("MONITOR");
+        assertThat(history.get(2).path("before").isNull()).isTrue();
+        assertThat(history("").size()).isEqualTo(4);
+        assertThat(setting(flowId, DEVELOPMENT)).isNull();
+    }
+
+    @Test
+    void whenOnlyTheModeChanges_thenVersionKeepsItsPublicationDate() {
+        publish(first);
+        JsonNode before = setting(flowId, DEVELOPMENT);
+
+        change(flowId, before, Map.of("enforcementMode", "ENFORCE"));
+
+        JsonNode after = setting(flowId, DEVELOPMENT);
+        assertThat(after.path("publishedAt")).isEqualTo(before.path("publishedAt"));
+        assertThat(after.path("modifiedAt")).isNotEqualTo(before.path("modifiedAt"));
+    }
+
+    @Test
+    void whenSettingIsUnchanged_thenHistoryStaysTheSame() {
+        publish(first);
+
+        assertThat(publish(first).status()).isEqualTo(200);
+
+        assertThat(history("").size()).isEqualTo(1);
+        assertThat(setting(flowId, DEVELOPMENT).path("revision").asLong()).isZero();
+    }
+
+    @Test
+    void whenRevisionIsOutdated_thenChangeAndRemovalAreRejected() {
+        publish(first);
+        JsonNode outdated = setting(flowId, DEVELOPMENT);
+        change(flowId, outdated, Map.of("enabled", false));
+
+        assertThat(change(flowId, outdated, Map.of("enforcementMode", "ENFORCE"))
+                        .code())
+                .isEqualTo("STALE_EDIT");
+        assertThat(admin.delete(path(outdated) + "?revision=0").code()).isEqualTo("STALE_EDIT");
+        assertThat(setting(flowId, DEVELOPMENT).path("enabled").asBoolean()).isFalse();
+    }
+
+    @Test
+    void whenChangesAreConcurrent_thenOnlyOneIsApplied() {
+        publish(first);
+        JsonNode setting = setting(flowId, DEVELOPMENT);
+
+        List<Integer> statuses = runConcurrently(() -> change(flowId, setting, Map.of("enforcementMode", "ENFORCE")));
+
+        assertThat(statuses).filteredOn(status -> status == 200).hasSize(1);
+        assertThat(statuses).filteredOn(status -> status == 409).hasSize(3);
+    }
+
+    @Test
+    void whenFlowIsPublishedTwiceAtOnce_thenThereIsOneSetting() {
+        List<Integer> statuses =
+                runConcurrently(() -> admin.post(settings(flowId, DEVELOPMENT), Map.of("versionId", id(first))));
+
+        assertThat(statuses).filteredOn(status -> status == 201).hasSize(1);
+        assertThat(statuses).filteredOn(status -> status == 409).hasSize(3);
+        assertThat(count("flow_environment")).isEqualTo(1);
+    }
+
+    @Test
+    void whenNothingWouldBeEnabled_thenPublishingIsRejected() {
+        FlowGraph graph = BookingFlow.graph(serviceId);
+        ApiClient.Response withoutPropagation =
+                finalizeNextVersion(flowId, new FlowGraph(false, graph.stages(), graph.connectors()));
+
+        assertThat(admin.post(
+                                settings(flowId, DEVELOPMENT),
+                                Map.of("versionId", id(withoutPropagation), "enforcementMode", "DISABLED"))
+                        .code())
+                .isEqualTo("NOTHING_ENABLED");
+        assertThat(publish(withoutPropagation).status()).isEqualTo(201);
+    }
+
+    @Test
+    void whenEnvironmentOrVersionIsUnsuitable_thenPublishingIsRejected() {
+        long otherVersion = id(finalizeNewFlow("Refund", BookingFlow.graph(serviceId)));
+        admin.patch("/api/v1/environments/" + STAGING, Map.of("status", "INACTIVE"));
+
+        assertThat(publish(first, STAGING).status()).isEqualTo(409);
+        assertThat(publish(first, 999).status()).isEqualTo(404);
+        assertThat(admin.post(settings(flowId, DEVELOPMENT), Map.of("versionId", otherVersion))
+                        .status())
+                .isEqualTo(404);
+    }
+
+    @Test
+    void whenFlowIsOnInEnvironment_thenEnvironmentCannotBeSwitchedOff() {
+        publish(first, STAGING);
+        String environment = "/api/v1/environments/" + STAGING;
+
+        ApiClient.Response rejected = admin.patch(environment, Map.of("status", "INACTIVE"));
+        assertThat(rejected.code()).isEqualTo("ENVIRONMENT_IN_USE");
+        assertThat(rejected.json().path("flows").get(0).path("name").asString()).isEqualTo("Booking");
+
+        change(flowId, setting(flowId, STAGING), Map.of("enabled", false));
+        assertThat(admin.patch(environment, Map.of("status", "INACTIVE")).status())
+                .isEqualTo(200);
+        assertThat(admin.delete(environment).code()).isEqualTo("ENVIRONMENT_IN_USE");
+    }
+
+    @Test
+    void whenFlowIsArchived_thenItIsReadOnlyUntilRestored() {
+        String flow = "/api/v1/flows/" + flowId;
+        publish(first);
+        assertThat(admin.patch(flow, Map.of("status", "ARCHIVED")).code()).isEqualTo("FLOW_PUBLISHED");
+
+        switchOff(flowId);
+        assertThat(admin.patch(flow, Map.of("status", "ARCHIVED")).status()).isEqualTo(200);
+        assertThat(publish(first).code()).isEqualTo("FLOW_ARCHIVED");
+        assertThat(admin.patch(flow, Map.of("name", "Renamed")).code()).isEqualTo("FLOW_ARCHIVED");
+        assertThat(save(openFlow(flowId), 0).code()).isEqualTo("FLOW_ARCHIVED");
+
+        assertThat(admin.patch(flow, Map.of("status", "ACTIVE")).status()).isEqualTo(200);
+        assertThat(publish(first).status()).isEqualTo(200);
+    }
+
+    private static List<Integer> runConcurrently(Supplier<ApiClient.Response> request) {
+        List<CompletableFuture<ApiClient.Response>> responses = IntStream.range(0, 4)
+                .mapToObj(index -> CompletableFuture.supplyAsync(request))
+                .toList();
+        return responses.stream().map(response -> response.join().status()).toList();
+    }
+
+    private String path(JsonNode setting) {
+        return settings(flowId, setting.path("environmentId").asLong()) + "/"
+                + setting.path("id").asLong();
+    }
+
+    private JsonNode history(String query) {
+        return admin.get("/api/v1/flows/" + flowId + "/publications" + query)
+                .json()
+                .path("items");
+    }
+
+    private static long id(ApiClient.Response version) {
+        return version.json().path("id").asLong();
+    }
+}

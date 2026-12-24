@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 public record CredentialResponse(
         long id,
+        long environmentId,
         CredentialType type,
         CredentialStatus status,
         Instant validFrom,

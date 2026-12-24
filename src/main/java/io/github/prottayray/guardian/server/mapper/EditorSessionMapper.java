@@ -19,6 +19,7 @@ public final class EditorSessionMapper {
         Optional<EditedVersion> base = Optional.ofNullable(session.base());
         return new EditorSessionResponse(
                 session.id(),
+                session.flow().projectId(),
                 session.flow().id(),
                 session.flow().name(),
                 session.flow().description(),

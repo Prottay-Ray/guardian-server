@@ -1,0 +1,166 @@
+package io.github.prottayray.guardian.server.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.prottayray.guardian.server.support.IntegrationTest;
+import java.util.List;
+import java.util.Map;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+class DataMigrationTest extends IntegrationTest {
+
+    private static final String SCHEMA = "first_release";
+
+    @Autowired
+    private JdbcConnectionDetails connection;
+
+    private DriverManagerDataSource dataSource;
+    private JdbcClient old;
+
+    @BeforeEach
+    void installFirstRelease() {
+        String url = connection.getJdbcUrl();
+        dataSource = new DriverManagerDataSource(
+                url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA,
+                connection.getUsername(),
+                connection.getPassword());
+        old = JdbcClient.create(dataSource);
+        migrate("1");
+        insertData();
+        migrate("latest");
+    }
+
+    @AfterEach
+    void removeSchema() {
+        jdbc.sql("drop schema " + SCHEMA + " cascade").update();
+    }
+
+    @Test
+    void whenDataIsMigrated_thenEverythingBelongsToMain() {
+        assertThat(rows("select name from project")).containsExactly(Map.of("name", "Main"));
+        assertThat(rows("select distinct project_id from flow")).containsExactly(Map.of("project_id", 1L));
+        assertThat(rows("select service_id from project_service")).containsExactly(Map.of("service_id", 1L));
+    }
+
+    @Test
+    void whenDataIsMigrated_thenPeopleKeepTheirLevel() {
+        assertThat(rows("select id, role::text, authentication_version from app_user order by id"))
+                .containsExactly(
+                        Map.of("id", 1L, "role", "ADMIN", "authentication_version", 0L),
+                        Map.of("id", 2L, "role", "MEMBER", "authentication_version", 1L),
+                        Map.of("id", 3L, "role", "MEMBER", "authentication_version", 1L));
+        assertThat(rows("select user_id, access_level::text from project_member order by user_id"))
+                .containsExactly(
+                        Map.of("user_id", 2L, "access_level", "EDITOR"),
+                        Map.of("user_id", 3L, "access_level", "VIEWER"));
+    }
+
+    @Test
+    void whenDataIsMigrated_thenSettingsAreInDevelopment() {
+        assertThat(rows("""
+                        select e.flow_id, n.type::text, e.flow_version_id, e.enforcement_mode::text, e.enabled
+                        from flow_environment e join environment n on n.id = e.environment_id order by e.flow_id
+                        """))
+                .containsExactly(
+                        Map.of(
+                                "flow_id",
+                                1L,
+                                "type",
+                                "DEVELOPMENT",
+                                "flow_version_id",
+                                2L,
+                                "enforcement_mode",
+                                "ENFORCE",
+                                "enabled",
+                                true),
+                        Map.of(
+                                "flow_id",
+                                2L,
+                                "type",
+                                "DEVELOPMENT",
+                                "flow_version_id",
+                                3L,
+                                "enforcement_mode",
+                                "MONITOR",
+                                "enabled",
+                                false));
+    }
+
+    @Test
+    void whenDataIsMigrated_thenFlowsAreActiveAndCredentialsInDevelopment() {
+        assertThat(rows("select distinct status::text from flow")).containsExactly(Map.of("status", "ACTIVE"));
+        assertThat(rows("select e.type::text from service_credential c join environment e on e.id = c.environment_id"))
+                .containsExactly(Map.of("type", "DEVELOPMENT"));
+    }
+
+    @Test
+    void whenDataIsMigrated_thenHistoryNamesTheModes() {
+        assertThat(rows("""
+                        select flow_version_id, enforcement_mode::text mode, enabled,
+                          previous_version_id, previous_enforcement_mode::text previous_mode, previous_enabled
+                        from flow_publication where previous_version_id is not null
+                        """))
+                .containsExactly(Map.of(
+                        "flow_version_id",
+                        2L,
+                        "mode",
+                        "ENFORCE",
+                        "enabled",
+                        true,
+                        "previous_version_id",
+                        1L,
+                        "previous_mode",
+                        "MONITOR",
+                        "previous_enabled",
+                        true));
+        assertThat(rows("select id from flow_publication")).hasSize(3);
+    }
+
+    private void insertData() {
+        List.of(
+                        """
+                        insert into app_user (email, display_name, password_hash, role, status) values
+                          ('a@guardian.test', 'A', 'x', 'ADMIN', 'ACTIVE'),
+                          ('e@guardian.test', 'E', 'x', 'EDITOR', 'ACTIVE'),
+                          ('v@guardian.test', 'V', 'x', 'VIEWER', 'ACTIVE')
+                        """,
+                        "insert into service (name, credential_rotation_grace_period_ms) values ('booking', 0)",
+                        """
+                        insert into service_credential (service_id, type, secret_ciphertext) values (1, 'HMAC', 'c')
+                        """,
+                        "insert into flow (name, status) values ('On', 'ACTIVE'), ('Off', 'INACTIVE'), ('Draft', 'ACTIVE')",
+                        """
+                        insert into flow_version (flow_id, version, status, enforcement_mode) values
+                          (1, 1, 'FINALIZED', 'MONITOR'), (1, 2, 'FINALIZED', 'ENFORCE'),
+                          (2, 1, 'FINALIZED', 'MONITOR'), (3, 1, 'DRAFT', 'MONITOR')
+                        """,
+                        """
+                        insert into flow_publication (flow_id, flow_version_id, previous_version_id, published_by) values
+                          (1, 1, null, 1), (1, 2, 1, 1), (2, 3, null, 1)
+                        """,
+                        """
+                        update flow set published_version_id = id + 1, published_by = 1, published_at = now() where id < 3
+                        """)
+                .forEach(sql -> old.sql(sql).update());
+    }
+
+    private void migrate(String target) {
+        Flyway.configure()
+                .dataSource(dataSource)
+                .schemas(SCHEMA)
+                .target(target)
+                .load()
+                .migrate();
+    }
+
+    private List<Map<String, Object>> rows(String sql) {
+        return old.sql(sql).query().listOfRows();
+    }
+}

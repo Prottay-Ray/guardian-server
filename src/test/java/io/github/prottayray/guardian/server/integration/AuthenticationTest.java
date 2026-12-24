@@ -168,7 +168,7 @@ class AuthenticationTest extends IntegrationTest {
         ApiClient admin = signedInAs("ADMIN");
         long userId = invite(admin);
         String token = issueToken(admin, userId);
-        admin.patch("/api/v1/users/" + userId, Map.of("role", "EDITOR"));
+        admin.patch("/api/v1/users/" + userId, Map.of("role", "ADMIN"));
 
         assertThat(setPassword(userId, token).status()).isEqualTo(400);
     }
@@ -204,7 +204,7 @@ class AuthenticationTest extends IntegrationTest {
         ApiClient admin = signedInAs("ADMIN");
         long id = admin.get("/api/v1/auth/me").json().path("id").asLong();
 
-        assertThat(admin.patch("/api/v1/users/" + id, Map.of("role", "VIEWER")).code())
+        assertThat(admin.patch("/api/v1/users/" + id, Map.of("role", "MEMBER")).code())
                 .isEqualTo("LAST_ADMIN");
         assertThat(admin.patch("/api/v1/users/" + id, Map.of("status", "INACTIVE"))
                         .code())
@@ -220,9 +220,9 @@ class AuthenticationTest extends IntegrationTest {
 
         List<CompletableFuture<ApiClient.Response>> demotions = List.of(
                 CompletableFuture.supplyAsync(
-                        () -> firstClient.patch("/api/v1/users/" + second, Map.of("role", "VIEWER"))),
+                        () -> firstClient.patch("/api/v1/users/" + second, Map.of("role", "MEMBER"))),
                 CompletableFuture.supplyAsync(
-                        () -> secondClient.patch("/api/v1/users/" + first, Map.of("role", "VIEWER"))));
+                        () -> secondClient.patch("/api/v1/users/" + first, Map.of("role", "MEMBER"))));
         demotions.forEach(CompletableFuture::join);
 
         assertThat(jdbc.sql("select count(*) from app_user where role = 'ADMIN'")
@@ -234,7 +234,7 @@ class AuthenticationTest extends IntegrationTest {
     @Test
     void whenUserIsDeactivated_thenSessionEndsAndLoginFails() {
         ApiClient admin = signedInAs("ADMIN");
-        long viewerId = createUser("viewer@guardian.test", "VIEWER");
+        long viewerId = createUser("viewer@guardian.test", "MEMBER");
         ApiClient viewer = signIn("viewer@guardian.test");
 
         admin.patch("/api/v1/users/" + viewerId, Map.of("status", "INACTIVE"));
@@ -248,7 +248,7 @@ class AuthenticationTest extends IntegrationTest {
 
     @Test
     void whenUsersExist_thenBootstrapCreatesNoAdmin() {
-        createUser("viewer@guardian.test", "VIEWER");
+        createUser("viewer@guardian.test", "MEMBER");
 
         bootstrap.run(new DefaultApplicationArguments());
 
@@ -259,8 +259,8 @@ class AuthenticationTest extends IntegrationTest {
     @Test
     void whenUserListExceedsLimit_thenCursorReturnsRemainingUsers() {
         ApiClient admin = signedInAs("ADMIN");
-        createUser("b@guardian.test", "VIEWER");
-        createUser("c@guardian.test", "VIEWER");
+        createUser("b@guardian.test", "MEMBER");
+        createUser("c@guardian.test", "MEMBER");
 
         ApiClient.Response first = admin.get("/api/v1/users?limit=2");
         ApiClient.Response second = admin.get("/api/v1/users?limit=2&cursor="
@@ -276,7 +276,7 @@ class AuthenticationTest extends IntegrationTest {
     @Test
     void whenRequestBodyIsInvalid_thenFieldErrorsAreReturned() {
         ApiClient.Response response = signedInAs("ADMIN")
-                .post("/api/v1/users", Map.of("email", "nope", "displayName", "x", "role", "VIEWER"));
+                .post("/api/v1/users", Map.of("email", "nope", "displayName", "x", "role", "MEMBER"));
 
         assertThat(response.status()).isEqualTo(400);
         assertThat(response.json().path("errors").get(0).path("field").asString())
@@ -284,7 +284,7 @@ class AuthenticationTest extends IntegrationTest {
     }
 
     private long invite(ApiClient admin) {
-        return admin.post("/api/v1/users", Map.of("email", "new@guardian.test", "displayName", "New", "role", "VIEWER"))
+        return admin.post("/api/v1/users", Map.of("email", "new@guardian.test", "displayName", "New", "role", "MEMBER"))
                 .json()
                 .path("id")
                 .asLong();
