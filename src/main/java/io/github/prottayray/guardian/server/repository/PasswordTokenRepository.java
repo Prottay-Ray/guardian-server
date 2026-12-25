@@ -25,8 +25,15 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class PasswordTokenRepository {
 
-    // Every link has its own validity, and Redis removes all of them with the one that lasts longest.
+    // Every link has its own validity. Redis only removes all of them together, with the one that lasts longest, so
+    // links that ended earlier go when one is added.
     private static final RedisScript<Long> ADD_SCRIPT = new DefaultRedisScript<>("""
+            local links = redis.call('HGETALL', KEYS[1])
+            for index = 1, #links, 2 do
+                if cjson.decode(links[index + 1]).expiresAtMs <= tonumber(ARGV[4]) then
+                    redis.call('HDEL', KEYS[1], links[index])
+                end
+            end
             redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
             if redis.call('PTTL', KEYS[1]) < tonumber(ARGV[3]) then
                 redis.call('PEXPIRE', KEYS[1], ARGV[3])
@@ -112,7 +119,8 @@ public class PasswordTokenRepository {
                 List.of(key(userId)),
                 Hashing.sha256Hex(token),
                 jsonMapper.writeValueAsString(link),
-                Long.toString(ttl.toMillis()));
+                Long.toString(ttl.toMillis()),
+                Long.toString(clock.millis()));
         log.debug("Stored password token of user {}", userId);
     }
 

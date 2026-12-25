@@ -20,7 +20,7 @@ public class RateLimitService {
     private final AuthProperties properties;
 
     public void check(RateLimitedAction action, RateLimitScope scope, String subject) {
-        int limit = scope == RateLimitScope.ACCOUNT ? properties.attemptsPerAccount() : properties.attemptsPerIp();
+        int limit = limitOf(action, scope);
         long count = attempts.increment(action, scope, keyOf(scope, subject), properties.rateLimitWindow());
         if (count > limit) {
             log.warn("Rate limit of {} attempts reached for {} per {}", limit, action, scope);
@@ -30,6 +30,15 @@ public class RateLimitService {
 
     public void reset(RateLimitedAction action, RateLimitScope scope, String subject) {
         attempts.reset(action, scope, keyOf(scope, subject));
+    }
+
+    private int limitOf(RateLimitedAction action, RateLimitScope scope) {
+        if (scope == RateLimitScope.IP) {
+            return properties.attemptsPerIp();
+        }
+        return action == RateLimitedAction.FORGOT_PASSWORD
+                ? properties.requestedEmailsPerAccount()
+                : properties.attemptsPerAccount();
     }
 
     private static String keyOf(RateLimitScope scope, String subject) {

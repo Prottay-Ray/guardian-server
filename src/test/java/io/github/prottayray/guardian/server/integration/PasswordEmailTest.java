@@ -183,6 +183,22 @@ class PasswordEmailTest extends IntegrationTest {
     }
 
     @Test
+    void whenLinkIsAdded_thenExpiredOnesAreRemoved() throws Exception {
+        createUser("asha@guardian.test", "MEMBER");
+        forgot("asha@guardian.test");
+        PasswordLinkClient expired = linkIn(onlyEmail());
+        forgot("asha@guardian.test");
+        PasswordLinkClient valid = linkIn(lastEmailOf(2));
+        expire(expired);
+
+        forgot("asha@guardian.test");
+        PasswordLinkClient added = linkIn(lastEmailOf(3));
+
+        assertThat(redis.opsForHash().keys("AUTH:PASSWORD_LINKS:" + added.userId()))
+                .containsExactlyInAnyOrder(Hashing.sha256Hex(valid.token()), Hashing.sha256Hex(added.token()));
+    }
+
+    @Test
     void whenAdministratorSendsLink_thenEarlierOnesEnd() throws Exception {
         long userId = createUser("asha@guardian.test", "MEMBER");
         forgot("asha@guardian.test");
@@ -211,7 +227,7 @@ class PasswordEmailTest extends IntegrationTest {
 
     @Test
     void whenSameAddressIsRequestedTooOften_thenItIsThrottled() {
-        for (int attempt = 0; attempt < 10; attempt++) {
+        for (int attempt = 0; attempt < 3; attempt++) {
             assertThat(forgot("nobody@guardian.test").status()).isEqualTo(202);
         }
 

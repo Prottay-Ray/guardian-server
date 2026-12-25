@@ -83,6 +83,9 @@ guardian:
     rate-limit-window: 15m
     attempts-per-account: 10
     attempts-per-ip: 100
+    # Anyone who knows an address can have links sent to it. The window is shorter than the validity of a link, so
+    # whoever reaches this limit has a link that works.
+    requested-emails-per-account: 3
   smtp:
     enabled: ${GUARDIAN_SMTP_ENABLED:false}
     host: ${GUARDIAN_SMTP_HOST:}
