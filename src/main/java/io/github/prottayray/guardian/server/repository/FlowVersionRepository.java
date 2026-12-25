@@ -31,19 +31,20 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
 
     boolean existsByFlowId(long flowId);
 
-    // The setting that lists the audience comes before the one of the whole environment.
-    // The audience is empty for a caller without one, which no setting lists.
+    // An audience without its own setting uses the one of the whole environment, which has the empty ID.
+    // So does a caller without an audience.
     @Query("""
-            select v.id, f.id, f.name, setting.state.enabled, setting.state.enforcementMode, setting.state.flowVersionId
+            select v.id, f.id, f.name, setting.enabled, setting.enforcementMode, setting.flowVersionId,
+              audience.effectiveAt, audience.previousVersionId
             from FlowVersion v
               join Flow f on f.id = v.flowId
               join FlowSetting setting on setting.flowId = f.id and setting.environmentId = :environmentId
+              join setting.audiences audience
             where exists (select 1 from Stage s where s.flowVersionId = v.id and s.serviceId = :serviceId)
-              and (array_contains(setting.state.audienceIds, :audienceId)
-                or array_length(setting.state.audienceIds) = 0 and not exists (
-                  select 1 from FlowSetting own
-                  where own.flowId = f.id and own.environmentId = :environmentId
-                    and array_contains(own.state.audienceIds, :audienceId)))
+              and (audience.audienceId = :audienceId
+                or audience.audienceId = '' and not exists (
+                  select 1 from FlowSetting other join other.audiences own
+                  where own.flowId = f.id and own.environmentId = :environmentId and own.audienceId = :audienceId))
               and exists (
                 select 1 from FlowPublication p
                 where p.newState.flowVersionId = v.id and p.environmentId = :environmentId

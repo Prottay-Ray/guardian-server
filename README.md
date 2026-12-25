@@ -228,6 +228,7 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 - Every change takes an optional `comment` for the history.
 - `PUT` and `remove` need the `revision` that the caller has seen. If someone else changed the setting, the answer is 409 `STALE_EDIT`.
 - An audience can be in one setting per flow and environment. A second one is rejected with 409 `SETTING_EXISTS`.
+- New runs use a newly published version after 60 seconds, so that every service has loaded it by then. `effectiveAt` in the setting is that time. A version that was published there earlier is used at once, and so is a change of the mode or the switch.
 - `GET /api/v1/flows/{id}` contains all settings of the flow, and `/publications` their history. Each entry has the `settingId` it belongs to, also after the setting was removed.
 
 ### SDK
@@ -237,7 +238,7 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 - The credential decides the environment. Versions that were only published elsewhere are never returned.
 - `X-Audience-ID` is optional. With it, versions published to this audience are returned too.
 - `flow` contains the setting for the caller: `enabled`, `enforcementMode` and `publishedVersionId`. A flow without a setting for the caller is not returned.
-
+- New runs use `publishedVersionId` from `flow.effectiveAt` on. Until then they use `flow.previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.
 - Send the `ETag` back as `If-None-Match` on the first page to get 304 when nothing changed.
 - On 409 `SNAPSHOT_CHANGED`, discard the pages and restart without a cursor.
 

@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.responsedto;
 
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -15,6 +16,10 @@ public record FlowSettingResponse(
         EnforcementMode enforcementMode,
         boolean enabled,
         long revision,
+
+        @Schema(description = "From when everyone the setting is for starts new runs with its version")
+        Instant effectiveAt,
+
         long publishedBy,
         @Nullable String publishedByName,
         Instant publishedAt,

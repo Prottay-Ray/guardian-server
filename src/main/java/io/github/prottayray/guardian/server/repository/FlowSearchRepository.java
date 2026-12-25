@@ -35,11 +35,11 @@ public class FlowSearchRepository {
               select 1 from Stage s
               where s.serviceId = :serviceId
                 and (s.flowVersionId = n.id or s.flowVersionId in (
-                  select setting.state.flowVersionId from FlowSetting setting where setting.flowId = f.id)))""";
+                  select setting.flowVersionId from FlowSetting setting where setting.flowId = f.id)))""";
     private static final String IS_PUBLISHED = """
             exists (
               select 1 from FlowSetting setting
-              where setting.flowId = f.id and setting.state.enabled
+              where setting.flowId = f.id and setting.enabled
                 and (:environmentId is null or setting.environmentId = :environmentId))""";
 
     private static final String IN_VISIBLE_PROJECT =

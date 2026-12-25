@@ -25,6 +25,7 @@ erDiagram
     flow ||--o{ flow_setting : "runs by"
     environment ||--o{ flow_setting : has
     flow_version ||--o{ flow_setting : "is run by"
+    flow_setting ||--|{ flow_setting_audience : "is for"
     flow ||--o{ flow_publication : "has history"
 
     app_user {
@@ -89,10 +90,14 @@ erDiagram
         text response_validator
     }
     flow_setting {
-        text_array audience_ids
         enforcement_mode enforcement_mode
         boolean enabled
         bigint revision
+    }
+    flow_setting_audience {
+        text audience_id
+        timestamptz effective_at
+        bigint previous_version_id
     }
     flow_publication {
         bigint setting_id
@@ -133,8 +138,11 @@ erDiagram
 
 | Table | Meaning |
 |---|---|
-| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. Without audience IDs it is for the whole environment, otherwise only for these audiences |
+| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. |
+| `flow_setting_audience` | Who the setting is for: audiences, or the empty ID for the whole environment. `effective_at` says from when they start new runs with the version, and `previous_version_id` what they use until then |
 | `flow_publication` | The history. Each entry has the state of a setting before and after a change. The first entry of a setting has no state before, and the entry of its removal has none after. `setting_id` is not a foreign key, because the entries stay when the setting is removed |
+
+The times are stored, not calculated from the history, because a delivery has to be fast and must not change by itself. They belong to an audience and not to the setting, because an audience that joins a setting may still have to load its version. Each audience has its own row, so the primary key is enough to keep it in one setting.
 
 ## What the database guarantees
 

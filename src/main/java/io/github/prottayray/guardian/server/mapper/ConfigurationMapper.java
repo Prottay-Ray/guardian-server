@@ -45,7 +45,9 @@ public final class ConfigurationMapper {
                 deliverable.flowName(),
                 deliverable.enabled(),
                 deliverable.enforcementMode(),
-                deliverable.publishedVersionId());
+                deliverable.publishedVersionId(),
+                deliverable.effectiveAt(),
+                deliverable.previousVersionId());
     }
 
     private static StageConfigurationResponse toResponse(Stage stage, String serviceName) {

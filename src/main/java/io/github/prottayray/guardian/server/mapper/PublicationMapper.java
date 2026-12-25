@@ -38,6 +38,7 @@ public final class PublicationMapper {
                 state.enforcementMode(),
                 state.enabled(),
                 setting.getRevision(),
+                setting.getEffectiveAt(),
                 setting.getPublishedBy(),
                 names.of(setting.getPublishedBy()),
                 setting.getPublishedAt(),

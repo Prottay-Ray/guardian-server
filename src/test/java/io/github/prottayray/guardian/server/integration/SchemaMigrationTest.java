@@ -18,6 +18,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 class SchemaMigrationTest extends IntegrationTest {
 
+    // Stands for everyone who has no setting of their own.
+    private static final String WHOLE = "{\"\"}";
+    private static final String ONE_SETTING = "flow_setting_audience_pkey";
+
     @Autowired
     private DataSource dataSource;
 
@@ -42,16 +46,16 @@ class SchemaMigrationTest extends IntegrationTest {
     @Test
     void whenPublishedVersionBelongsToAnotherFlow_thenSettingIsRejected() {
         finish(versionB);
-        assertRejected(setting(versionB, "{}"));
+        assertRejected(setting(versionB, WHOLE));
     }
 
     @Test
     void whenSecondSettingCoversTheWholeEnvironment_thenItIsRejected() {
         finish(versionA);
-        jdbc.sql(setting(versionA, "{}")).update();
+        jdbc.sql(setting(versionA, WHOLE)).update();
         jdbc.sql(setting(versionA, "{team-a}")).update();
 
-        assertRejected(setting(versionA, "{}"));
+        assertRejected(setting(versionA, WHOLE));
     }
 
     @Test
@@ -112,7 +116,7 @@ class SchemaMigrationTest extends IntegrationTest {
         jdbc.sql(identifier(stage)).update();
         jdbc.sql(connector(stage, insertStage(versionA))).update();
 
-        assertRejected(setting(versionA, "{}"), "needs a finalized version");
+        assertRejected(setting(versionA, WHOLE), "needs a finalized version");
         assertThat(jdbc.sql("delete from flow_version where id = " + versionA).update())
                 .isEqualTo(1);
         assertThat(insert("select count(*) from stage")).isZero();
@@ -170,8 +174,9 @@ class SchemaMigrationTest extends IntegrationTest {
         jdbc.sql(setting(versionA, "{team-a,team-b}")).update();
         jdbc.sql(setting(versionA, "{team-c}")).update();
 
-        assertRejected(setting(versionA, "{team-b,team-d}"), "already covers");
-        assertRejected("update flow_setting set audience_ids = '{team-a}' where audience_ids = '{team-c}'", "already");
+        assertRejected(setting(versionA, "{team-b,team-d}"), ONE_SETTING);
+        assertRejected(
+                "update flow_setting_audience set audience_id = 'team-a' where audience_id = 'team-c'", ONE_SETTING);
         jdbc.sql(setting(versionA, "{team-a}", STAGING)).update();
     }
 
@@ -187,8 +192,18 @@ class SchemaMigrationTest extends IntegrationTest {
             waitForLock();
             first.commit();
 
-            assertThatThrownBy(second::join).hasMessageContaining("already covers");
+            assertThatThrownBy(second::join).hasMessageContaining(ONE_SETTING);
         }
+    }
+
+    @Test
+    void whenSettingIsForAudiencesAndEveryone_thenItIsRejected() {
+        finish(versionA);
+
+        assertRejected(setting(versionA, "{team-a,\"\"}"), "not for both");
+        jdbc.sql(setting(versionA, "{team-a,team-b}")).update();
+        assertRejected(
+                "update flow_setting_audience set audience_id = '' where audience_id = 'team-a'", "not for both");
     }
 
     @Test
@@ -196,8 +211,8 @@ class SchemaMigrationTest extends IntegrationTest {
         finish(versionA);
 
         assertRejected(setting(versionA, "{team-a}", PRODUCTION), "Production cannot be split");
-        jdbc.sql(setting(versionA, "{}", PRODUCTION)).update();
-        assertRejected("update flow_setting set audience_ids = '{team-a}'", "Production cannot be split");
+        jdbc.sql(setting(versionA, WHOLE, PRODUCTION)).update();
+        assertRejected("update flow_setting_audience set audience_id = 'team-a'", "Production cannot be split");
     }
 
     @Test
@@ -254,11 +269,15 @@ class SchemaMigrationTest extends IntegrationTest {
 
     private String setting(long versionId, String audienceIds, long environmentId) {
         return """
-                insert into flow_setting (
-                  flow_id, environment_id, audience_ids, flow_version_id, enforcement_mode, enabled,
-                  published_by, published_at, modified_by, modified_at)
-                values (%d, %d, '%s', %d, 'MONITOR', true, %d, now(), %d, now())
-                """.formatted(flowA, environmentId, audienceIds, versionId, userId, userId);
+                with setting as (
+                  insert into flow_setting (
+                    flow_id, environment_id, flow_version_id, enforcement_mode, enabled,
+                    published_by, published_at, modified_by, modified_at)
+                  values (%d, %d, %d, 'MONITOR', true, %d, now(), %d, now())
+                  returning id, flow_id, environment_id)
+                insert into flow_setting_audience (setting_id, flow_id, environment_id, audience_id, effective_at)
+                select id, flow_id, environment_id, unnest('%s'::varchar[]), now() from setting
+                """.formatted(flowA, environmentId, versionId, userId, userId, audienceIds);
     }
 
     private void finish(long versionId) {

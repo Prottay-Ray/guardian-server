@@ -71,5 +71,11 @@ class ServiceInUseTest extends FlowIntegrationTest {
                         select f.id, 1, v.id, 'ENFORCE', true, 1, now(), 1, now()
                         from flow f join flow_version v on v.flow_id = f.id where f.name like 'Copy%'
                         """).update();
+        jdbc.sql("""
+                        insert into flow_setting_audience (
+                          setting_id, flow_id, environment_id, audience_id, effective_at)
+                        select id, flow_id, environment_id, '', now() from flow_setting
+                        on conflict do nothing
+                        """).update();
     }
 }

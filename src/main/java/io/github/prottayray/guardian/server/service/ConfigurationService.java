@@ -6,6 +6,7 @@ import io.github.prottayray.guardian.server.mapper.ConfigurationMapper;
 import io.github.prottayray.guardian.server.model.DeliverableVersion;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
 import io.github.prottayray.guardian.server.model.SnapshotCursor;
+import io.github.prottayray.guardian.server.repository.DatabaseClockRepository;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.requestdto.ConfigurationPageRequest;
@@ -30,6 +31,7 @@ public class ConfigurationService {
     private static final String NO_AUDIENCE = "";
 
     private final EnvironmentRepository environments;
+    private final DatabaseClockRepository databaseClock;
     private final FlowVersionRepository versions;
     private final ConfigurationAssembler configurationAssembler;
     private final JsonMapper jsonMapper;
@@ -60,6 +62,7 @@ public class ConfigurationService {
         return new ConfigurationPageResponse(
                 CONTRACT_VERSION,
                 snapshotId,
+                databaseClock.now(),
                 environment,
                 caller.audienceId(),
                 configurationAssembler.assemble(page),

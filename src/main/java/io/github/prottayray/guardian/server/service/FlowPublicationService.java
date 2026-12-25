@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.mapper.PublicationMapper;
 import io.github.prottayray.guardian.server.model.PublicationNote;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.model.SettingReference;
+import io.github.prottayray.guardian.server.repository.DatabaseClockRepository;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
@@ -18,7 +19,6 @@ import io.github.prottayray.guardian.server.requestdto.PublishRequest;
 import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
-import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -37,14 +37,16 @@ public class FlowPublicationService {
     private final FlowPublicationRepository publications;
     private final PublicationCheckService checks;
     private final FlowResponseAssembler responses;
-    private final Clock clock;
+    private final RolloutService rollouts;
+    private final DatabaseClockRepository databaseClock;
 
     public FlowResponse publish(long flowId, long environmentId, PublishRequest request, SessionIdentity caller) {
         Flow flow = lock(flowId, environmentId, caller);
         PublicationState state = PublicationMapper.toState(request);
         checks.requireAllowed(flow, environmentId, null, state);
         PublicationNote note = note(caller, request.comment());
-        FlowSetting setting = settings.saveAndFlush(new FlowSetting(flowId, environmentId, state, note));
+        FlowSetting setting = settings.saveAndFlush(new FlowSetting(
+                flowId, environmentId, state, rollouts.plan(flowId, environmentId, state, note.at()), note));
         record(setting, null, state, note);
         return responses.toResponse(flow, caller);
     }
@@ -60,7 +62,7 @@ public class FlowPublicationService {
         }
         checks.requireAllowed(flow, reference.environmentId(), setting, after);
         PublicationNote note = note(caller, request.comment());
-        setting.change(after, note);
+        setting.change(after, rollouts.plan(flow.getId(), reference.environmentId(), after, note.at()), note);
         settings.saveAndFlush(setting);
         record(setting, before, after, note);
         return responses.toResponse(flow, caller);
@@ -69,9 +71,10 @@ public class FlowPublicationService {
     public FlowResponse remove(SettingReference reference, RemoveSettingRequest request, SessionIdentity caller) {
         Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
         FlowSetting setting = requireCurrent(reference, request.revision());
+        PublicationState before = setting.getState();
         settings.delete(setting);
         settings.flush();
-        record(setting, setting.getState(), null, note(caller, request.comment()));
+        record(setting, before, null, note(caller, request.comment()));
         return responses.toResponse(flow, caller);
     }
 
@@ -92,7 +95,7 @@ public class FlowPublicationService {
     }
 
     private PublicationNote note(SessionIdentity caller, @Nullable String comment) {
-        return new PublicationNote(caller.userId(), clock.instant(), comment);
+        return new PublicationNote(caller.userId(), databaseClock.now(), comment);
     }
 
     private void record(

@@ -22,8 +22,8 @@ public interface FlowRepository extends JpaRepository<Flow, Long> {
     @Query("""
             select f.id, f.name from Flow f
             where (:projectId is null or f.projectId = :projectId) and exists (
-                select 1 from FlowSetting setting join Stage s on s.flowVersionId = setting.state.flowVersionId
-                where setting.flowId = f.id and setting.state.enabled and s.serviceId = :serviceId)
+                select 1 from FlowSetting setting join Stage s on s.flowVersionId = setting.flowVersionId
+                where setting.flowId = f.id and setting.enabled and s.serviceId = :serviceId)
             order by f.id
             """)
     Page<FlowReference> findPublishedWithService(long serviceId, @Nullable Long projectId, Pageable page);
@@ -32,7 +32,7 @@ public interface FlowRepository extends JpaRepository<Flow, Long> {
             select f.id, f.name from Flow f
             where exists (
                 select 1 from FlowSetting setting
-                where setting.flowId = f.id and setting.state.enabled and setting.environmentId = :environmentId)
+                where setting.flowId = f.id and setting.enabled and setting.environmentId = :environmentId)
             order by f.id
             """)
     Page<FlowReference> findPublishedInEnvironment(long environmentId, Pageable page);

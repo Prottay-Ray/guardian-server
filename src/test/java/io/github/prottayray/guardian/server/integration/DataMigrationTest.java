@@ -143,6 +143,20 @@ class DataMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenDataIsMigrated_thenRunningVersionsStayInUse() {
+        assertThat(rows("""
+                        select a.setting_id, a.audience_id, coalesce(a.previous_version_id, 0) previous_version_id
+                        from flow_setting_audience a join flow_setting s on s.id = a.setting_id
+                        where a.effective_at = s.published_at order by a.setting_id
+                        """))
+                .containsExactly(
+                        Map.of("setting_id", 1L, "audience_id", "", "previous_version_id", 1L),
+                        Map.of("setting_id", 2L, "audience_id", "", "previous_version_id", 0L),
+                        Map.of("setting_id", 4L, "audience_id", "a", "previous_version_id", 0L),
+                        Map.of("setting_id", 5L, "audience_id", "b", "previous_version_id", 0L));
+    }
+
+    @Test
     void whenDataIsMigrated_thenCredentialsKeepTheirSecret() {
         assertThat(rows("select secret_ciphertext, status::text from service_credential"))
                 .containsExactly(Map.of("secret_ciphertext", "c", "status", "ACTIVE"));
