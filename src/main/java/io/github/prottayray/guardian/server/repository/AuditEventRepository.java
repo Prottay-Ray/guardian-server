@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.repository;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.AuditActor;
 import io.github.prottayray.guardian.server.enums.AuditObject;
+import io.github.prottayray.guardian.server.enums.SystemPart;
 import io.github.prottayray.guardian.server.model.AuditChange;
 import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.model.AuditEvent;
@@ -36,17 +37,11 @@ import tools.jackson.databind.json.JsonMapper;
 public class AuditEventRepository {
 
     private static final String EVENTS_WITH_NAMES = """
-            select e.id, e.at, e.action, e.actor_type, e.actor_id, actor.display_name actor_name,
+            select e.id, e.at, e.action, e.actor_type, e.system_part, e.actor_id, actor.display_name actor_name,
               e.agent_token_id, agent.name agent_name,
               host(e.address) address, e.request_id, e.object_type, e.object_id,
-              coalesce(case e.object_type
-                when 'USER' then affected.display_name
-                when 'PROJECT' then (select name from project where id = e.object_id)
-                when 'FLOW' then (select name from flow where id = e.object_id)
-                when 'SERVICE' then (select name from service where id = e.object_id)
-                when 'ENVIRONMENT' then (select name from environment where id = e.object_id)
-                when 'AGENT_TOKEN' then (select name from agent_token where id = e.object_id)
-              end, %s) object_name,
+              coalesce(object.name, %s) object_name,
+              e.object_id is not null and object.name is null object_deleted,
               e.affected_user_id, affected.display_name affected_user_name,
               e.environment_id,
               coalesce(environment.name, %s) environment_name, e.changes::text, e.publication_id
@@ -55,6 +50,14 @@ public class AuditEventRepository {
               left join agent_token agent on agent.id = e.agent_token_id
               left join app_user affected on affected.id = e.affected_user_id
               left join environment on environment.id = e.environment_id
+              cross join lateral (select case e.object_type
+                when 'USER' then affected.display_name
+                when 'PROJECT' then (select name from project where id = e.object_id)
+                when 'FLOW' then (select name from flow where id = e.object_id)
+                when 'SERVICE' then (select name from service where id = e.object_id)
+                when 'ENVIRONMENT' then (select name from environment where id = e.object_id)
+                when 'AGENT_TOKEN' then (select name from agent_token where id = e.object_id)
+              end) object (name)
             """.formatted(
                     deletedName("e.object_type", "e.object_id"), deletedName("'ENVIRONMENT'", "e.environment_id"));
 
@@ -69,13 +72,14 @@ public class AuditEventRepository {
     public void add(AuditEntry entry, AuditOrigin origin) {
         jdbc.sql("""
                         insert into audit_event (
-                          action, actor_type, actor_id, agent_token_id, address, request_id, object_type, object_id,
+                          action, actor_type, system_part, actor_id, agent_token_id, address, request_id, object_type, object_id,
                           affected_user_id, environment_id, changes, publication_id)
-                        values (?, ?::audit_actor, ?, ?, ?::inet, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                        values (?, ?::audit_actor, ?, ?, ?, ?::inet, ?, ?, ?, ?, ?, ?::jsonb, ?)
                         """)
                 .params(
                         entry.action().name(),
                         origin.actor().name(),
+                        nameOf(origin.systemPart()),
                         origin.actorId(),
                         origin.agentTokenId(),
                         origin.address(),
@@ -169,6 +173,7 @@ public class AuditEventRepository {
                 row.getTimestamp("at").toInstant(),
                 AuditAction.valueOf(row.getString("action")),
                 AuditActor.valueOf(row.getString("actor_type")),
+                row.getString("system_part") == null ? null : SystemPart.valueOf(row.getString("system_part")),
                 row.getObject("actor_id", Long.class),
                 row.getString("actor_name"),
                 row.getObject("agent_token_id", Long.class),
@@ -178,6 +183,7 @@ public class AuditEventRepository {
                 AuditObject.valueOf(row.getString("object_type")),
                 row.getObject("object_id", Long.class),
                 row.getString("object_name"),
+                row.getBoolean("object_deleted"),
                 row.getObject("affected_user_id", Long.class),
                 row.getString("affected_user_name"),
                 row.getObject("environment_id", Long.class),

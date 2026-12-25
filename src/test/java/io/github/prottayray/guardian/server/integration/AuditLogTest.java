@@ -241,6 +241,14 @@ class AuditLogTest extends FlowIntegrationTest {
         long flowId = draft.path("flowId").asLong();
         admin.delete("/api/v1/flows/" + flowId + "/versions/" + draft.path("id").asLong());
 
+        assertThat(events("action=PROJECT_CREATED,ENVIRONMENT_CREATED,FLOW_CREATED"))
+                .hasSize(3)
+                .allSatisfy(event ->
+                        assertThat(event.path("objectDeleted").asBoolean()).isTrue());
+        assertThat(events("action=SERVICE_CREATED,PROJECT_SERVICE_ADDED,SIGNED_IN,SIGN_IN_FAILED"))
+                .hasSizeGreaterThan(2)
+                .allSatisfy(event ->
+                        assertThat(event.path("objectDeleted").asBoolean()).isFalse());
         assertThat(names("objectType=PROJECT&objectId=" + projectId))
                 .hasSizeGreaterThan(2)
                 .containsOnly("Last name");
@@ -348,6 +356,7 @@ class AuditLogTest extends FlowIntegrationTest {
         assertThat(actions("")).containsExactly("AUDIT_EVENTS_REMOVED", "PROJECT_MEMBER_SET", "PROJECT_CREATED");
         JsonNode removal = events("objectType=AUDIT_LOG").get(0);
         assertThat(removal.path("actorType").asString()).isEqualTo("SYSTEM");
+        assertThat(removal.path("systemPart").asString()).isEqualTo("SCHEDULE");
         assertThat(removal.path("changes").get(0).path("field").asString()).isEqualTo("entries");
         assertThatThrownBy(() -> jdbc.sql("delete from audit_event").update())
                 .hasMessageContaining("can only be added to");

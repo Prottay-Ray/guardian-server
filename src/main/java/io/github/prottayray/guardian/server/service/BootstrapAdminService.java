@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.constant.AdvisoryLocks;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.enums.AuditAction;
+import io.github.prottayray.guardian.server.enums.SystemPart;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.properties.BootstrapAdminProperties;
 import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
@@ -44,7 +45,12 @@ public class BootstrapAdminService implements ApplicationRunner {
         Passwords.requireStrong(properties.password(), "GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD");
         AppUser admin = users.save(AppUser.activeAdmin(
                 properties.email().trim(), properties.displayName(), passwordEncoder.encode(properties.password())));
-        audit.recordChange(AuditAction.USER_CREATED, admin.getId(), Map.of(), AuditMapper.describe(admin));
+        audit.recordBySystem(
+                SystemPart.SERVER_START,
+                AuditAction.USER_CREATED,
+                admin.getId(),
+                Map.of(),
+                AuditMapper.describe(admin));
         log.info("Created bootstrap administrator {}", admin.getId());
     }
 }

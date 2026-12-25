@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.constant.AdvisoryLocks;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.enums.AuditAction;
+import io.github.prottayray.guardian.server.enums.SystemPart;
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
@@ -59,7 +60,8 @@ public class EmergencyAdminService implements ApplicationRunner {
         AppUser admin = AppUser.activeAdmin(email, NAME, passwordEncoder.encode(properties.password()));
         admin.changeAccess(new UserAccess(UserRole.ADMIN, UserStatus.ACTIVE, true));
         long id = users.save(admin).getId();
-        audit.recordChange(AuditAction.USER_CREATED, id, Map.of(), AuditMapper.describe(admin));
+        audit.recordBySystem(
+                SystemPart.SERVER_START, AuditAction.USER_CREATED, id, Map.of(), AuditMapper.describe(admin));
         log.warn("Created emergency administrator {}. Remove the variables GUARDIAN_EMERGENCY_ADMIN_*", id);
     }
 }

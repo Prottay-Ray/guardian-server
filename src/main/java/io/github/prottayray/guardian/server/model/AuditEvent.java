@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.model;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.AuditActor;
 import io.github.prottayray.guardian.server.enums.AuditObject;
+import io.github.prottayray.guardian.server.enums.SystemPart;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -13,6 +14,7 @@ public record AuditEvent(
         Instant at,
         AuditAction action,
         AuditActor actorType,
+        @Nullable SystemPart systemPart,
         @Nullable Long actorId,
         @Nullable String actorName,
         @Nullable Long agentTokenId,
@@ -22,6 +24,7 @@ public record AuditEvent(
         AuditObject objectType,
         @Nullable Long objectId,
         @Nullable String objectName,
+        boolean objectDeleted,
         @Nullable Long affectedUserId,
         @Nullable String affectedUserName,
         @Nullable Long environmentId,

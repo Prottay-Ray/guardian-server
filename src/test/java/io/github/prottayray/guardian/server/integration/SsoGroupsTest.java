@@ -38,10 +38,11 @@ class SsoGroupsTest extends SsoIntegrationTest {
         assertThat(me.path("displayName").asString()).isEqualTo("Asha Rao");
         assertThat(me.path("role").asString()).isEqualTo("MEMBER");
         assertThat(ravi.get("/api/v1/projects").json().path("items").size()).isZero();
-        assertThat(jdbc.sql("select action || ' ' || actor_type from audit_event order by id")
+        assertThat(jdbc.sql(
+                                "select action || ' ' || coalesce(system_part, actor_type::text) from audit_event order by id")
                         .query(String.class)
                         .list())
-                .containsExactly("USER_CREATED SYSTEM", "SIGNED_IN PERSON");
+                .containsExactly("USER_CREATED IDENTITY_PROVIDER", "SIGNED_IN PERSON");
     }
 
     @Test

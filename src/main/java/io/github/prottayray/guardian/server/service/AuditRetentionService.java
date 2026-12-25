@@ -1,7 +1,9 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.enums.AuditAction;
+import io.github.prottayray.guardian.server.enums.SystemPart;
 import io.github.prottayray.guardian.server.model.AuditEntry;
+import io.github.prottayray.guardian.server.model.AuditOrigin;
 import io.github.prottayray.guardian.server.properties.AuditProperties;
 import io.github.prottayray.guardian.server.repository.AuditEventRepository;
 import io.github.prottayray.guardian.server.repository.DatabaseClockRepository;
@@ -30,8 +32,9 @@ public class AuditRetentionService {
         Instant before = databaseClock.now().minus(properties.retention());
         long removed = events.removeBefore(before);
         if (removed > 0) {
-            audit.record(AuditEntry.of(AuditAction.AUDIT_EVENTS_REMOVED, null)
-                    .changing(Map.of(), Map.of("entriesBefore", before.toString(), "entries", Long.toString(removed))));
+            AuditEntry removal = AuditEntry.of(AuditAction.AUDIT_EVENTS_REMOVED, null)
+                    .changing(Map.of(), Map.of("entriesBefore", before.toString(), "entries", Long.toString(removed)));
+            audit.record(removal, AuditOrigin.current().bySystem(SystemPart.SCHEDULE));
         }
         log.info("Removed {} entries of the audit log from before {}", removed, before);
     }

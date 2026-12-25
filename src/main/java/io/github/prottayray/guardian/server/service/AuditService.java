@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.FlowPublication;
 import io.github.prottayray.guardian.server.enums.AuditAction;
+import io.github.prottayray.guardian.server.enums.SystemPart;
 import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.model.AuditOrigin;
 import io.github.prottayray.guardian.server.model.Caller;
@@ -36,11 +37,12 @@ public class AuditService {
         log.debug("Recorded {}", entry.action());
     }
 
-    // For what the identity provider decides, not the person who signs in.
-    public void recordBySystem(AuditAction action, long userId, Map<String, String> before, Map<String, String> after) {
+    // For what the deployment or the identity provider decides, not the person who signs in.
+    public void recordBySystem(
+            SystemPart part, AuditAction action, long userId, Map<String, String> before, Map<String, String> after) {
         AuditEntry change = AuditEntry.of(action, userId).changing(before, after);
         if (!change.changes().isEmpty()) {
-            record(change, AuditOrigin.current().bySystem());
+            record(change, AuditOrigin.current().bySystem(part));
         }
     }
 

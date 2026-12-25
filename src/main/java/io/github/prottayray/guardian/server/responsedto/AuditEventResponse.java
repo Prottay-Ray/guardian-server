@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.responsedto;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.AuditActor;
 import io.github.prottayray.guardian.server.enums.AuditObject;
+import io.github.prottayray.guardian.server.enums.SystemPart;
 import io.github.prottayray.guardian.server.model.AuditChange;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
@@ -18,6 +19,12 @@ public record AuditEventResponse(
         @Schema(description = "AGENT is a coding agent that acted with the rights of the actor")
         AuditActor actorType,
 
+        @Schema(
+                description =
+                        "Which part of Guardian acted, for SYSTEM. SERVER_START is the first or an emergency administrator from "
+                                + "the variables, IDENTITY_PROVIDER what single sign-on decided. Null in entries of earlier releases")
+        @Nullable SystemPart systemPart,
+
         @Nullable Long actorId,
         @Nullable String actorName,
 
@@ -32,6 +39,9 @@ public record AuditEventResponse(
         AuditObject objectType,
         @Nullable Long objectId,
         @Nullable String objectName,
+
+        @Schema(description = "Whether the object does not exist any more, so that nothing can link to it")
+        boolean objectDeleted,
 
         @Schema(description = "Whose account or access changed") @Nullable Long affectedUserId,
 

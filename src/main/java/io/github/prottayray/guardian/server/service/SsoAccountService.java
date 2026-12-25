@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.entity.ProviderLink;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.SsoProblem;
+import io.github.prottayray.guardian.server.enums.SystemPart;
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
 import io.github.prottayray.guardian.server.exception.SsoException;
@@ -113,7 +114,12 @@ public class SsoAccountService {
                 identity.email(),
                 name.substring(0, Math.min(name.length(), Limits.NAME_LENGTH)),
                 new ProviderLink(identity.issuer(), identity.subject())));
-        audit.recordBySystem(AuditAction.USER_CREATED, user.getId(), Map.of(), AuditMapper.describe(user));
+        audit.recordBySystem(
+                SystemPart.IDENTITY_PROVIDER,
+                AuditAction.USER_CREATED,
+                user.getId(),
+                Map.of(),
+                AuditMapper.describe(user));
         log.info("Created user {} at the first sign-in", user.getId());
         return user;
     }
@@ -126,7 +132,12 @@ public class SsoAccountService {
         if (role != user.getRole()) {
             Map<String, String> before = AuditMapper.describe(user);
             user.changeAccess(new UserAccess(role, user.getStatus(), false));
-            audit.recordBySystem(AuditAction.USER_UPDATED, user.getId(), before, AuditMapper.describe(user));
+            audit.recordBySystem(
+                    SystemPart.IDENTITY_PROVIDER,
+                    AuditAction.USER_UPDATED,
+                    user.getId(),
+                    before,
+                    AuditMapper.describe(user));
             log.info("The identity provider made user {} {}", user.getId(), role);
         }
     }
@@ -138,6 +149,7 @@ public class SsoAccountService {
                 && users.findByEmail(identity.email()).isEmpty()) {
             linkedUsers.changeEmail(user.getId(), identity.email());
             audit.recordBySystem(
+                    SystemPart.IDENTITY_PROVIDER,
                     AuditAction.USER_UPDATED,
                     user.getId(),
                     Map.of(AuditChange.EMAIL, user.getEmail()),

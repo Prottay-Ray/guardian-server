@@ -256,6 +256,8 @@ The audit log answers who did what, when, and from where. It covers sign-ins, al
 - An entry can be understood years later. Entries about settings have the number of the version, and what was deleted keeps its last name.
 - It contains no password, token or secret, and no email address. For descriptions and the names of people it says that they changed, but not what they were. The address of the client is kept, because it says from where something was done. Check with your rules on personal data how long that is allowed.
 - When single sign-on is on, a sign-in with an emergency account is recorded as `EMERGENCY_SIGNED_IN`. What the provider decides, such as a role, has the `actorType` `SYSTEM`.
+- For `SYSTEM`, `systemPart` says which part of Guardian acted: `SERVER_START` created an administrator from the variables, `IDENTITY_PROVIDER` did what the provider said, and `SCHEDULE` removed old entries. It is null in entries of earlier versions.
+- `objectDeleted` says that the object does not exist any more.
 - Up to 500 failed sign-ins to existing accounts are recorded per hour, and up to 100 with an address that does not exist. After that, one entry says that others are missing. The address that somebody entered is not kept, because it could be a password in the wrong field.
 - `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`, with the `agentTokenId`) and from what Guardian did itself (`SYSTEM`).
 - Whoever has the password of the database can still switch off its checks. To rule that out, copy the entries regularly to a system that database administrators cannot change.

@@ -46,10 +46,10 @@ class EmergencyAdminTest extends IntegrationTest {
 
         assertThat(signIn(EMAIL).get("/api/v1/auth/me").json().path("emergency").asBoolean())
                 .isTrue();
-        assertThat(jdbc.sql("select action || ' ' || actor_type from audit_event where id = 1")
+        assertThat(jdbc.sql("select action || ' ' || system_part from audit_event where id = 1")
                         .query(String.class)
                         .single())
-                .isEqualTo("USER_CREATED SYSTEM");
+                .isEqualTo("USER_CREATED SERVER_START");
     }
 
     @Test

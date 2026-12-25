@@ -192,7 +192,7 @@ erDiagram
 
 | Table | Meaning |
 |---|---|
-| `audit_event` | Who did what, when and from where. `actor_id` is the person, and `actor_type` says whether a coding agent acted for them, with `agent_token_id`. `affected_user_id` is whose account or access changed. `object_id` and `environment_id` are not foreign keys, because the entry stays when the object is deleted. For publications, `publication_id` refers to `flow_publication`, which has the details, so they are not stored twice |
+| `audit_event` | Who did what, when and from where. `actor_id` is the person, and `actor_type` says whether a coding agent acted for them, with `agent_token_id`. When Guardian acted itself, `system_part` says which part of it. It is null in entries from before it existed. `affected_user_id` is whose account or access changed. `object_id` and `environment_id` are not foreign keys, because the entry stays when the object is deleted. For publications, `publication_id` refers to `flow_publication`, which has the details, so they are not stored twice |
 
 - The names in the answers of the API are those of today. For something that was deleted, the name comes from the entry about its deletion, which is the last one of the object and so removed last. So every `…_DELETED` action keeps the `name` in `changes`.
 - Entries are never changed. `remove_audit_events(before)` is the only way to remove them, and never the last 30 days.
