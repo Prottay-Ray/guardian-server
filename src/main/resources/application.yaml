@@ -35,7 +35,8 @@ spring:
 
 server:
   shutdown: graceful
-  forward-headers-strategy: ${GUARDIAN_FORWARD_HEADERS_STRATEGY:none}
+  # TrustedProxyConfig decides instead.
+  forward-headers-strategy: none
   servlet:
     session:
       cookie:
@@ -86,6 +87,9 @@ guardian:
     # Anyone who knows an address can have links sent to it. The window is shorter than the validity of a link, so
     # whoever reaches this limit has a link that works.
     requested-emails-per-account: 3
+  network:
+    trusted-proxies: ${GUARDIAN_TRUSTED_PROXIES:}
+    console-networks: ${GUARDIAN_CONSOLE_NETWORKS:}
   smtp:
     enabled: ${GUARDIAN_SMTP_ENABLED:false}
     host: ${GUARDIAN_SMTP_HOST:}

@@ -119,7 +119,22 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_MASTER_KEY_ID` | `k1` | ID of the key used for new secrets |
 | `GUARDIAN_CONSOLE_URL` | `https://localhost:3000` | Base URL of password links |
 | `GUARDIAN_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
-| `GUARDIAN_FORWARD_HEADERS_STRATEGY` | `none` | Set to `native` behind a trusted proxy, so rate limits see the client address |
+| `GUARDIAN_TRUSTED_PROXIES` | empty | Addresses and ranges of the proxies in front of Guardian, separated by commas. See [Behind a proxy](#behind-a-proxy) |
+
+### Behind a proxy
+
+Behind a proxy, every request comes from the address of the proxy. The proxy names the real one in `X-Forwarded-For`, but everyone can send this header. Guardian therefore only believes the proxies in `GUARDIAN_TRUSTED_PROXIES`, for example `10.0.3.7, 10.0.4.0/24, 2001:db8:1::/64`. Rate limits and allowed networks depend on it.
+
+- Name every proxy between the clients and Guardian. Guardian reads the header from the end and takes the first address that is not one of them.
+- `X-Forwarded-Proto` from a trusted proxy says that a request came through HTTPS.
+- Without a proxy, leave the variable empty. The headers are then ignored.
+- Everyone who can connect from a trusted address can claim any other address. So name the proxies themselves, not a network that they share with other services.
+
+| Setup | Value |
+|---|---|
+| Reverse proxy or load balancer | Its address, or the subnet that only load balancers use |
+| Console image | The address of its container. It passes on the address that connected to it, so behind another proxy it needs the `real_ip` module of nginx |
+| Kubernetes | The addresses of the console and of the ingress controller. If only the range of all pods is known, a `NetworkPolicy` has to keep other pods away from Guardian. The ingress needs `externalTrafficPolicy: Local` or a load balancer that passes on the address |
 
 ### Email
 

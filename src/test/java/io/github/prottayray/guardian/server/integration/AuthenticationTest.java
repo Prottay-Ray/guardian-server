@@ -83,6 +83,19 @@ class AuthenticationTest extends IntegrationTest {
     }
 
     @Test
+    void whenNoProxyIsTrusted_thenForwardedAddressIsIgnored() {
+        anonymous()
+                .send(
+                        "POST",
+                        "/api/v1/auth/login",
+                        "email=x@guardian.test&password=wrong",
+                        "application/x-www-form-urlencoded",
+                        Map.of("X-Forwarded-For", "203.0.113.9"));
+
+        assertThat(redis.keys("*:login:IP:*")).singleElement().asString().endsWith(":127.0.0.1");
+    }
+
+    @Test
     void whenLoginAttemptsExceedLimit_thenAccountIsThrottled() {
         createUser("admin@guardian.test", "ADMIN");
         ApiClient client = anonymous();
