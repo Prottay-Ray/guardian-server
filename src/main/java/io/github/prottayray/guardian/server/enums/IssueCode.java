@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.enums;
 public enum IssueCode {
     REQUIRED,
     INVALID_VALUE,
+    DUPLICATE_NAME,
     UNKNOWN_SERVICE,
     INACTIVE_SERVICE,
     SERVICE_NOT_IN_PROJECT,

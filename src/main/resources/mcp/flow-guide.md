@@ -8,6 +8,7 @@ A flow is the allowed order of requests, such as *create booking → pay → con
 - At least one last stage. Every stage can be reached from the first one and leads to a last one.
 - A stage that can happen several times in a row has a connector to itself and `repeatMax` above 1, or `null` for any number of times.
 - Several connectors from one stage are alternatives.
+- Every stage has a name of its own. Upper and lower case make no difference.
 - Every stage except a last one needs `storagePolicy` and `ttlMs`. A last stage has neither.
 
 ## Which request, and which run

@@ -50,7 +50,7 @@ public class FlowValidationService {
         expressionWork.requireRunning();
         projectLocks.lockAssignments(projectId);
         ServiceAvailability availability = availability(services.findAllByIdForShare(graph.serviceIds()), projectId);
-        requireValid(FlowValidator.validate(graph, availability));
+        requireValid(FlowValidator.validateFinalized(graph, availability));
     }
 
     private ServiceAvailability availability(List<ManagedService> found, long projectId) {

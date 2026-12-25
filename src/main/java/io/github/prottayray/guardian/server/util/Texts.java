@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.util;
 
 import java.time.Duration;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class Texts {
@@ -15,6 +16,11 @@ public final class Texts {
 
     public static String withoutEmails(String value) {
         return value == null ? "" : EMAIL.matcher(value).replaceAll("<email>");
+    }
+
+    // For names that people have to tell apart.
+    public static String toComparable(String name) {
+        return name.strip().toLowerCase(Locale.ROOT);
     }
 
     // Names the largest unit that divides the duration without a remainder.

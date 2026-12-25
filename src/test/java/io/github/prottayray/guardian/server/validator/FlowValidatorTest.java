@@ -257,6 +257,20 @@ class FlowValidatorTest {
         assertThat(warnings(graph)).containsExactly(tuple(VERIFY, IssueCode.COOKIE_AFTER_LOOKUP));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Create booking", " CREATE Booking "})
+    void whenStagesHaveTheSameName_thenOnlyNewVersionIsRejected(String name) {
+        FlowGraph graph = withStage(valid, VERIFY, stage -> withName(stage, name));
+
+        assertThat(validate(graph).errors())
+                .extracting(ValidationIssue::stageKey, ValidationIssue::code, ValidationIssue::field)
+                .containsExactly(
+                        tuple(CREATE, IssueCode.DUPLICATE_NAME, "name"),
+                        tuple(VERIFY, IssueCode.DUPLICATE_NAME, "name"));
+        assertThat(FlowValidator.validateFinalized(graph, ALL_ACTIVE).isValid()).isTrue();
+        assertThat(DraftValidator.validate(graph, ALL_ACTIVE).isValid()).isTrue();
+    }
+
     @Test
     void whenEndStageHasStorage_thenItIsRejected() {
         FlowGraph graph = withStage(valid, COMPLETE, stage -> withStorage(stage, StoragePolicy.CLIENT, 1L));

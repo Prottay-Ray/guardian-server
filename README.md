@@ -402,6 +402,10 @@ The body contains up to 20 `steps`. Each has a raw request, and optionally what 
 
 The server has its own implementation of the rules. [`flow-examples.json`](src/test/resources/flow-examples.json) contains requests, flows and their outcomes. The SDK sends them to a real application, and the server has to come to the same results.
 
+#### Names of stages
+
+Two stages of a version cannot have the same name, because logs, metrics and tests use it to say which stage they mean. Upper and lower case and spaces at the ends make no difference. The error is `DUPLICATE_NAME`. A draft can still be saved, and a version that was finalized before this rule still works and can be published.
+
 #### Repetition
 
 A stage repeats when it has a connector to itself. `repeatMax` limits how often, and `null` means any number of times. For every other stage, `null` or leaving `repeatMax` out means once, and the answer then contains 1.
