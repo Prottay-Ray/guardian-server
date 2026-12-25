@@ -15,12 +15,15 @@ public final class ApiPaths {
     public static final String CREDENTIALS = SERVICES + "/{serviceId}/credentials";
     public static final String ALLOWED_NETWORKS =
             SERVICES + "/{serviceId}/environments/{environmentId}/allowed-networks";
+    public static final String SERVICE_CONNECTIONS = SERVICES + "/{serviceId}/connections";
+    public static final String SERVICE_INSTANCES = SERVICES + "/{serviceId}/environments/{environmentId}/instances";
     public static final String ENVIRONMENTS = "/api/v1/environments";
     public static final String PROJECTS = "/api/v1/projects";
     public static final String PROJECT_MEMBERS = PROJECTS + "/{projectId}";
     public static final String FLOWS = "/api/v1/flows";
     public static final String FLOW_VERSIONS = FLOWS + "/{flowId}/versions";
     public static final String FLOW_SETTINGS = FLOWS + "/{flowId}/environments/{environmentId}/settings";
+    public static final String FLOW_ROLLOUT = FLOWS + "/{flowId}/environments/{environmentId}/rollout";
     public static final String FLOW_MEMBERS = FLOWS + "/{flowId}";
     public static final String EDITOR_SESSIONS = "/api/v1/editor-sessions";
     public static final String AUDIT_EVENTS = "/api/v1/audit-events";

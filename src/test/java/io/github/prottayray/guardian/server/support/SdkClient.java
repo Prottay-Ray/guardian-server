@@ -19,6 +19,7 @@ public class SdkClient {
     private final String credentialId;
     private final byte[] secret;
     private final String audienceId;
+    private String instanceId = "instance-1";
 
     public SdkClient(ApiClient http, ApiClient.Response issuedCredential) {
         this(http, issuedCredential, null);
@@ -31,6 +32,16 @@ public class SdkClient {
         credentialId = issuedCredential.json().path("credentialId").asString();
         secret = Base64.getUrlDecoder()
                 .decode(issuedCredential.json().path("secret").asString());
+    }
+
+    public SdkClient as(String newInstanceId) {
+        instanceId = newInstanceId;
+        return this;
+    }
+
+    // The snapshot is the one that this instance uses.
+    public ApiClient.Response pullKnowing(String snapshotId) {
+        return pull(null, Map.of("If-None-Match", '"' + snapshotId + '"', "User-Agent", "guardian-java-sdk/1.4.0"));
     }
 
     public ApiClient.Response pull(String query) {
@@ -68,14 +79,14 @@ public class SdkClient {
                 credentialId,
                 Long.toString(timestamp),
                 nonce,
-                "instance-1",
+                instanceId,
                 audienceId);
         Map<String, String> headers = new HashMap<>();
         headers.put("X-Service-Name", serviceName);
         headers.put("X-Credential-ID", credentialId);
         headers.put("X-Timestamp", Long.toString(timestamp));
         headers.put("X-Nonce", nonce);
-        headers.put("X-Instance-Identifier", "instance-1");
+        headers.put("X-Instance-Identifier", instanceId);
         if (audienceId != null) {
             headers.put("X-Audience-ID", audienceId);
         }

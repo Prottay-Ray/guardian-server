@@ -28,6 +28,7 @@ public final class Limits {
     public static final int MEMBER_CANDIDATES = 20;
     public static final int EXPRESSION_LENGTH = 4096;
     public static final int EDITOR_SESSION_CHARACTERS = 1_000_000;
+    public static final int INSTANCES_PER_SERVICE = 5000;
     public static final int VERSIONS_PER_REQUEST = 100;
     public static final int SDK_BODY_BYTES = 64 * 1024;
 

@@ -97,6 +97,15 @@ class OpenApiTest extends FlowIntegrationTest {
         assertMatches("/sdk/v1/flows", settings);
         assertMatches(
                 "/sdk/v1/flow-versions", sdk.load(versionIds(settings.json()).toArray()));
+        String service = "/api/v1/services/" + serviceId;
+        long flowId = settings.json().path("flows").get(0).path("id").asLong();
+        assertMatches("/api/v1/services/{serviceId}/connections", admin.get(service + "/connections"));
+        assertMatches(
+                "/api/v1/services/{serviceId}/environments/{environmentId}/instances",
+                admin.get(service + "/environments/1/instances"));
+        assertMatches(
+                "/api/v1/flows/{flowId}/environments/{environmentId}/rollout",
+                admin.get("/api/v1/flows/" + flowId + "/environments/1/rollout"));
     }
 
     @Test

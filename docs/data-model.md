@@ -1,6 +1,6 @@
 # Data model
 
-PostgreSQL holds everything that has to last. Redis holds what may be lost: sessions, open editing sessions, password links, rate limits and used nonces.
+PostgreSQL holds everything that has to last. Redis holds what may be lost: sessions, open editing sessions, password links, rate limits, used nonces and connected instances.
 
 The diagram leaves out who created or changed a row and when, which most tables record in `created_by`, `created_at`, `modified_by` and `modified_at`. The migrations in `src/main/resources/db/migration` are the exact definition.
 

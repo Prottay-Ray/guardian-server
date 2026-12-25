@@ -13,6 +13,7 @@ The first release will be 1.0.0.
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Allowed networks for the console and for each service in an environment
 - A time from which all services use a newly published version, so that a flow across services never mixes versions
+- A list of the connected instances of a service, and how many of them already have a change
 - An audit log of who did what, when and from where
 - Accounts, access levels for projects and flows, and password links by email
 - A container image that runs without root and with a read-only file system, with probes for liveness and readiness

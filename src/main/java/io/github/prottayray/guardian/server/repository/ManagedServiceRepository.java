@@ -45,4 +45,11 @@ public interface ManagedServiceRepository extends JpaRepository<ManagedService, 
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("select s from ManagedService s where s.id in :ids order by s.id")
     List<ManagedService> findAllByIdForShare(Collection<Long> ids);
+
+    @Query("""
+            select service from ManagedService service
+            where service.id in (select stage.serviceId from Stage stage where stage.flowVersionId = :versionId)
+            order by service.id
+            """)
+    List<ManagedService> findByVersion(long versionId);
 }

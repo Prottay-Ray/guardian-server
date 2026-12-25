@@ -120,6 +120,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_CONSOLE_URL` | `https://localhost:3000` | Base URL of password links |
 | `GUARDIAN_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `GUARDIAN_TRUSTED_PROXIES` | empty | Addresses and ranges of the proxies in front of Guardian, separated by commas. See [Behind a proxy](#behind-a-proxy) |
+| `GUARDIAN_SDK_URL` | empty | Where services reach Guardian, for example `https://guardian.example.com`. The console shows it to people who connect a service |
 | `GUARDIAN_AUDIT_RETENTION` | `365d` | How long the [audit log](#audit-log) keeps its entries. More than 30 days |
 | `GUARDIAN_CONSOLE_NETWORKS` | empty | Limits the console to these addresses and ranges. See [Allowed networks](#allowed-networks) |
 
@@ -163,6 +164,21 @@ The audit log answers who did what, when, and from where. It covers sign-ins, al
 - Up to 500 failed sign-ins to existing accounts are recorded per hour, and up to 100 with an address that does not exist. After that, one entry says that others are missing. The address that somebody entered is not kept, because it could be a password in the wrong field.
 - `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`) and from what Guardian did itself (`SYSTEM`).
 - Whoever has the password of the database can still switch off its checks. To rule that out, copy the entries regularly to a system that database administrators cannot change.
+
+### Connected instances
+
+Guardian knows from the requests of the SDKs which instances of a service are running. There is nothing to set up.
+
+| Request | Answers | For |
+|---|---|---|
+| `GET /api/v1/services/{serviceId}/connections` | Is the service connected, and in which environments? | Everyone |
+| `GET /api/v1/services/{serviceId}/environments/{environmentId}/instances` | Which instances, from which address, with which credential and version of the SDK? | Administrators |
+| `GET /api/v1/flows/{flowId}/environments/{environmentId}/rollout` | How many instances already have the current settings of the flow? | Everyone who can see the flow |
+
+- An instance is connected when it asked for the settings in the last 90 seconds. An SDK asks at least every 30 seconds.
+- An instance has a change when it confirms it with its next request. So it is counted up to 30 seconds later than it really has it.
+- Before limiting the allowed networks of a service, compare them with the addresses of its instances. Before revoking a credential, see whether an instance still uses it.
+- Instances are in Redis for an hour after their last request, and the latest one of each service and environment for 30 days. Up to 5000 are kept for each service in an environment.
 
 ### Email
 
@@ -290,6 +306,8 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 - New runs use `publishedVersionId` from `effectiveAt` on. Until then they use `previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.
 - `versionIds` are the versions with a stage in the calling service that a run can still use: those of the current setting, and those that were replaced less than 31 days ago.
 - Send the `ETag` of `/flows` back as `If-None-Match` to get 304 when nothing changed.
+- `If-None-Match` also tells people which instances have a change. So only send the `ETag` of settings that the instance uses, with all of their versions loaded.
+- Send `User-Agent: guardian-<language>-sdk/<version>`, such as `guardian-java-sdk/1.4.0`. It is not signed, and only shown to administrators.
 - `/flow-versions` leaves out an ID that the caller may not load. Ask for `/flows` again in that case.
 
 Every request is signed:
@@ -298,7 +316,7 @@ Every request is signed:
 |---|---|
 | `X-Service-Name` | Service name |
 | `X-Credential-ID` | Credential ID |
-| `X-Instance-Identifier` | Diagnostic instance name |
+| `X-Instance-Identifier` | Name of the instance, different for each running copy of the service |
 | `X-Audience-ID` | Optional; 1–128 characters of `A-Z a-z 0-9 . _ : -` |
 | `X-Timestamp` | Epoch milliseconds, within 5 minutes of server time |
 | `X-Nonce` | 16–128 characters of `A-Z a-z 0-9 _ -`, never reused |

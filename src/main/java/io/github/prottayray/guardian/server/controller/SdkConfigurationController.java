@@ -7,9 +7,11 @@ import io.github.prottayray.guardian.server.requestdto.SdkVersionsRequest;
 import io.github.prottayray.guardian.server.responsedto.SdkConfigurationResponse;
 import io.github.prottayray.guardian.server.responsedto.SdkVersionsResponse;
 import io.github.prottayray.guardian.server.service.ConfigurationService;
+import io.github.prottayray.guardian.server.service.SdkInstanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -25,14 +27,17 @@ import org.springframework.web.context.request.WebRequest;
 public class SdkConfigurationController {
 
     private final ConfigurationService configurationService;
+    private final SdkInstanceService sdkInstanceService;
 
     @GetMapping(ApiPaths.SDK_FLOWS)
     @Operation(
             operationId = "pullFlows",
             summary = "Pull the settings of the flows that involve the calling service",
             description = ApiDocumentation.PULL_FLOWS)
-    SdkConfigurationResponse getFlows(@AuthenticationPrincipal SdkIdentity identity, WebRequest request) {
+    SdkConfigurationResponse getFlows(
+            @AuthenticationPrincipal SdkIdentity identity, HttpServletRequest httpRequest, WebRequest request) {
         SdkConfigurationResponse configuration = configurationService.getConfiguration(identity);
+        sdkInstanceService.recordRequest(identity, httpRequest, configuration);
         // Spring has already prepared the 304 response when the ETag matches.
         return request.checkNotModified(configuration.snapshotId()) ? null : configuration;
     }

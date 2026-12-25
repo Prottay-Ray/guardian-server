@@ -62,6 +62,7 @@ class AuthorizationTest extends FlowIntegrationTest {
             new Endpoint("GET", "/api/v1/auth/me"),
             new Endpoint("GET", "/api/v1/services"),
             new Endpoint("GET", "/api/v1/services/{id}"),
+            new Endpoint("GET", "/api/v1/services/{serviceId}/connections"),
             new Endpoint("GET", "/api/v1/environments"),
             new Endpoint("GET", "/api/v1/environments/{id}"),
             new Endpoint("GET", "/api/v1/environments/{id}/audiences"),
@@ -84,6 +85,7 @@ class AuthorizationTest extends FlowIntegrationTest {
             new Endpoint("POST", CREDENTIALS + "/rotate", IN_DEVELOPMENT),
             new Endpoint("POST", CREDENTIALS + "/{credentialId}/revoke"),
             new Endpoint("GET", NETWORKS),
+            new Endpoint("GET", "/api/v1/services/{serviceId}/environments/{environmentId}/instances"),
             new Endpoint("PUT", NETWORKS, Map.of("revision", "", "networks", List.of())),
             new Endpoint("POST", "/api/v1/environments", Map.of("name", "x")),
             new Endpoint("PATCH", "/api/v1/environments/{id}", Map.of()),
@@ -95,6 +97,7 @@ class AuthorizationTest extends FlowIntegrationTest {
             List.of(
                     new Endpoint("GET", FLOW),
                     new Endpoint("GET", FLOW + "/publications"),
+                    new Endpoint("GET", FLOW + "/environments/{environmentId}/rollout"),
                     new Endpoint("GET", VERSIONS),
                     new Endpoint("GET", VERSIONS + "/{versionId}"),
                     new Endpoint("GET", VERSIONS + "/diff", "?from=1&to=1", null)),
