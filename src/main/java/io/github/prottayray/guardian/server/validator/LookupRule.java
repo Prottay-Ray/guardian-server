@@ -15,6 +15,10 @@ final class LookupRule implements FlowRule {
 
     @Override
     public void check(FlowValidationContext context, IssueCollector issues) {
+        // Then ContextRule rejects every lookup.
+        if (!context.graph().contextPropagationEnabled()) {
+            return;
+        }
         for (StageNode stage : context.stages()) {
             context.expressions()
                     .resultOf(stage, ExpressionKind.LOOKUP_PARAMS)

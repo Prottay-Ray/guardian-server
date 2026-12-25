@@ -12,6 +12,7 @@ import static io.github.prottayray.guardian.server.support.BookingFlow.withStage
 import static io.github.prottayray.guardian.server.support.BookingFlow.withStorage;
 import static io.github.prottayray.guardian.server.support.BookingFlow.withValidator;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
 import io.github.prottayray.guardian.server.enums.IssueCode;
@@ -124,7 +125,8 @@ class FlowValidatorTest {
         FlowGraph graph = withStage(
                 valid,
                 CREATE,
-                stage -> withIdentifier(stage, new IdentifierSpec("true", ResolutionPolicy.COOKIE_ONLY, null, null)));
+                stage -> withIdentifier(
+                        stage, new IdentifierSpec("request.path == \"/x\"", ResolutionPolicy.COOKIE_ONLY, null, null)));
 
         assertThat(codes(graph)).containsExactly(IssueCode.INVALID_RESOLUTION);
     }
@@ -174,7 +176,7 @@ class FlowValidatorTest {
                 stage -> withIdentifier(
                         stage,
                         new IdentifierSpec(
-                                "true",
+                                "request.path == \"/x\"",
                                 ResolutionPolicy.IDENTIFIER_ONLY,
                                 "{\"other\": [request.body.paymentId]}",
                                 null)));
@@ -190,7 +192,7 @@ class FlowValidatorTest {
                 stage -> withIdentifier(
                         stage,
                         new IdentifierSpec(
-                                "true",
+                                "request.path == \"/x\"",
                                 ResolutionPolicy.IDENTIFIER_ONLY,
                                 "{\"payment\": [request.body.a, request.body.b]}",
                                 null)));
@@ -207,7 +209,7 @@ class FlowValidatorTest {
                 stage -> withIdentifier(
                         stage,
                         new IdentifierSpec(
-                                "true",
+                                "request.path == \"/x\"",
                                 ResolutionPolicy.COOKIE_OR_IDENTIFIER,
                                 "{\"payment\": [request.body.paymentId]}",
                                 null)));
@@ -222,7 +224,9 @@ class FlowValidatorTest {
                 valid,
                 CREATE,
                 stage -> withIdentifier(
-                        stage, new IdentifierSpec("true", ResolutionPolicy.INITIALIZE, null, "{\"a\": [context.a]}")));
+                        stage,
+                        new IdentifierSpec(
+                                "request.path == \"/x\"", ResolutionPolicy.INITIALIZE, null, "{\"a\": [context.a]}")));
 
         assertThat(codes(graph)).containsExactly(IssueCode.INVALID_STORAGE);
     }
@@ -234,6 +238,11 @@ class FlowValidatorTest {
                 "request.method",
                 "context.bookingId == 1",
                 "request.metod == \"POST\"",
+                "request.route == \"/bookings\"",
+                "request[\"route\"] == \"/bookings\"",
+                "request.method == \"HEAD\"",
+                "request.path == \"/bookings/\"",
+                "\"/bookings/\" == request[\"path\"]",
                 "unknown == 1"
             })
     void whenRequestMatcherIsInvalid_thenExpressionIsRejected(String expression) {
@@ -272,7 +281,7 @@ class FlowValidatorTest {
                 stage -> withIdentifier(
                         stage,
                         new IdentifierSpec(
-                                "true",
+                                "request.path == \"/x\"",
                                 ResolutionPolicy.IDENTIFIER_ONLY,
                                 "has(request.body.paymentId) ? {\"payment\": [request.body.paymentId]} : {}",
                                 null)));
@@ -295,6 +304,63 @@ class FlowValidatorTest {
         assertThat(validate(graph).warnings())
                 .extracting(ValidationIssue::stageKey)
                 .containsExactly(CREATE, COMPLETE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"true", "request.body.type == \"booking\"", "request.headers[\"path\"] == \"x\""})
+    void whenMatcherTestsNeitherMethodNorPath_thenWarningIsReported(String matcher) {
+        ValidationReport report = validate(withMatcher(matcher));
+
+        assertThat(report.errors()).isEmpty();
+        assertThat(report.warnings()).singleElement().satisfies(issue -> {
+            assertThat(issue.code()).isEqualTo(IssueCode.BROAD_MATCHER);
+            assertThat(issue.stageKey()).isEqualTo(CREATE);
+            assertThat(issue.field()).isEqualTo("identifier.requestMatcher");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "request.method == \"POST\" && request.body.a == 1",
+                "request[\"path\"].startsWith(\"/a/\")",
+                "request.path == \"/\"",
+                "request.method != \"HEAD\""
+            })
+    void whenMatcherTestsMethodOrPath_thenThereAreNoIssues(String matcher) {
+        assertThat(validate(withMatcher(matcher))).isEqualTo(new ValidationReport(List.of(), List.of()));
+    }
+
+    @Test
+    void whenContextIsNotPropagated_thenEveryUseOfItIsRejected() {
+        FlowGraph graph = withStage(
+                new FlowGraph(false, valid.stages(), valid.connectors()),
+                COMPLETE,
+                stage -> withValidator(
+                        stage,
+                        new ValidatorSpec(
+                                0L,
+                                null,
+                                1,
+                                1,
+                                "request.body.id == context.id",
+                                "has(context.id) && response.statusCode < 300")));
+
+        assertThat(validate(graph).errors())
+                .allSatisfy(issue -> assertThat(issue.code()).isEqualTo(IssueCode.CONTEXT_NOT_PROPAGATED))
+                .extracting(ValidationIssue::stageKey, ValidationIssue::field)
+                .containsExactlyInAnyOrder(
+                        tuple(INITIATE, "identifier.indexParams"),
+                        tuple(PROCESS, "identifier.resolutionPolicy"),
+                        tuple(PROCESS, "identifier.indexParams"),
+                        tuple(VERIFY, "identifier.resolutionPolicy"),
+                        tuple(COMPLETE, "validator.requestValidator"),
+                        tuple(COMPLETE, "validator.responseValidator"));
+    }
+
+    @Test
+    void whenContextIsNotPropagatedAndNotUsed_thenFlowIsValid() {
+        assertThat(codes(BookingFlow.graphWithoutContext(SERVICE))).isEmpty();
     }
 
     @Test
@@ -352,12 +418,20 @@ class FlowValidatorTest {
                 .contains(IssueCode.REQUIRED, IssueCode.UNKNOWN_SERVICE);
     }
 
+    private FlowGraph withMatcher(String matcher) {
+        return withStage(
+                valid,
+                CREATE,
+                stage -> withIdentifier(stage, new IdentifierSpec(matcher, ResolutionPolicy.INITIALIZE, null, null)));
+    }
+
     private FlowGraph withLookup(String lookup) {
         return withStage(
                 valid,
                 VERIFY,
                 stage -> withIdentifier(
-                        stage, new IdentifierSpec("true", ResolutionPolicy.IDENTIFIER_ONLY, lookup, null)));
+                        stage,
+                        new IdentifierSpec("request.path == \"/x\"", ResolutionPolicy.IDENTIFIER_ONLY, lookup, null)));
     }
 
     private static ValidationReport validate(FlowGraph graph) {

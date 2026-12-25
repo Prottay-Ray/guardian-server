@@ -17,7 +17,9 @@ public final class FlowValidator {
             new IdentifierRule(),
             new ExpressionRule(),
             new TimingRule(),
+            new ContextRule(),
             new LookupRule(),
+            new BroadMatcherRule(),
             new DuplicateMatcherRule());
 
     private FlowValidator() {}

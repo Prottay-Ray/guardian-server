@@ -39,6 +39,20 @@ public final class BookingFlow {
         return new FlowGraph(true, stages, connectors);
     }
 
+    // Every stage finds its run through the cookie, because lookups need the context.
+    public static FlowGraph graphWithoutContext(long serviceId) {
+        FlowGraph graph = graph(serviceId);
+        List<StageNode> stages = graph.stages().stream()
+                .map(stage -> stage.stageKey().equals(CREATE)
+                        ? stage
+                        : withIdentifier(
+                                stage,
+                                new IdentifierSpec(
+                                        stage.identifier().requestMatcher(), ResolutionPolicy.COOKIE_ONLY, null, null)))
+                .toList();
+        return new FlowGraph(false, stages, graph.connectors());
+    }
+
     private static StageNode createBooking(long serviceId) {
         IdentifierSpec identifier = new IdentifierSpec(matcher("/bookings"), ResolutionPolicy.INITIALIZE, null, null);
         return withStorage(

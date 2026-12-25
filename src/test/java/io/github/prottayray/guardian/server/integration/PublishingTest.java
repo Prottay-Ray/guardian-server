@@ -2,7 +2,6 @@ package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
@@ -139,9 +138,7 @@ class PublishingTest extends FlowIntegrationTest {
 
     @Test
     void whenNothingWouldBeEnabled_thenPublishingIsRejected() {
-        FlowGraph graph = BookingFlow.graph(serviceId);
-        ApiClient.Response withoutPropagation =
-                finalizeNextVersion(flowId, new FlowGraph(false, graph.stages(), graph.connectors()));
+        ApiClient.Response withoutPropagation = finalizeNextVersion(flowId, BookingFlow.graphWithoutContext(serviceId));
 
         assertThat(admin.post(
                                 settings(flowId, DEVELOPMENT),

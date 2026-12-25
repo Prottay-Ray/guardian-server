@@ -197,6 +197,15 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 - `forgot-password` answers 202 for every address, so it does not reveal who has an account. When email is off, it answers 409 `EMAIL_DISABLED`.
 - The email address of an account can never be changed.
 
+#### Expressions
+
+Expressions are in [CEL](https://cel.dev) and are checked when a version is finalized or published. `POST /api/v1/editor-sessions/{id}/validate` returns the same errors and warnings at any time.
+
+- `request` has the fields `method`, `path`, `headers`, `query` and `body`, and `response` has `statusCode`, `headers` and `body`. Any other field is an error.
+- A `HEAD` request appears as `GET`, and a path never ends with a slash. Comparing with `HEAD` or with such a path is an error, because it can never be true.
+- A matcher that tests neither the method nor the path gets the warning `BROAD_MATCHER`. When it reads a value that a request does not have, it fails and blocks a request that may have nothing to do with the flow.
+- When a version does not propagate context, lookups, index parameters and expressions that read `context` are rejected with `CONTEXT_NOT_PROPAGATED`.
+
 #### Publishing
 
 | Request | Effect |

@@ -13,11 +13,14 @@ import dev.cel.parser.CelStandardMacro;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ExpressionKind;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 final class ExpressionChecker {
 
@@ -44,11 +47,19 @@ final class ExpressionChecker {
             return ExpressionResult.invalid(
                     "The expression must return " + expected + " but returns " + resultType.name());
         }
-        List<String> unknownFields = UnknownFieldDetector.detect(ast);
-        if (!unknownFields.isEmpty()) {
-            return ExpressionResult.invalid(unknownFields);
+        Set<String> references = ExpressionNodes.all(ast)
+                .map(ExpressionNodes::referenceOf)
+                .flatMap(Optional::stream)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        List<String> mistakes = Stream.concat(
+                        UnknownFieldDetector.detect(references).stream(),
+                        ImpossibleComparisonDetector.detect(ast).stream())
+                .toList();
+        if (!mistakes.isEmpty()) {
+            return ExpressionResult.invalid(mistakes);
         }
-        return kind.isPredicate() ? ExpressionResult.valid() : GroupExtractor.extract(ast.getExpr());
+        ExpressionResult result = kind.isPredicate() ? ExpressionResult.valid() : GroupExtractor.extract(ast.getExpr());
+        return result.reading(references);
     }
 
     private static boolean returnsExpectedType(ExpressionKind kind, CelType type) {
