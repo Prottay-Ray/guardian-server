@@ -1,15 +1,20 @@
 package io.github.prottayray.guardian.server.model;
 
 import io.github.prottayray.guardian.server.util.Texts;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-// A null repeatMax means unlimited, as in the database.
 public record ValidatorSpec(
         Long delayMinMs,
         @Nullable Long delayMaxMs,
         Integer repeatMin,
+
+        @Schema(
+                description = "How often the stage can happen in a run. Null means any number of times when the "
+                        + "stage has a connector to itself, and otherwise once")
         @Nullable Integer repeatMax,
+
         @Nullable String requestValidator,
         @Nullable String responseValidator) {
 
@@ -20,6 +25,13 @@ public record ValidatorSpec(
         repeatMin = Objects.requireNonNullElse(repeatMin, 1);
         requestValidator = Texts.blankToNull(requestValidator);
         responseValidator = Texts.blankToNull(responseValidator);
+    }
+
+    // A repeatMin above 1 says that the stage is meant to repeat, so a missing connector is a mistake then.
+    ValidatorSpec withoutRepetition() {
+        return repeatMax == null && repeatMin == 1
+                ? new ValidatorSpec(delayMinMs, delayMaxMs, repeatMin, 1, requestValidator, responseValidator)
+                : this;
     }
 
     public boolean allowsRepetition() {

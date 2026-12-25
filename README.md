@@ -291,6 +291,10 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 
 What an SDK refuses, the server has to refuse first. Otherwise a version could be published and then not work. [`expression-examples.json`](src/test/resources/expression-examples.json) contains expressions that the server and every SDK have to accept or refuse in the same way.
 
+#### Repetition
+
+A stage repeats when it has a connector to itself. `repeatMax` limits how often, and `null` means any number of times. For every other stage, `null` or leaving `repeatMax` out means once, and the answer then contains 1.
+
 #### Storage
 
 `storagePolicy` says where the whole run is kept after a stage. `CLIENT` keeps it only in its encrypted cookie, and `SERVER` keeps it in the Redis of the SDK.

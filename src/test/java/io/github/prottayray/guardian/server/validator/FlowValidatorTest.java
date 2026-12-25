@@ -27,7 +27,6 @@ import io.github.prottayray.guardian.server.model.ValidationReport;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -169,14 +168,12 @@ class FlowValidatorTest {
     void whenMaximumOfRepetitionsIsChosen_thenOnlyClientStorageGetsWarning(
             StoragePolicy policy, Integer maximum, boolean warned) {
         FlowGraph repeating = withStage(
-                BookingFlow.graphWithoutContext(SERVICE),
+                withConnector(BookingFlow.graphWithoutContext(SERVICE), VERIFY, VERIFY),
                 VERIFY,
                 stage -> withValidator(
                         withStorage(stage, policy, 1000L), new ValidatorSpec(0L, null, 1, maximum, null, null)));
-        List<Connector> connectors = new ArrayList<>(repeating.connectors());
-        connectors.add(new Connector(VERIFY, VERIFY));
 
-        ValidationReport report = validate(new FlowGraph(false, repeating.stages(), connectors));
+        ValidationReport report = validate(repeating);
 
         assertThat(report.errors()).isEmpty();
         assertThat(report.warnings().stream().map(ValidationIssue::code).toList())
@@ -234,6 +231,17 @@ class FlowValidatorTest {
                 valid, INITIATE, stage -> withValidator(stage, new ValidatorSpec(0L, null, 1, 3, null, null)));
 
         assertThat(codes(graph)).containsExactly(IssueCode.INVALID_REPETITION);
+    }
+
+    @Test
+    void whenMaximumOfRepetitionsIsMissing_thenOnlyStageThatIsMeantToRepeatNeedsConnector() {
+        ValidatorSpec once = new ValidatorSpec(null, null, null, null, null, null);
+        ValidatorSpec atLeastTwice = new ValidatorSpec(null, null, 2, null, null, null);
+
+        assertThat(codes(withStage(valid, INITIATE, stage -> withValidator(stage, once))))
+                .isEmpty();
+        assertThat(codes(withStage(valid, INITIATE, stage -> withValidator(stage, atLeastTwice))))
+                .containsExactly(IssueCode.INVALID_REPETITION);
     }
 
     @Test

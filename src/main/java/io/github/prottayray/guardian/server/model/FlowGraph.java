@@ -21,8 +21,8 @@ public record FlowGraph(
 
     public FlowGraph {
         contextPropagationEnabled = Objects.requireNonNullElse(contextPropagationEnabled, true);
-        stages = Objects.requireNonNullElse(stages, List.of());
         connectors = Objects.requireNonNullElse(connectors, List.of());
+        stages = resolveRepetitions(Objects.requireNonNullElse(stages, List.of()), connectors);
     }
 
     public static FlowGraph empty() {
@@ -42,6 +42,19 @@ public record FlowGraph(
 
     public boolean hasDuplicateStageKeys() {
         return stageKeys().size() != stages.size();
+    }
+
+    // A stage without a connector to itself cannot repeat, so a missing maximum means once there. Entries can still be
+    // null here, because the request is checked after it was read.
+    private static List<StageNode> resolveRepetitions(List<StageNode> stages, List<Connector> connectors) {
+        Set<UUID> repeating = connectors.stream()
+                .filter(connector ->
+                        connector != null && Objects.equals(connector.fromStageKey(), connector.toStageKey()))
+                .map(Connector::fromStageKey)
+                .collect(Collectors.toSet());
+        return stages.stream()
+                .map(stage -> stage == null || repeating.contains(stage.stageKey()) ? stage : stage.withoutRepetition())
+                .toList();
     }
 
     // Removing a stage drops its connectors; nothing is reconnected automatically.

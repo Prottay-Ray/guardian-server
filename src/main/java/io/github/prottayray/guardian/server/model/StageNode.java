@@ -27,6 +27,24 @@ public record StageNode(
         positionY = Objects.requireNonNullElse(positionY, 0.0);
     }
 
+    StageNode withoutRepetition() {
+        ValidatorSpec once = validator == null ? null : validator.withoutRepetition();
+        return Objects.equals(once, validator)
+                ? this
+                : new StageNode(
+                        stageKey,
+                        serviceId,
+                        name,
+                        type,
+                        storagePolicy,
+                        ttlMs,
+                        contextWhitelist,
+                        positionX,
+                        positionY,
+                        identifier,
+                        once);
+    }
+
     public ValidatorSpec validatorOrDefault() {
         return Objects.requireNonNullElse(validator, ValidatorSpec.DEFAULT);
     }
