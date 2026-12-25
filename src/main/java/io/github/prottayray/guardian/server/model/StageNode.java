@@ -45,6 +45,21 @@ public record StageNode(
                         once);
     }
 
+    StageNode at(double newX, double newY) {
+        return new StageNode(
+                stageKey,
+                serviceId,
+                name,
+                type,
+                storagePolicy,
+                ttlMs,
+                contextWhitelist,
+                newX,
+                newY,
+                identifier,
+                validator);
+    }
+
     public ValidatorSpec validatorOrDefault() {
         return Objects.requireNonNullElse(validator, ValidatorSpec.DEFAULT);
     }

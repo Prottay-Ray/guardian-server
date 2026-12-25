@@ -39,7 +39,8 @@ public final class ProblemDetails {
                 : List.of();
     }
 
-    private static String pathOf(JacksonException failure) {
+    // Such as stages[2].name.
+    public static String pathOf(JacksonException failure) {
         String path = failure.getPath().stream()
                 .map(step ->
                         step.getPropertyName() == null ? "[" + step.getIndex() + "]" : "." + step.getPropertyName())

@@ -29,6 +29,7 @@ import io.github.prottayray.guardian.server.requestdto.CreateProjectRequest;
 import io.github.prottayray.guardian.server.requestdto.CreateServiceRequest;
 import io.github.prottayray.guardian.server.requestdto.CreateUserRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
+import io.github.prottayray.guardian.server.requestdto.ImportFlowRequest;
 import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
 import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
@@ -49,6 +50,7 @@ import io.github.prottayray.guardian.server.service.CredentialService;
 import io.github.prottayray.guardian.server.service.EditorSaveService;
 import io.github.prottayray.guardian.server.service.EditorSessionService;
 import io.github.prottayray.guardian.server.service.EnvironmentService;
+import io.github.prottayray.guardian.server.service.FlowImportService;
 import io.github.prottayray.guardian.server.service.FlowMemberService;
 import io.github.prottayray.guardian.server.service.FlowPublicationService;
 import io.github.prottayray.guardian.server.service.FlowService;
@@ -136,6 +138,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "ExpressionWorkService.enter",
             "ExpressionWorkService.leave",
             "ExpressionWorkService.run",
+            "FlowFileReader.read",
             "FlowGraphReader.read",
             "FlowResponseAssembler.forFlows",
             "FlowResponseAssembler.toResponse",
@@ -229,6 +232,9 @@ class AgentLimitsTest extends FlowIntegrationTest {
 
     @Autowired
     private EnvironmentService environmentService;
+
+    @Autowired
+    private FlowImportService flowImportService;
 
     @Autowired
     private FlowMemberService flowMemberService;
@@ -503,6 +509,9 @@ class AgentLimitsTest extends FlowIntegrationTest {
         refused.put(
                 "EditorSessionService.open",
                 () -> editorSessionService.open(new OpenSessionRequest(flowId, null, null, null, null), agent));
+        refused.put(
+                "FlowImportService.open",
+                () -> flowImportService.open(new ImportFlowRequest("{}", flowId, null, null, null, null), agent));
         refused.put("EditorSessionService.list", () -> editorSessionService.list(agent));
         refused.put("EditorSessionService.get", () -> editorSessionService.get(own, agent));
         refused.put(

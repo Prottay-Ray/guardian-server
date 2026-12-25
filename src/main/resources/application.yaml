@@ -26,6 +26,12 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+  jackson:
+    factory:
+      constraints:
+        # A body that is larger is refused while it is read. The largest flow needs about a third of it.
+        read:
+          max-document-length: 8000000
   session:
     timeout: 30m
   task:

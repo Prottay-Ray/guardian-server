@@ -7,10 +7,8 @@ import io.github.prottayray.guardian.server.model.AgentGraph;
 import io.github.prottayray.guardian.server.model.Connector;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.KeyedGraph;
+import io.github.prottayray.guardian.server.model.StageLayout;
 import io.github.prottayray.guardian.server.model.StageNode;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,9 +19,6 @@ import org.jspecify.annotations.Nullable;
 
 // Converts between the graph of the console and the one of coding agents.
 public final class AgentGraphMapper {
-
-    private static final double COLUMN_WIDTH = 320;
-    private static final double ROW_HEIGHT = 160;
 
     private AgentGraphMapper() {}
 
@@ -63,59 +58,16 @@ public final class AgentGraphMapper {
                         requireKey(connector.fromStageKey(), keys), requireKey(connector.toStageKey(), keys)))
                 .distinct()
                 .toList();
-        List<StageNode> stages = place(graph, keys, known, connectors);
+        List<StageNode> stages = graph.stages().stream()
+                .map(stage -> toNode(stage, keys.get(stage.stageKey())))
+                .toList();
         Map<UUID, String> agentKeys =
                 keys.entrySet().stream().collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
-        return new KeyedGraph(new FlowGraph(graph.contextPropagationEnabled(), stages, connectors), agentKeys);
+        FlowGraph unplaced = new FlowGraph(graph.contextPropagationEnabled(), stages, connectors);
+        return new KeyedGraph(StageLayout.arrange(unplaced, previous), agentKeys);
     }
 
-    private static List<StageNode> place(
-            AgentGraph graph, Map<String, UUID> keys, Map<UUID, StageNode> known, List<Connector> connectors) {
-        Map<UUID, Integer> columns = columnsOf(keys, connectors);
-        double top = known.values().stream()
-                .mapToDouble(stage -> stage.positionY() + ROW_HEIGHT)
-                .max()
-                .orElse(0);
-        Map<Integer, Integer> rowsByColumn = new HashMap<>();
-        return graph.stages().stream()
-                .map(stage -> {
-                    UUID key = keys.get(stage.stageKey());
-                    StageNode existing = known.get(key);
-                    if (existing != null) {
-                        return toNode(stage, key, existing.positionX(), existing.positionY());
-                    }
-                    int column = columns.get(key);
-                    int row = rowsByColumn.merge(column, 1, Integer::sum) - 1;
-                    return toNode(stage, key, column * COLUMN_WIDTH, top + row * ROW_HEIGHT);
-                })
-                .toList();
-    }
-
-    // How many steps a stage is away from the start. A stage that cannot be reached is drawn first.
-    private static Map<UUID, Integer> columnsOf(Map<String, UUID> keys, List<Connector> connectors) {
-        Map<UUID, Integer> columns = new HashMap<>();
-        Deque<UUID> open = new ArrayDeque<>();
-        keys.values().stream()
-                .filter(key -> connectors.stream()
-                        .noneMatch(connector -> connector.toStageKey().equals(key)
-                                && !connector.fromStageKey().equals(key)))
-                .forEach(key -> {
-                    columns.put(key, 0);
-                    open.add(key);
-                });
-        while (!open.isEmpty()) {
-            UUID current = open.remove();
-            connectors.stream()
-                    .filter(connector -> connector.fromStageKey().equals(current))
-                    .map(Connector::toStageKey)
-                    .filter(next -> columns.putIfAbsent(next, columns.get(current) + 1) == null)
-                    .forEach(open::add);
-        }
-        keys.values().forEach(key -> columns.putIfAbsent(key, 0));
-        return columns;
-    }
-
-    private static StageNode toNode(AgentGraph.Stage stage, UUID key, double positionX, double positionY) {
+    private static StageNode toNode(AgentGraph.Stage stage, UUID key) {
         return new StageNode(
                 key,
                 stage.serviceId(),
@@ -124,8 +76,8 @@ public final class AgentGraphMapper {
                 stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),
-                positionX,
-                positionY,
+                null,
+                null,
                 stage.identifier(),
                 stage.validator());
     }

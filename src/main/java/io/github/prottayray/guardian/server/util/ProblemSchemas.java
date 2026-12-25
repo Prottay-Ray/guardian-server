@@ -113,7 +113,8 @@ public final class ProblemSchemas {
             case "requiredLevel" -> accessLevel();
             case "audienceIds" ->
                 listOf(new StringSchema()).description("The audiences that another setting already covers");
-            case "services" -> listOf(new StringSchema()).description("Names of the services that are not assigned");
+            case "services" ->
+                listOf(new StringSchema()).description("Names of the services that the project does not have");
             case STAGE_KEY ->
                 new UUIDSchema().description("The stage whose expression was evaluated when the limit was reached");
             case FLOWS -> listOf(record("name").addProperty("id", id())).description("Some of the flows");

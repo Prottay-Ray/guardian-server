@@ -30,6 +30,7 @@ class AuditLogTest extends FlowIntegrationTest {
     // Unsaved work, and what only answers a question.
     private static final Set<String> CHANGES_NOTHING_THAT_LASTS = Set.of(
             "openEditorSession",
+            "importFlow",
             "replaceGraph",
             "validateGraph",
             "tryWorkingCopy",

@@ -497,6 +497,15 @@ The server has its own implementation of the rules. [`flow-examples.json`](src/t
 - A draft is refused with 409 `VERSION_NOT_FINALIZED`.
 - An old version in which two stages have the same name is refused with 422 `FLOW_INVALID`, and `errors` names them. Guardian does not invent other names, because no log and no metric would have them. Rename one of them in a new version, and export that.
 
+#### Importing a flow file
+
+`POST /api/v1/editor-sessions/import` reads such a file, exported or written by hand, and answers with an editing session. Nothing is saved yet, so a person sees the flow in the editor, and the same checks, access levels and entries in the audit log apply as for every other change.
+
+- `projectId` makes it a new flow of this project, with the name of the file or with `name`. `flowId` makes it the next draft of an existing flow, which keeps its name, description and project. Both need the level Editor.
+- A stage names its service. When the project has no service with that name, the answer is 409 `SERVICE_NOT_IN_PROJECT`, and `services` lists all of these names. Send the import again with `services`, for example `{"payment-service": 7}`, to say which services of the project to use. The answer is the same for a service of another project and for one that does not exist.
+- Whoever exports a version and imports it again gets the same flow. The positions in the editor are not in the file: stages that the flow already has stay where they are, and new ones are arranged from top to bottom.
+- A mistake in the file is 400 `INVALID_REQUEST`, and `errors` names each place, such as `file.stages[2].ttlMs`. Fields that Guardian does not know and other values of `formatVersion` are mistakes too. A file has up to a million characters.
+
 #### Names of stages
 
 Two stages of a version cannot have the same name, because logs, metrics and tests use it to say which stage they mean. Upper and lower case and spaces at the ends make no difference. The error is `DUPLICATE_NAME`. A draft can still be saved, and a version that was finalized before this rule still works and can be published.

@@ -37,6 +37,7 @@ class AuthorizationTest extends FlowIntegrationTest {
             "POST /api/v1/agent-tokens",
             "POST /api/v1/agent-tokens/{tokenId}/revoke",
             "POST /api/v1/editor-sessions",
+            "POST /api/v1/editor-sessions/import",
             "GET " + SESSION,
             "DELETE " + SESSION,
             "PUT " + SESSION + "/graph",
