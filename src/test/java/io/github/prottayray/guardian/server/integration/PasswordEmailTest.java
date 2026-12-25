@@ -149,7 +149,7 @@ class PasswordEmailTest extends IntegrationTest {
     }
 
     @Test
-    void whenInvitedUserAsksForALink_thenItIsShortAndTheInvitationStays() throws Exception {
+    void whenInvitedUserAsksForLink_thenItIsShortAndTheInvitationStays() throws Exception {
         invite("Asha");
         PasswordLinkClient invitation = linkIn(onlyEmail());
 
@@ -168,7 +168,7 @@ class PasswordEmailTest extends IntegrationTest {
     }
 
     @Test
-    void whenSomeoneElseAsksForALink_thenThePendingOneStillWorks() throws Exception {
+    void whenSomeoneElseAsksForLink_thenThePendingOneStillWorks() throws Exception {
         createUser("asha@guardian.test", "MEMBER");
         forgot("asha@guardian.test");
         PasswordLinkClient first = linkIn(onlyEmail());
@@ -183,7 +183,7 @@ class PasswordEmailTest extends IntegrationTest {
     }
 
     @Test
-    void whenAdministratorSendsALink_thenEarlierOnesEnd() throws Exception {
+    void whenAdministratorSendsLink_thenEarlierOnesEnd() throws Exception {
         long userId = createUser("asha@guardian.test", "MEMBER");
         forgot("asha@guardian.test");
         PasswordLinkClient requested = linkIn(onlyEmail());

@@ -107,7 +107,7 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     @Test
-    void whenVersionIsADraft_thenItIsChangeableButHasNoSetting() {
+    void whenVersionIsDraft_thenItIsChangeableButHasNoSetting() {
         long stage = insertStage(versionA);
         jdbc.sql(identifier(stage)).update();
         jdbc.sql(connector(stage, insertStage(versionA))).update();
@@ -151,7 +151,7 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     @Test
-    void whenVersionIsFinalizedWhileAStageIsAdded_thenOneWaitsForTheOther() throws SQLException {
+    void whenVersionIsFinalizedWhileStageIsAdded_thenOneWaitsForTheOther() throws SQLException {
         try (Connection finalizing = dataSource.getConnection();
                 Statement statement = finalizing.createStatement()) {
             finalizing.setAutoCommit(false);
