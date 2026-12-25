@@ -113,6 +113,22 @@ class OutageTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenNobodyCanCheckPasswords_thenAttemptsDoNotCount() {
+        ApiClient visitor = anonymous();
+        redis.delete(redis.keys("AUTH:RATE:login:*"));
+
+        int status = Outage.of(
+                postgresContainer,
+                () -> visitor.login("admin@guardian.test", PASSWORD).status());
+
+        assertThat(status).isEqualTo(503);
+        assertThat(redis.keys("AUTH:RATE:login:*")).hasSize(2).allSatisfy(key -> {
+            assertThat(redis.opsForValue().get(key)).isEqualTo("0");
+            assertThat(redis.getExpire(key)).isPositive();
+        });
+    }
+
+    @Test
     void whenPostgresClosesConnection_thenSpringDoesNotTakeItForTheClient() {
         var failure = new CannotCreateTransactionException(
                 "Could not open JPA EntityManager", new SQLException("I/O error", "08006", new EOFException()));

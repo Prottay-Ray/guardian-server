@@ -4,11 +4,13 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.exception.ApiException;
+import io.github.prottayray.guardian.server.exception.DataFailures;
 import io.github.prottayray.guardian.server.properties.AuthProperties;
 import io.github.prottayray.guardian.server.repository.RateLimitRepository;
 import io.github.prottayray.guardian.server.util.Hashing;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -25,6 +27,15 @@ public class RateLimitService {
         if (count > limit) {
             log.warn("Rate limit of {} attempts reached for {} per {}", limit, action, scope);
             throw new ApiException(ErrorCode.RATE_LIMITED, "Too many attempts, try again later");
+        }
+    }
+
+    // For an attempt that failed because of the server. The failure itself is what the caller has to hear about.
+    public void takeBack(RateLimitedAction action, RateLimitScope scope, String subject) {
+        try {
+            attempts.takeBack(action, scope, keyOf(scope, subject));
+        } catch (DataAccessException exception) {
+            log.warn("An attempt of {} still counts. {}", action, DataFailures.describe(exception));
         }
     }
 

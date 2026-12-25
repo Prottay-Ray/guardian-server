@@ -181,7 +181,7 @@ With TLS, the Sentinels have to use it too. Redis Cluster is not supported.
 This user can do what Guardian needs and nothing else. All tests of Guardian run with it.
 
 ```text
-user guardian on ><password> resetchannels ~AUTH:* ~GUARDIAN:* ~SDK:* ~spring:session:* -@all +ping +info +get +set +incr +del +exists +rename +time +hget +hgetall +hvals +hset +hmset +hdel +pexpire +pexpireat +pttl +zadd +zrem +zcard +zrange +zrevrange +zrangebyscore +zremrangebyscore +eval +evalsha +client|setinfo +client|setname
+user guardian on ><password> resetchannels ~AUTH:* ~GUARDIAN:* ~SDK:* ~spring:session:* -@all +ping +info +get +set +incr +decr +del +exists +rename +time +hget +hgetall +hvals +hset +hmset +hdel +pexpire +pexpireat +pttl +zadd +zrem +zcard +zrange +zrevrange +zrangebyscore +zremrangebyscore +eval +evalsha +client|setinfo +client|setname
 ```
 
 The user of the Sentinels only needs `-@all +ping +sentinel|get-master-addr-by-name +client|setinfo +client|setname`.

@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.enums.SignInResult;
 import io.github.prottayray.guardian.server.exception.ApiException;
+import io.github.prottayray.guardian.server.exception.DataFailures;
 import io.github.prottayray.guardian.server.security.LoginRequests;
 import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
 import io.github.prottayray.guardian.server.service.MeterService;
@@ -32,6 +33,8 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
         return !HttpMethod.POST.matches(request.getMethod()) || !ApiPaths.LOGIN.equals(request.getServletPath());
     }
 
+    // An outage can be the cause of any failure. All of them are rethrown.
+    @SuppressWarnings({"checkstyle:IllegalCatch", "PMD.AvoidCatchingGenericException"})
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -44,6 +47,19 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
             problemWriter.write(response, exception.getCode(), exception.getMessage());
             return;
         }
-        chain.doFilter(request, response);
+        try {
+            chain.doFilter(request, response);
+        } catch (ServletException | IOException | RuntimeException exception) {
+            if (DataFailures.isOutage(exception)) {
+                takeBack(request);
+            }
+            throw exception;
+        }
+    }
+
+    // Nobody checked the password. Otherwise people who try again during an outage would be locked out after it.
+    private void takeBack(HttpServletRequest request) {
+        rateLimitService.takeBack(RateLimitedAction.LOGIN, RateLimitScope.IP, request.getRemoteAddr());
+        rateLimitService.takeBack(RateLimitedAction.LOGIN, RateLimitScope.ACCOUNT, LoginRequests.account(request));
     }
 }

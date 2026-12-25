@@ -88,7 +88,8 @@ public class LoginDocumentationConfig {
                         .addApiResponse("302", new ApiResponse().description("To the identity provider"))
                         // When single sign-on is off.
                         .addApiResponse("401", ProblemSchemas.response(List.of(ErrorCode.UNAUTHENTICATED)))
-                        .addApiResponse("403", ProblemSchemas.response(List.of(ErrorCode.NETWORK_NOT_ALLOWED))));
+                        .addApiResponse("403", ProblemSchemas.response(List.of(ErrorCode.NETWORK_NOT_ALLOWED)))
+                        .addApiResponse("503", ProblemSchemas.response(List.of(ErrorCode.DEPENDENCY_UNAVAILABLE))));
     }
 
     private static Parameter parameter(String name, Schema<?> schema, String description) {

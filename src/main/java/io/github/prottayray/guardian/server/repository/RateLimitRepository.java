@@ -25,6 +25,14 @@ public class RateLimitRepository {
             return count
             """, Long.class);
 
+    // The window can have ended in the meantime. A new counter would then never end.
+    private static final RedisScript<Long> TAKE_BACK_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('EXISTS', KEYS[1]) == 1 then
+                return redis.call('DECR', KEYS[1])
+            end
+            return 0
+            """, Long.class);
+
     private final StringRedisTemplate redis;
 
     public long increment(RateLimitedAction action, RateLimitScope scope, String subject, Duration window) {
@@ -32,6 +40,11 @@ public class RateLimitRepository {
                 redis.execute(INCREMENT_SCRIPT, List.of(key(action, scope, subject)), Long.toString(window.toMillis()));
         log.debug("Attempt {} of {} per {}", count, action, scope);
         return count;
+    }
+
+    public void takeBack(RateLimitedAction action, RateLimitScope scope, String subject) {
+        Long count = redis.execute(TAKE_BACK_SCRIPT, List.of(key(action, scope, subject)));
+        log.debug("Took back an attempt of {} per {}, which leaves {}", action, scope, count);
     }
 
     public void reset(RateLimitedAction action, RateLimitScope scope, String subject) {

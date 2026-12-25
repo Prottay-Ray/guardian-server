@@ -170,6 +170,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "PublicationResponseAssembler.settingsByFlow",
             "RateLimitService.check",
             "RateLimitService.reset",
+            "RateLimitService.takeBack",
             "SdkAuthenticationService.authenticate",
             "SdkInstanceService.findConnected",
             "SdkInstanceService.list",

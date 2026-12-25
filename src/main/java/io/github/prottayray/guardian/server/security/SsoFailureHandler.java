@@ -2,10 +2,12 @@ package io.github.prottayray.guardian.server.security;
 
 import io.github.prottayray.guardian.server.enums.SignInResult;
 import io.github.prottayray.guardian.server.enums.SsoProblem;
+import io.github.prottayray.guardian.server.exception.DataFailures;
 import io.github.prottayray.guardian.server.exception.SsoException;
 import io.github.prottayray.guardian.server.model.SsoAttempt;
 import io.github.prottayray.guardian.server.properties.GuardianProperties;
 import io.github.prottayray.guardian.server.service.MeterService;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -36,7 +38,11 @@ public class SsoFailureHandler implements AuthenticationFailureHandler {
     @Override
     public void onAuthenticationFailure(
             HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
-            throws IOException {
+            throws IOException, ServletException {
+        // Not the fault of the provider. OutageFilter answers, as for everything else.
+        if (DataFailures.isOutage(exception)) {
+            throw new ServletException("Nobody can sign in", exception);
+        }
         SsoProblem problem = problemOf(exception);
         if (problem == SsoProblem.PROVIDER_FAILED) {
             log.error("Single sign-on failed", exception);
