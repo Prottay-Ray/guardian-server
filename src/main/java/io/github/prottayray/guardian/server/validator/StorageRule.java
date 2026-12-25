@@ -18,6 +18,7 @@ final class StorageRule implements FlowRule {
             }
             requireServerStorageForIndex(stage, issues);
             requireServerStorageForLongWait(stage, issues);
+            requireTtlWithinRun(stage, issues);
         }
     }
 
@@ -42,13 +43,26 @@ final class StorageRule implements FlowRule {
 
     // An old or stolen cookie needs a certain end.
     private static void requireServerStorageForLongWait(StageNode stage, IssueCollector issues) {
-        boolean isLong = stage.ttlMs() != null && stage.ttlMs() > Limits.CLIENT_STORAGE_TTL_MS;
+        boolean isLong =
+                stage.ttlMs() != null && stage.ttlMs() > Limits.CLIENT_STORAGE_TTL_MS && stage.ttlMs() <= Limits.RUN_MS;
         if (isLong && stage.storagePolicy() == StoragePolicy.CLIENT) {
             issues.error(
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.TTL_MS,
                     "With CLIENT storage, the TTL is at most 24 hours. Use SERVER for longer waits");
+        }
+    }
+
+    // Otherwise neither the runs nor the versions they started with would ever be done.
+    private static void requireTtlWithinRun(StageNode stage, IssueCollector issues) {
+        if (stage.ttlMs() != null && stage.ttlMs() > Limits.RUN_MS) {
+            issues.error(
+                    IssueCode.INVALID_STORAGE,
+                    stage,
+                    StageFields.TTL_MS,
+                    "The TTL is at most 30 days, because a run ends 30 days after it started. "
+                            + "Keep what has to be remembered for longer in the database of your application");
         }
     }
 

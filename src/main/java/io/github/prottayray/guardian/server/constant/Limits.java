@@ -19,6 +19,8 @@ public final class Limits {
     public static final long MAX_GRACE_PERIOD_MS = 31_536_000_000L;
 
     public static final long CLIENT_STORAGE_TTL_MS = 86_400_000L;
+    public static final int RUN_DAYS = 30;
+    public static final long RUN_MS = RUN_DAYS * CLIENT_STORAGE_TTL_MS;
     public static final int STAGES_PER_FLOW = 200;
     public static final int CONNECTORS_PER_FLOW = 2000;
     public static final int AUDIENCES_PER_SETTING = 100;

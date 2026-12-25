@@ -14,6 +14,7 @@ import static io.github.prottayray.guardian.server.support.BookingFlow.withValid
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.IssueCode;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
 import io.github.prottayray.guardian.server.enums.StoragePolicy;
@@ -238,6 +239,21 @@ class FlowValidatorTest {
     @Test
     void whenSelfConnectedStageCannotRepeat_thenItIsRejected() {
         assertThat(codes(withConnector(valid, INITIATE, INITIATE))).containsExactly(IssueCode.INVALID_REPETITION);
+    }
+
+    @Test
+    void whenTtlOrDelayIsLongerThanRun_thenItIsRejected() {
+        long run = Duration.ofDays(30).toMillis();
+
+        assertThat(codes(withStage(valid, INITIATE, stage -> withStorage(stage, StoragePolicy.SERVER, run))))
+                .isEmpty();
+        assertThat(codes(withStage(valid, INITIATE, stage -> withStorage(stage, StoragePolicy.SERVER, run + 1))))
+                .containsExactly(IssueCode.INVALID_STORAGE);
+        assertThat(codes(withStage(valid, CREATE, stage -> withStorage(stage, StoragePolicy.CLIENT, run + 1))))
+                .containsExactly(IssueCode.INVALID_STORAGE);
+        assertThat(codes(withDelays(0L, run))).isEmpty();
+        assertThat(codes(withDelays(0L, run + 1))).containsExactly(IssueCode.INVALID_TIMING);
+        assertThat(codes(withDelays(run, null))).containsExactly(IssueCode.INVALID_TIMING);
     }
 
     @Test
@@ -511,6 +527,13 @@ class FlowValidatorTest {
         return report.warnings().stream()
                 .map(issue -> tuple(issue.stageKey(), issue.code()))
                 .toList();
+    }
+
+    private FlowGraph withDelays(long minimum, Long maximum) {
+        return withStage(
+                withStage(valid, INITIATE, stage -> withStorage(stage, StoragePolicy.SERVER, Limits.RUN_MS)),
+                PROCESS,
+                stage -> withValidator(stage, new ValidatorSpec(minimum, maximum, 1, 1, null, null)));
     }
 
     private FlowGraph withLookup(String lookup) {
