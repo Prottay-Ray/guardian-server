@@ -29,14 +29,14 @@ public class FlowTryController {
 
     @PostMapping(ApiPaths.EDITOR_SESSIONS + "/{id}/try")
     @Operation(operationId = "tryWorkingCopy", summary = "Try requests against the graph of an editing session")
-    @ApiErrors({ErrorCode.TOO_MUCH_WORK, ErrorCode.RATE_LIMITED})
+    @ApiErrors({ErrorCode.TOO_MUCH_WORK, ErrorCode.RATE_LIMITED, ErrorCode.SERVER_BUSY})
     TriedFlowResponse tryWorkingCopy(@PathVariable UUID id, @Valid @RequestBody TryFlowRequest request, Caller caller) {
         return flowTryService.tryWorkingCopy(id, request, caller);
     }
 
     @PostMapping(ApiPaths.FLOW_VERSIONS + "/{versionId}/try")
     @Operation(operationId = "tryVersion", summary = "Try requests against a version of a flow")
-    @ApiErrors({ErrorCode.TOO_MUCH_WORK, ErrorCode.RATE_LIMITED})
+    @ApiErrors({ErrorCode.TOO_MUCH_WORK, ErrorCode.RATE_LIMITED, ErrorCode.SERVER_BUSY})
     TriedFlowResponse tryVersion(
             @PathVariable long flowId,
             @PathVariable long versionId,

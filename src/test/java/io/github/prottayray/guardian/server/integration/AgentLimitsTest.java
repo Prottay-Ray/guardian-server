@@ -112,7 +112,9 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "EditorVersionService.persist",
             "EditorSessionFactory.nextExpiry",
             "FlowPublicationService.publish",
-            "FlowPublicationService.update");
+            "FlowPublicationService.update",
+            "FlowSettingService.publish",
+            "FlowSettingService.update");
 
     // They change nothing that lasts, or only work for somebody who is not signed in, an SDK or the server itself. No
     // tool uses them, which ArchitectureTest checks.
@@ -127,6 +129,8 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "EmailService.isEnabled",
             "EmailService.send",
             "EmergencyAdminService.run",
+            "ExpressionWorkService.requireRunning",
+            "ExpressionWorkService.run",
             "FlowGraphReader.read",
             "FlowResponseAssembler.forFlows",
             "FlowResponseAssembler.toResponse",

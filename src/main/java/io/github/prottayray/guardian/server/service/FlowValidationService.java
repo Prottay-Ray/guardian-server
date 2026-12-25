@@ -28,8 +28,10 @@ public class FlowValidationService {
     private final ManagedServiceRepository services;
     private final ProjectServiceAssignmentRepository assignments;
     private final ProjectLockService projectLocks;
+    private final ExpressionWorkService expressionWork;
 
     public ValidationReport validate(FlowGraph graph, long projectId) {
+        expressionWork.requireRunning();
         return FlowValidator.validate(graph, availability(services.findAllById(graph.serviceIds()), projectId));
     }
 
@@ -45,6 +47,7 @@ public class FlowValidationService {
     // The shared locks stop a service from being deactivated or leaving the project until the publication commits.
     @Transactional(propagation = Propagation.MANDATORY)
     public void requirePublishable(FlowGraph graph, long projectId) {
+        expressionWork.requireRunning();
         projectLocks.lockAssignments(projectId);
         ServiceAvailability availability = availability(services.findAllByIdForShare(graph.serviceIds()), projectId);
         requireValid(FlowValidator.validate(graph, availability));

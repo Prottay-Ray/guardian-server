@@ -16,6 +16,7 @@ The first release will be 1.0.0.
 - Allowed networks for the console and for each service in an environment
 - A time from which all services use a newly published version, so that a flow across services never mixes versions
 - A list of the connected instances of a service, and how many of them already have a change
+- A limit for expensive work on flows, so that services get their configuration in time whatever people do in the console
 - Metrics in the Prometheus format, on a port of their own
 - An audit log of who did what, when and from where
 - A server for coding agents such as Claude Code, which can explain, write and publish flows, but never change what runs in Production. It is off unless an administrator turns it on, and everything an agent did is marked

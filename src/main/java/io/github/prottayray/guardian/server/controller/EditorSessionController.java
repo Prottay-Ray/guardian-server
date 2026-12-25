@@ -75,6 +75,7 @@ public class EditorSessionController {
             operationId = "validateGraph",
             summary = "Check the graph of an editing session",
             description = "Finds what would stop it from being finalized. Changes nothing.")
+    @ApiErrors(ErrorCode.SERVER_BUSY)
     ValidationReportResponse validate(@PathVariable UUID id, Caller caller) {
         return editorSessionService.validate(id, caller);
     }
@@ -94,7 +95,13 @@ public class EditorSessionController {
             operationId = "finalizeVersion",
             summary = "Save an editing session as a finalized version",
             description = "The version can then be published and never changes again.")
-    @ApiErrors({ErrorCode.FLOW_ARCHIVED, ErrorCode.STALE_EDIT, ErrorCode.VERSION_NOT_DRAFT, ErrorCode.FLOW_INVALID})
+    @ApiErrors({
+        ErrorCode.FLOW_ARCHIVED,
+        ErrorCode.STALE_EDIT,
+        ErrorCode.VERSION_NOT_DRAFT,
+        ErrorCode.FLOW_INVALID,
+        ErrorCode.SERVER_BUSY
+    })
     VersionResponse finalizeVersion(@PathVariable UUID id, @Valid @RequestBody SaveRequest request, Caller caller) {
         return editorSaveService.finalizeVersion(id, request, caller);
     }

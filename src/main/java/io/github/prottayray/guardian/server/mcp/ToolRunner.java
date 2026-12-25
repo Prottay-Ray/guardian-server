@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ProblemDetails;
 import io.github.prottayray.guardian.server.model.Caller;
+import io.github.prottayray.guardian.server.service.ExpressionWorkService;
 import io.github.prottayray.guardian.server.service.MeterService;
 import io.github.prottayray.guardian.server.util.StrictJson;
 import jakarta.validation.Validator;
@@ -36,6 +37,7 @@ public class ToolRunner {
     private final JsonMapper json;
     private final Validator validator;
     private final MeterService meters;
+    private final ExpressionWorkService expressionWork;
 
     public <T> ToolAnswer run(AgentTool<T> tool, Map<String, Object> arguments) {
         Caller caller = Caller.current()
@@ -50,7 +52,9 @@ public class ToolRunner {
         try {
             T request = StrictJson.from(json).convertValue(arguments, tool.argumentsType());
             requireValid(request);
-            Object result = tool.action().apply(request, caller);
+            Object result = tool.checksExpressions()
+                    ? expressionWork.run(caller, () -> tool.action().apply(request, caller))
+                    : tool.action().apply(request, caller);
             return new ToolAnswer(
                     result instanceof String text ? text : json.writeValueAsString(withNote(result)), false);
         } catch (ApiException exception) {

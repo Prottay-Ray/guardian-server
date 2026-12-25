@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.exception;
 
+import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Rejected request with {}: {}", exception.getCode(), exception.getMessage());
         ProblemDetail problem = ProblemDetails.of(exception.getCode(), exception.getMessage());
         exception.getProperties().forEach(problem::setProperty);
-        return ResponseEntity.of(problem).build();
+        ResponseEntity.HeadersBuilder<?> response = ResponseEntity.of(problem);
+        if (exception.getCode() == ErrorCode.SERVER_BUSY) {
+            response.header(HttpHeaders.RETRY_AFTER, String.valueOf(Limits.BUSY_RETRY_SECONDS));
+        }
+        return response.build();
     }
 
     @ExceptionHandler

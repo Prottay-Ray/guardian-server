@@ -41,5 +41,8 @@ public final class Limits {
     public static final int TRIAL_LENGTH = 256 * 1024;
     public static final int SDK_BODY_BYTES = 64 * 1024;
 
+    // How long a client should wait when the server is busy.
+    public static final int BUSY_RETRY_SECONDS = 2;
+
     private Limits() {}
 }

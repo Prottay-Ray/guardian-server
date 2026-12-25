@@ -40,13 +40,13 @@ public class AgentTools {
         return List.of(
                 new AgentTool<>("find_flows", define("find_flows"), FindFlowsRequest.class, overview::find),
                 new AgentTool<>(
-                        "explain_flow", define("explain_flow"), ExplainFlowRequest.class, explanations::explain),
+                        "explain_flow", define("explain_flow"), ExplainFlowRequest.class, explanations::explain, true),
                 new AgentTool<>(
                         "flow_guide", define("flow_guide"), FlowGuideRequest.class, (request, caller) -> flowGuide),
-                new AgentTool<>("check_flow", define("check_flow"), CheckFlowRequest.class, drafts::check),
-                new AgentTool<>("save_draft", define("save_draft"), SaveDraftRequest.class, drafts::saveDraft),
+                new AgentTool<>("check_flow", define("check_flow"), CheckFlowRequest.class, drafts::check, true),
+                new AgentTool<>("save_draft", define("save_draft"), SaveDraftRequest.class, drafts::saveDraft, true),
                 new AgentTool<>(
-                        "publish_flow", define("publish_flow"), PublishFlowRequest.class, publications::publish),
+                        "publish_flow", define("publish_flow"), PublishFlowRequest.class, publications::publish, true),
                 new AgentTool<>(
                         "connect_service",
                         define("connect_service"),

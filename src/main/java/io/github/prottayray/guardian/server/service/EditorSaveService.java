@@ -25,6 +25,7 @@ public class EditorSaveService {
     private final EditorVersionService versionService;
     private final FlowValidationService validationService;
     private final VersionResponseAssembler responses;
+    private final ExpressionWorkService expressionWork;
 
     public VersionResponse save(UUID id, SaveRequest request, Caller caller) {
         EditorSession session = sessionService.requireCurrent(id, request.editRevision(), caller);
@@ -36,8 +37,11 @@ public class EditorSaveService {
     }
 
     public VersionResponse finalizeVersion(UUID id, SaveRequest request, Caller caller) {
-        EditorSession session = sessionService.requireCurrent(id, request.editRevision(), caller);
-        validationService.requireFinalizable(session.graph(), session.flow().projectId());
+        EditorSession session = expressionWork.run(caller, () -> {
+            EditorSession current = sessionService.requireCurrent(id, request.editRevision(), caller);
+            validationService.requireFinalizable(current.graph(), current.flow().projectId());
+            return current;
+        });
         FlowVersion version = versionService.persist(session, FlowVersionStatus.FINALIZED, caller);
         log.info("User {} finalized editing session {} as flow version {}", caller.userId(), id, version.getId());
         updateSession(id, () -> sessions.delete(session));

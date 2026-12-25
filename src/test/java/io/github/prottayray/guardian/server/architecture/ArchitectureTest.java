@@ -26,6 +26,7 @@ import io.github.prottayray.guardian.server.service.AgentDraftService;
 import io.github.prottayray.guardian.server.service.AgentExplanationService;
 import io.github.prottayray.guardian.server.service.AgentOverviewService;
 import io.github.prottayray.guardian.server.service.AgentPublicationService;
+import io.github.prottayray.guardian.server.service.ExpressionWorkService;
 import io.github.prottayray.guardian.server.service.MeterService;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
@@ -142,6 +143,7 @@ class ArchitectureTest {
                                 AgentExplanationService.class,
                                 AgentOverviewService.class,
                                 AgentPublicationService.class,
+                                ExpressionWorkService.class,
                                 MeterService.class))))
                 .check(PRODUCTION_CODE);
     }

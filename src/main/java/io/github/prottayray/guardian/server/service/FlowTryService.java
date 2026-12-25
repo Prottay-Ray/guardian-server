@@ -22,16 +22,20 @@ public class FlowTryService {
     private final EditorSessionService editorSessions;
     private final FlowQueryService flows;
     private final RateLimitService rateLimits;
+    private final ExpressionWorkService expressionWork;
 
     public TriedFlowResponse tryWorkingCopy(UUID sessionId, TryFlowRequest request, Caller caller) {
         limit(caller);
-        EditorSession session = editorSessions.requireEditable(sessionId, caller);
-        return tryOut(session.graph(), session.editRevision(), request);
+        return expressionWork.run(caller, () -> {
+            EditorSession session = editorSessions.requireEditable(sessionId, caller);
+            return tryOut(session.graph(), session.editRevision(), request);
+        });
     }
 
     public TriedFlowResponse tryVersion(long flowId, long versionId, TryFlowRequest request, Caller caller) {
         limit(caller);
-        return tryOut(flows.getVersion(flowId, versionId, caller).graph(), null, request);
+        return expressionWork.run(
+                caller, () -> tryOut(flows.getVersion(flowId, versionId, caller).graph(), null, request));
     }
 
     private void limit(Caller caller) {

@@ -319,6 +319,8 @@ Endpoints are under `/api/v1`.
 
 Errors are `application/problem+json` with a stable `code`, and some codes have additional fields. A field that Guardian does not know is an error too, so that a misspelled one is never ignored: the answer is 400 with `INVALID_REQUEST` and its name in `errors`. Lists take `limit` and `cursor` and return `nextCursor`.
 
+Checking, trying, finalizing and publishing a flow can take a lot of computing time. So that the server stays fast for everybody else, only a few of these calls run at once, on half of the processors at most. The others wait for up to two seconds, and then the answer is 429 `SERVER_BUSY` with `Retry-After`. The same happens at once when a person, together with their coding agents, already has four such calls. Nothing was changed then, so send the request again. Switching a flow off and changing the mode of a version that runs never wait.
+
 `GET /api/v1/flows` can also be searched, filtered and sorted. Filters combine with AND.
 
 | Parameter | Values |

@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import io.github.prottayray.guardian.server.service.FlowPublicationService;
+import io.github.prottayray.guardian.server.service.FlowSettingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FlowSettingController {
 
+    private final FlowSettingService flowSettingService;
     private final FlowPublicationService flowPublicationService;
 
     @PostMapping
@@ -39,14 +41,15 @@ public class FlowSettingController {
         ErrorCode.SETTING_EXISTS,
         ErrorCode.VERSION_NOT_FINALIZED,
         ErrorCode.NOTHING_ENABLED,
-        ErrorCode.FLOW_INVALID
+        ErrorCode.FLOW_INVALID,
+        ErrorCode.SERVER_BUSY
     })
     FlowResponse publish(
             @PathVariable long flowId,
             @PathVariable long environmentId,
             @Valid @RequestBody PublishRequest request,
             Caller caller) {
-        return flowPublicationService.publish(flowId, environmentId, request, caller);
+        return flowSettingService.publish(flowId, environmentId, request, caller);
     }
 
     @PutMapping("/{settingId}")
@@ -61,7 +64,8 @@ public class FlowSettingController {
         ErrorCode.STALE_EDIT,
         ErrorCode.VERSION_NOT_FINALIZED,
         ErrorCode.NOTHING_ENABLED,
-        ErrorCode.FLOW_INVALID
+        ErrorCode.FLOW_INVALID,
+        ErrorCode.SERVER_BUSY
     })
     FlowResponse update(
             @PathVariable long flowId,
@@ -69,7 +73,7 @@ public class FlowSettingController {
             @PathVariable long settingId,
             @Valid @RequestBody UpdateSettingRequest request,
             Caller caller) {
-        return flowPublicationService.update(new SettingReference(flowId, environmentId, settingId), request, caller);
+        return flowSettingService.update(new SettingReference(flowId, environmentId, settingId), request, caller);
     }
 
     // Not a DELETE, because a comment does not belong in an address and proxies may drop the body of a DELETE.

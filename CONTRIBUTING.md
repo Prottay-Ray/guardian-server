@@ -90,6 +90,16 @@ Spring Security talks to the provider. `SsoAccountService` alone decides which a
 
 People paste real requests. So nothing in `trial` stores or logs anything, and records with values of a request have a `toString` without them.
 
+## Expensive work
+
+Compiling and evaluating the expressions of a whole flow can keep a processor busy for a second. `ExpressionWorkService` lets only a few calls do it at once, so that the delivery to SDKs never waits for people who use the console.
+
+- Whatever checks or tries a whole flow does it inside of `run`. `FlowValidationService` refuses to work outside of it, so a new way that forgets it fails in the tests.
+- `run` is called outside of a transaction. Otherwise, calls that wait would use up the database connections. For a tool of coding agents, set `checksExpressions` in `AgentTools`.
+- A change that makes something safer, such as switching a flow off, never needs it.
+
+Compiled expressions are not kept for the next call. An ordinary flow compiles in milliseconds, and the flows that take long are too large to keep many of them in memory.
+
 ## Metrics
 
 `MeterService` counts what the libraries do not. A label only takes values from a fixed list, never something that a caller sends. The names are used in the alerts of others, so they do not change.

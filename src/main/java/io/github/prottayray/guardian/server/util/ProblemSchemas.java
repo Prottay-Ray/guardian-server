@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.util;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
@@ -78,8 +79,15 @@ public final class ProblemSchemas {
         references.forEach(alternatives::addOneOfItem);
         String description = codes.get(0).getStatus().getReasonPhrase() + ": "
                 + codes.stream().map(code -> "`" + code + "`").collect(Collectors.joining(", "));
-        return new ApiResponse()
-                .description(description)
+        ApiResponse response = new ApiResponse();
+        if (codes.contains(ErrorCode.SERVER_BUSY)) {
+            response.addHeaderObject(
+                    "Retry-After",
+                    new Header()
+                            .description("Seconds to wait after `SERVER_BUSY`")
+                            .schema(new IntegerSchema()));
+        }
+        return response.description(description)
                 .content(new Content()
                         .addMediaType(
                                 "application/problem+json",

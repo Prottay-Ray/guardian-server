@@ -31,6 +31,7 @@ public class EditorSessionService {
     private final EditorAccessService editorAccess;
     private final EditorStalenessService stalenessService;
     private final FlowValidationService validationService;
+    private final ExpressionWorkService expressionWork;
 
     public EditorSessionResponse open(OpenSessionRequest request, Caller caller) {
         caller.requirePerson();
@@ -66,9 +67,12 @@ public class EditorSessionService {
     }
 
     public ValidationReportResponse validate(UUID id, Caller caller) {
-        EditorSession session = requireEditable(id, caller);
-        return ValidationReportMapper.toResponse(
-                validationService.validate(session.graph(), session.flow().projectId()));
+        // A graph can be large, so it is only loaded when it is its turn.
+        return expressionWork.run(caller, () -> {
+            EditorSession session = requireEditable(id, caller);
+            return ValidationReportMapper.toResponse(
+                    validationService.validate(session.graph(), session.flow().projectId()));
+        });
     }
 
     public void discard(UUID id, Caller caller) {

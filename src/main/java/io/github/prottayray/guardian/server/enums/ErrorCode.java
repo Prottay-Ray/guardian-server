@@ -41,6 +41,7 @@ public enum ErrorCode {
     FLOW_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
     TOO_MUCH_WORK(HttpStatus.UNPROCESSABLE_CONTENT),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS),
+    SERVER_BUSY(HttpStatus.TOO_MANY_REQUESTS),
     DEPENDENCY_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE);
 
     private final HttpStatus status;

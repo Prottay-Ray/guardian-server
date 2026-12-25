@@ -104,7 +104,7 @@ public class PublicationCheckService {
     }
 
     // A running version is not validated again, so that its mode can always be lowered in an emergency.
-    private static boolean startsVersion(PublicationState current, PublicationState requested) {
+    static boolean startsVersion(PublicationState current, PublicationState requested) {
         return !current.enabled() || !current.flowVersionId().equals(requested.flowVersionId());
     }
 }
