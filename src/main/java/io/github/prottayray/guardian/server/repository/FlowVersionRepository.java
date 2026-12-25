@@ -18,9 +18,9 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
 
     Optional<FlowVersion> findFirstByFlowIdOrderByVersionDesc(long flowId);
 
-    Optional<FlowVersion> findByEditorSessionId(UUID editorSessionId);
+    Optional<FlowVersion> findBySavedBySessionId(UUID sessionId);
 
-    List<FlowVersion> findByEditorSessionIdIn(Collection<UUID> editorSessionIds);
+    List<FlowVersion> findBySavedBySessionIdIn(Collection<UUID> sessionIds);
 
     @Query("""
             select v from FlowVersion v

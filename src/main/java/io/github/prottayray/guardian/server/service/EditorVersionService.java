@@ -34,7 +34,7 @@ public class EditorVersionService {
     @Transactional
     public FlowVersion persist(EditorSession session, FlowVersionStatus status, SessionIdentity caller) {
         advisoryLocks.lockUntilCommit(session.id().toString());
-        FlowVersion written = versions.findByEditorSessionId(session.id()).orElse(null);
+        FlowVersion written = versions.findBySavedBySessionId(session.id()).orElse(null);
         VersionContent content = session.toContent(status);
         if (written != null) {
             if (isAlreadyApplied(written, content)) {
@@ -84,7 +84,7 @@ public class EditorVersionService {
     }
 
     private static boolean isAlreadyApplied(FlowVersion written, VersionContent content) {
-        boolean sameRevision = written.getEditorRevision() == content.editorRevision();
+        boolean sameRevision = written.getSavedEditRevision() == content.editRevision();
         if (written.isFinalized() && !sameRevision) {
             throw new StaleEditException("This session already finalized its version");
         }

@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.prottayray.guardian.server.support.IntegrationTest;
 import java.util.List;
@@ -34,6 +35,8 @@ class DataMigrationTest extends IntegrationTest {
         old = JdbcClient.create(dataSource);
         migrate("1");
         insertData();
+        migrate("5");
+        insertSettings();
         migrate("latest");
     }
 
@@ -66,7 +69,7 @@ class DataMigrationTest extends IntegrationTest {
     void whenDataIsMigrated_thenSettingsAreInDevelopment() {
         assertThat(rows("""
                         select e.flow_id, n.type::text, e.flow_version_id, e.enforcement_mode::text, e.enabled
-                        from flow_environment e join environment n on n.id = e.environment_id order by e.flow_id
+                        from flow_setting e join environment n on n.id = e.environment_id and n.id = 1 order by e.flow_id
                         """))
                 .containsExactly(
                         Map.of(
@@ -105,7 +108,7 @@ class DataMigrationTest extends IntegrationTest {
         assertThat(rows("""
                         select flow_version_id, enforcement_mode::text mode, enabled,
                           previous_version_id, previous_enforcement_mode::text previous_mode, previous_enabled
-                        from flow_publication where previous_version_id is not null
+                        from flow_publication where previous_version_id is not null and environment_id = 1
                         """))
                 .containsExactly(Map.of(
                         "flow_version_id",
@@ -120,7 +123,57 @@ class DataMigrationTest extends IntegrationTest {
                         "MONITOR",
                         "previous_enabled",
                         true));
-        assertThat(rows("select id from flow_publication")).hasSize(3);
+        assertThat(rows("select id from flow_publication where environment_id = 1"))
+                .hasSize(3);
+    }
+
+    @Test
+    void whenDataIsMigrated_thenHistoryNamesItsSetting() {
+        assertThat(rows("select id from flow_setting order by id"))
+                .extracting(row -> row.get("id"))
+                .containsExactly(1L, 2L, 4L, 5L);
+        List<Object> settingIds = rows("select setting_id from flow_publication order by id").stream()
+                .map(row -> row.get("setting_id"))
+                .toList();
+        assertThat(settingIds.subList(0, 3)).containsExactly(1L, 1L, 2L);
+        // The first setting moved from one audience to another before it was removed. Both audiences were used again.
+        Object removed = settingIds.get(3);
+        assertThat(settingIds.subList(3, 8)).containsExactly(removed, removed, 4L, removed, 5L);
+        assertThat((Long) removed).isGreaterThan(5);
+    }
+
+    @Test
+    void whenDataIsMigrated_thenCredentialsKeepTheirSecret() {
+        assertThat(rows("select secret_ciphertext, status::text from service_credential"))
+                .containsExactly(Map.of("secret_ciphertext", "c", "status", "ACTIVE"));
+    }
+
+    @Test
+    void whenDataIsMigrated_thenFinalizedVersionsAreProtected() {
+        assertThatThrownBy(() ->
+                        old.sql("delete from stage where flow_version_id = 1").update())
+                .hasMessageContaining("is finalized");
+    }
+
+    private void insertSettings() {
+        List.of("""
+                        insert into flow_environment (
+                          flow_id, environment_id, audience_ids, flow_version_id, enforcement_mode, enabled,
+                          published_by, published_at, modified_by, modified_at)
+                        select 1, 2, audience_ids::varchar[], 2, 'MONITOR', true, 1, now(), 1, now()
+                        from unnest(array['{removed}', '{a}', '{b}']) audience_ids
+                        """, "delete from flow_environment where audience_ids = '{removed}'", """
+                        insert into flow_publication (
+                          flow_id, environment_id, published_by, previous_version_id, previous_audience_ids,
+                          previous_enforcement_mode, previous_enabled, flow_version_id, audience_ids,
+                          enforcement_mode, enabled) values
+                          (1, 2, 1, null, null, null, null, 2, '{a}', 'MONITOR', true),
+                          (1, 2, 1, 2, '{a}', 'MONITOR', true, 2, '{b}', 'MONITOR', true),
+                          (1, 2, 1, null, null, null, null, 2, '{a}', 'MONITOR', true),
+                          (1, 2, 1, 2, '{b}', 'MONITOR', true, null, null, null, null),
+                          (1, 2, 1, null, null, null, null, 2, '{b}', 'MONITOR', true)
+                        """)
+                .forEach(sql -> old.sql(sql).update());
     }
 
     private void insertData() {
@@ -147,7 +200,8 @@ class DataMigrationTest extends IntegrationTest {
                         """,
                         """
                         update flow set published_version_id = id + 1, published_by = 1, published_at = now() where id < 3
-                        """)
+                        """,
+                        "insert into stage (flow_version_id, service_id, name) values (1, 1, 'Search')")
                 .forEach(sql -> old.sql(sql).update());
     }
 

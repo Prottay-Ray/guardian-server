@@ -55,15 +55,17 @@ class ServiceInUseTest extends FlowIntegrationTest {
                 .update();
         jdbc.sql("""
                         insert into flow_version (flow_id, version, status)
-                        select id, 1, 'FINALIZED' from flow where name like 'Copy%'
+                        select id, 1, 'DRAFT' from flow where name like 'Copy%'
                         """).update();
         jdbc.sql("""
                         insert into stage (flow_version_id, service_id, name)
                         select v.id, ?, 'Stage' from flow_version v join flow f on f.id = v.flow_id
                         where f.name like 'Copy%'
                         """).param(serviceId).update();
+        jdbc.sql("update flow_version set status = 'FINALIZED' where status = 'DRAFT'")
+                .update();
         jdbc.sql("""
-                        insert into flow_environment (
+                        insert into flow_setting (
                           flow_id, environment_id, flow_version_id, enforcement_mode, enabled,
                           published_by, published_at, modified_by, modified_at)
                         select f.id, 1, v.id, 'ENFORCE', true, 1, now(), 1, now()

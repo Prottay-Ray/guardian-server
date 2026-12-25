@@ -2,13 +2,24 @@ package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import io.github.prottayray.guardian.server.support.IntegrationTest;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
 class SchemaMigrationTest extends IntegrationTest {
+
+    @Autowired
+    private DataSource dataSource;
 
     private long userId;
     private long serviceId;
@@ -30,11 +41,13 @@ class SchemaMigrationTest extends IntegrationTest {
 
     @Test
     void whenPublishedVersionBelongsToAnotherFlow_thenSettingIsRejected() {
+        finish(versionB);
         assertRejected(setting(versionB, "{}"));
     }
 
     @Test
     void whenSecondSettingCoversTheWholeEnvironment_thenItIsRejected() {
+        finish(versionA);
         jdbc.sql(setting(versionA, "{}")).update();
         jdbc.sql(setting(versionA, "{team-a}")).update();
 
@@ -45,8 +58,9 @@ class SchemaMigrationTest extends IntegrationTest {
     void whenPublicationReferencesAnotherFlowsVersion_thenItIsRejected() {
         assertRejected("""
                 insert into flow_publication (
-                  flow_id, environment_id, flow_version_id, audience_ids, enforcement_mode, enabled, published_by)
-                values (%d, 1, %d, '{}', 'MONITOR', true, %d)
+                  flow_id, environment_id, setting_id, flow_version_id, audience_ids, enforcement_mode, enabled,
+                  published_by)
+                values (%d, 1, 1, %d, '{}', 'MONITOR', true, %d)
                 """.formatted(flowA, versionB, userId));
     }
 
@@ -93,6 +107,121 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenVersionIsADraft_thenItIsChangeableButHasNoSetting() {
+        long stage = insertStage(versionA);
+        jdbc.sql(identifier(stage)).update();
+        jdbc.sql(connector(stage, insertStage(versionA))).update();
+
+        assertRejected(setting(versionA, "{}"), "needs a finalized version");
+        assertThat(jdbc.sql("delete from flow_version where id = " + versionA).update())
+                .isEqualTo(1);
+        assertThat(insert("select count(*) from stage")).isZero();
+    }
+
+    @Test
+    void whenVersionIsFinalized_thenNoPartOfItChanges() {
+        long from = insertStage(versionA);
+        long to = insertStage(versionA);
+        jdbc.sql(identifier(from)).update();
+        jdbc.sql("insert into stage_validator (stage_id) values (%d)".formatted(from))
+                .update();
+        jdbc.sql(connector(from, to)).update();
+        long stageOfDraft = insertStage(versionB);
+        finish(versionA);
+
+        for (String sql : List.of(
+                "update flow_version set status = 'DRAFT' where id = " + versionA,
+                "update flow_version set context_propagation_enabled = false where id = " + versionA,
+                "delete from flow_version where id = " + versionA,
+                "insert into stage (flow_version_id, service_id, name) values (%d, %d, 's')"
+                        .formatted(versionA, serviceId),
+                "update stage set ttl_ms = 1 where id = " + from,
+                "update stage set flow_version_id = %d where id = %d".formatted(versionA, stageOfDraft),
+                "delete from stage where id = " + from,
+                identifier(to),
+                "update stage_identifier set request_matcher = 'false'",
+                "delete from stage_identifier",
+                "insert into stage_validator (stage_id) values (%d)".formatted(to),
+                "update stage_validator set repeat_max = 5",
+                "delete from stage_validator",
+                connector(to, from),
+                "delete from stage_connector")) {
+            assertRejected(sql, "is finalized");
+        }
+    }
+
+    @Test
+    void whenVersionIsFinalizedWhileAStageIsAdded_thenOneWaitsForTheOther() throws SQLException {
+        try (Connection finalizing = dataSource.getConnection();
+                Statement statement = finalizing.createStatement()) {
+            finalizing.setAutoCommit(false);
+            statement.execute("update flow_version set status = 'FINALIZED' where id = " + versionA);
+            CompletableFuture<Void> adding = CompletableFuture.runAsync(() -> insertStage(versionA));
+            waitForLock();
+            finalizing.commit();
+
+            assertThatThrownBy(adding::join).hasMessageContaining("is finalized");
+        }
+    }
+
+    @Test
+    void whenAudienceIsInAnotherSetting_thenItIsRejected() {
+        finish(versionA);
+        jdbc.sql(setting(versionA, "{team-a,team-b}")).update();
+        jdbc.sql(setting(versionA, "{team-c}")).update();
+
+        assertRejected(setting(versionA, "{team-b,team-d}"), "already covers");
+        assertRejected("update flow_setting set audience_ids = '{team-a}' where audience_ids = '{team-c}'", "already");
+        jdbc.sql(setting(versionA, "{team-a}", STAGING)).update();
+    }
+
+    @Test
+    void whenAudienceIsAddedInTwoTransactions_thenTheSecondIsRejected() throws SQLException {
+        finish(versionA);
+        try (Connection first = dataSource.getConnection();
+                Statement statement = first.createStatement()) {
+            first.setAutoCommit(false);
+            statement.execute(setting(versionA, "{team-a}"));
+            CompletableFuture<Void> second = CompletableFuture.runAsync(
+                    () -> jdbc.sql(setting(versionA, "{team-a,team-b}")).update());
+            waitForLock();
+            first.commit();
+
+            assertThatThrownBy(second::join).hasMessageContaining("already covers");
+        }
+    }
+
+    @Test
+    void whenProductionIsSplitIntoAudiences_thenItIsRejected() {
+        finish(versionA);
+
+        assertRejected(setting(versionA, "{team-a}", PRODUCTION), "Production cannot be split");
+        jdbc.sql(setting(versionA, "{}", PRODUCTION)).update();
+        assertRejected("update flow_setting set audience_ids = '{team-a}'", "Production cannot be split");
+    }
+
+    @Test
+    void whenHistoryIsChanged_thenItIsRejected() {
+        finish(versionA);
+        jdbc.sql("""
+                        insert into flow_publication (
+                          flow_id, environment_id, setting_id, flow_version_id, audience_ids, enforcement_mode, enabled,
+                          published_by)
+                        values (?, 1, 1, ?, '{}', 'MONITOR', true, ?)
+                        """).params(flowA, versionA, userId).update();
+
+        assertRejected("update flow_publication set comment = 'x'", "never changes");
+        assertRejected("delete from flow_publication", "never changes");
+    }
+
+    @Test
+    void whenLastSaveIsIncomplete_thenItIsRejected() {
+        assertRejected("update flow_version set saved_edit_revision = 1");
+        jdbc.sql("update flow_version set saved_edit_revision = 1, saved_by_session_id = gen_random_uuid()")
+                .update();
+    }
+
+    @Test
     void whenServiceNameIsNotLowercaseSlug_thenItIsRejected() {
         assertRejected("insert into service (name, credential_rotation_grace_period_ms) values ('Booking', 0)");
     }
@@ -120,12 +249,26 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     private String setting(long versionId, String audienceIds) {
+        return setting(versionId, audienceIds, DEVELOPMENT);
+    }
+
+    private String setting(long versionId, String audienceIds, long environmentId) {
         return """
-                insert into flow_environment (
+                insert into flow_setting (
                   flow_id, environment_id, audience_ids, flow_version_id, enforcement_mode, enabled,
                   published_by, published_at, modified_by, modified_at)
-                values (%d, 1, '%s', %d, 'MONITOR', true, %d, now(), %d, now())
-                """.formatted(flowA, audienceIds, versionId, userId, userId);
+                values (%d, %d, '%s', %d, 'MONITOR', true, %d, now(), %d, now())
+                """.formatted(flowA, environmentId, audienceIds, versionId, userId, userId);
+    }
+
+    private void finish(long versionId) {
+        jdbc.sql("update flow_version set status = 'FINALIZED' where id = ?")
+                .param(versionId)
+                .update();
+    }
+
+    private void waitForLock() {
+        await().until(() -> insert("select count(*) from pg_stat_activity where wait_event_type = 'Lock'") > 0);
     }
 
     private long insertStage(long versionId) {
@@ -145,6 +288,12 @@ class SchemaMigrationTest extends IntegrationTest {
 
     private long insert(String sql) {
         return jdbc.sql(sql).query(Long.class).single();
+    }
+
+    private void assertRejected(String sql, String reason) {
+        assertThatThrownBy(() -> jdbc.sql(sql).update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining(reason);
     }
 
     private void assertRejected(String sql) {

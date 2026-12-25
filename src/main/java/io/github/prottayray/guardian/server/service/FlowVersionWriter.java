@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.Stage;
 import io.github.prottayray.guardian.server.entity.StageConnector;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.mapper.StageMapper;
 import io.github.prottayray.guardian.server.model.FlowGraph;
@@ -36,8 +37,7 @@ public class FlowVersionWriter {
     private final StageConnectorRepository connectors;
 
     public FlowVersion create(long flowId, int number, VersionContent content) {
-        FlowVersion version = versions.saveAndFlush(new FlowVersion(flowId, number, content));
-        writeGraph(version.getId(), content.graph());
+        FlowVersion version = write(new FlowVersion(flowId, number, content), content);
         log.info("Created version {} of flow {} as {}", number, flowId, version.getStatus());
         return version;
     }
@@ -46,8 +46,7 @@ public class FlowVersionWriter {
         requireDraft(version);
         version.revise(content);
         stages.deleteByVersion(version.getId());
-        FlowVersion saved = versions.saveAndFlush(version);
-        writeGraph(saved.getId(), content.graph());
+        FlowVersion saved = write(version, content);
         log.info("Updated flow version {} to revision {} as {}", saved.getId(), saved.getRevision(), saved.getStatus());
         return saved;
     }
@@ -57,6 +56,16 @@ public class FlowVersionWriter {
         versions.delete(version);
         versions.flush();
         log.info("Deleted draft version {} of flow {}", version.getVersion(), version.getFlowId());
+    }
+
+    // The database rejects changes to the graph of a finalized version, so the status changes last.
+    private FlowVersion write(FlowVersion version, VersionContent content) {
+        FlowVersion draft = versions.saveAndFlush(version);
+        writeGraph(draft.getId(), content.graph());
+        if (content.status() == FlowVersionStatus.FINALIZED) {
+            draft.finish();
+        }
+        return versions.saveAndFlush(draft);
     }
 
     private void writeGraph(long versionId, FlowGraph graph) {

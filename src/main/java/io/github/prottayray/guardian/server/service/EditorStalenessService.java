@@ -37,8 +37,8 @@ public class EditorStalenessService {
             return Set.of();
         }
         Map<UUID, FlowVersion> written = index(
-                versions.findByEditorSessionIdIn(collect(saved, EditorSessionSummary::id)),
-                FlowVersion::getEditorSessionId);
+                versions.findBySavedBySessionIdIn(collect(saved, EditorSessionSummary::id)),
+                FlowVersion::getSavedBySessionId);
         Map<Long, FlowVersion> newest = index(
                 versions.findNewest(collect(saved, session -> session.flow().id())), FlowVersion::getFlowId);
         Map<Long, FlowVersion> current = index(

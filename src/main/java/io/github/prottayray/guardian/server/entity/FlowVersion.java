@@ -38,8 +38,9 @@ public class FlowVersion extends AuditableEntity {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private FlowVersionStatus status;
 
-    private UUID editorSessionId;
-    private Long editorRevision;
+    // The editing session that wrote this version last. Together with its edit revision, a repeated save is recognised.
+    private UUID savedBySessionId;
+    private Long savedEditRevision;
 
     public FlowVersion(long flowId, int version, VersionContent content) {
         super();
@@ -57,10 +58,14 @@ public class FlowVersion extends AuditableEntity {
         apply(content);
     }
 
+    public void finish() {
+        status = FlowVersionStatus.FINALIZED;
+    }
+
     private void apply(VersionContent content) {
         contextPropagationEnabled = content.graph().contextPropagationEnabled();
-        status = content.status();
-        editorSessionId = content.editorSessionId();
-        editorRevision = content.editorRevision();
+        status = FlowVersionStatus.DRAFT;
+        savedBySessionId = content.sessionId();
+        savedEditRevision = content.editRevision();
     }
 }
