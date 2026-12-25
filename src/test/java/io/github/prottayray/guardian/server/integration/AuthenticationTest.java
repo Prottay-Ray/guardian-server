@@ -13,6 +13,7 @@ import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.data.redis.connection.DataType;
 import tools.jackson.databind.JsonNode;
 
 class AuthenticationTest extends IntegrationTest {
@@ -131,6 +132,19 @@ class AuthenticationTest extends IntegrationTest {
                 .update();
 
         assertThat(client.get("/api/v1/auth/me").status()).isEqualTo(401);
+    }
+
+    // Another release can store it in a form that this one does not know.
+    @Test
+    void whenSessionCannotBeRead_thenPersonHasToSignInAgain() {
+        ApiClient viewer = signedInAs("VIEWER");
+        redis.keys("spring:session:sessions:*").stream()
+                .filter(key -> redis.type(key) == DataType.HASH)
+                .forEach(key -> redis.opsForHash().put(key, "sessionAttr:SPRING_SECURITY_CONTEXT", "unknown"));
+
+        assertThat(viewer.get("/api/v1/auth/me").code()).isEqualTo("UNAUTHENTICATED");
+        assertThat(viewer.login("viewer@guardian.test", PASSWORD).status()).isEqualTo(204);
+        assertThat(viewer.get("/api/v1/auth/me").status()).isEqualTo(200);
     }
 
     @Test

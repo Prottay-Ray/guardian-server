@@ -75,6 +75,15 @@ docker run --detach --name guardian-server --publish 8080:8080 \
 
 The health check of the image uses the readiness probe. When the server is asked to stop, it accepts no new requests, finishes the current ones within 20 seconds, and sends the emails it has started within another 20. Give it 45 seconds before it is killed: `--stop-timeout 45` in Docker, or `terminationGracePeriodSeconds: 45` in Kubernetes.
 
+### Updates
+
+Start new instances first and stop the old ones when the new ones are ready. Both releases can run at the same time: a new release only adds to the database what the previous one can ignore. So you can also go back to the previous release, without restoring the database.
+
+- Go through each minor version in turn. What a release no longer needs is removed one release later at the earliest, so skipping one can break the instances that still run.
+- After going back, the audit log leaves out entries about actions that the older release does not know. They are there again after the next update.
+- Somebody whose session the other release cannot read has to sign in again.
+- Make a copy of the database before an update all the same.
+
 ## Versions
 
 Server, console and SDK are released together under one version number, which follows [Semantic Versioning](https://semver.org). Use the same version of server and console. An SDK works with every server of the same major version that is at least as new. [CHANGELOG.md](CHANGELOG.md) lists what changed.

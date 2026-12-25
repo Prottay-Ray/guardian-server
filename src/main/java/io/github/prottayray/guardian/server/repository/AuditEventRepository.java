@@ -99,10 +99,12 @@ public class AuditEventRepository {
         StringJoiner conditions = new StringJoiner(" and ", " where ", "");
         Map<String, Object> parameters = new HashMap<>(Map.of("beforeId", beforeId, "limit", limit.max()));
         conditions.add("e.id < :beforeId");
-        if (!filter.actions().isEmpty()) {
-            conditions.add("e.action in (:actions)");
-            parameters.put("actions", filter.actions().stream().map(Enum::name).toList());
-        }
+        // Never without this condition: after a way back to this release, a later one may have left actions of its own.
+        conditions.add("e.action in (:actions)");
+        parameters.put(
+                "actions",
+                (filter.actions().isEmpty() ? List.of(AuditAction.values()) : filter.actions())
+                        .stream().map(Enum::name).toList());
         equalTo("e.actor_type::text", nameOf(filter.actorType()), conditions, parameters);
         equalTo("e.actor_id", filter.actorId(), conditions, parameters);
         equalTo("e.agent_token_id", filter.agentTokenId(), conditions, parameters);

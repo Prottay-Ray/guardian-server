@@ -1,0 +1,33 @@
+name: Migrations
+
+# The previous release has to work on the new schema. That only changes with a migration.
+on:
+  pull_request:
+    paths: ["src/main/resources/db/migration/**", "scripts/test-previous-release.sh"]
+  push:
+    branches: [main]
+    paths: ["src/main/resources/db/migration/**", "scripts/test-previous-release.sh"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  previous-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The script looks for the tag of the last release.
+          fetch-depth: 0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: ./scripts/test-previous-release.sh

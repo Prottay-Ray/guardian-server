@@ -362,6 +362,16 @@ class AuditLogTest extends FlowIntegrationTest {
                 .hasMessageContaining("can only be added to");
     }
 
+    @Test
+    void whenLaterReleaseLeftActions_thenLogWorksWithoutThem() {
+        createProject("Payments");
+        jdbc.sql("""
+                        insert into audit_event (action, actor_type, object_type) values ('LATER_ACTION', 'SYSTEM', 'LATER')
+                        """).update();
+
+        assertThat(actions("")).startsWith("PROJECT_MEMBER_SET", "PROJECT_CREATED");
+    }
+
     private void changeAccounts() {
         long userId = admin.post(
                         "/api/v1/users", Map.of("email", "asha@guardian.test", "displayName", "Asha", "role", "MEMBER"))

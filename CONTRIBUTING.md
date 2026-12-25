@@ -120,6 +120,17 @@ Every change that lasts records an `AuditAction` through `AuditService`, in the 
 
 [docs/data-model.md](docs/data-model.md) describes the tables and what the database guarantees. A migration that adds or changes a table updates it.
 
+## Updates
+
+During an update, the previous release and the new one run at the same time, and an operator can go back to the previous one. Both have to work on the new schema and with the same Redis.
+
+- **Add first, remove in a later release.** A release adds a table, a column or a value, and still works without it. Only a later release removes what the one before it no longer uses. To rename something, add the new one, write both, and remove the old one in the next release.
+- A new column can be null or has a default, because the previous release does not fill it. A new constraint is `NOT VALID` and accepts what the previous release writes.
+- `MigrationRulesTest` refuses statements that take something away. If one is safe nevertheless, write the reason in the line before it, as `-- Safe for the previous release: …`.
+- `scripts/test-previous-release.sh` runs the tests of the previous release on the new schema. CI does it when a migration changes. Until the first release, it uses the state before the newest migration.
+- The previous release reads what the new one stored. An enum that it does not know makes it fail. So a release first learns to read a new value, and the next one writes it. Only the actions of the audit log are free: a release leaves out those that it does not know.
+- The same goes for keys and values in Redis. When the form of a value changes, give the key a new name.
+
 ## OpenAPI
 
 The console generates its types from the OpenAPI document at `/v3/api-docs`, so the document has to be right.
