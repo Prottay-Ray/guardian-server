@@ -39,6 +39,38 @@ class FlowTryTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenStageFindsRunByValue_thenAnswerShowsTheSearch() {
+        Map<String, Object> pay = Map.of(
+                "request", Map.of("method", "POST", "target", "/payments"),
+                "stores", Map.of("bookingId", "b1", "userId", 7));
+        Map<String, Object> process = Map.of("sendsCookie", false, "request", processRequest());
+
+        JsonNode steps = admin.post(versionUrl(BookingFlow.graph(serviceId)), steps(booking("x"), pay, process))
+                .json()
+                .path("steps");
+
+        assertThat(steps.path(1).path("lookup").isNull()).isTrue();
+        JsonNode found = steps.path(2);
+        assertThat(found.path("outcome").asString()).as(steps.toString()).isEqualTo("DONE");
+        assertThat(found.path("lookup").path("result").asString()).isEqualTo("FOUND");
+        assertThat(found.path("lookup")
+                        .path("searches")
+                        .path(0)
+                        .path("values")
+                        .path("groups")
+                        .toString())
+                .isEqualTo("[{\"name\":\"booking_user\",\"values\":[\"b1\",7]}]");
+    }
+
+    private static Map<String, Object> processRequest() {
+        return Map.of(
+                "method", "POST",
+                "target", "/payments/process",
+                "headers", List.of(Map.of("name", "Content-Type", "value", "application/json")),
+                "body", "{\"bookingId\": \"b1\", \"userId\": 7}");
+    }
+
+    @Test
     void whenFieldInsideOfListIsMisspelled_thenAnswerNamesItsPlace() {
         Map<String, Object> step = Map.of(
                 "request", Map.of("method", "POST", "target", "/bookings"), "response", Map.of("statusCode", 402));

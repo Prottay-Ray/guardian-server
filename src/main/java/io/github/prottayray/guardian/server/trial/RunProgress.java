@@ -56,6 +56,7 @@ final class RunProgress {
         long startedAt = before == null ? now : before.startedAt();
         boolean isRepeated = before != null && before.stageKey().equals(stage.stageKey());
         return new RunState(
+                before == null ? RunState.NEW : before.id(),
                 stage.stageKey(),
                 isRepeated ? before.stageCount() + 1 : 1,
                 stage.storagePolicy(),
@@ -63,7 +64,8 @@ final class RunProgress {
                 now,
                 Math.min(now + stage.ttlMs(), startedAt + Limits.RUN_MS),
                 stage.keepsRunOnServer() ? null : cookieStayEndsAt(before, stage, now),
-                kept);
+                kept,
+                false);
     }
 
     // Fixed when the run enters the cookie, so that an old cookie is worthless after a certain time.

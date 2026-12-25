@@ -397,7 +397,8 @@ The body contains up to 20 `steps`. Each has a raw request, and optionally what 
 
 - Nothing is stored, and no value gets into a log, a metric or the audit log. No application gets a request. Still use invented values rather than real personal data.
 - `NO_STAGE` means that the request goes through without a check. `matchers` then contains the matchers that came closest.
-- A stage that finds its run with a lookup answers `CANNOT_TRY` when there is no run in the cookie, because the server cannot try lookups yet.
+- `sendsCookie: false` is a caller without the cookie of the browser, such as a webhook. A stage with a lookup then searches the runs that the earlier steps started. `lookup` in the answer has the values it looked for, the values by which each run could be found, and why there was no result: nothing matched, several runs matched, or an expression gave no values. The number 5 is not the text "5".
+- When a lookup finds a run that cannot go on, the caller gets the same `FLOW_RUN_NOT_FOUND` as for no run, so that nobody can try out values. `rule` says what really failed.
 - A body has up to 65,536 characters, and all steps together 262,144. When the expressions need too much work, the answer is 422 `TOO_MUCH_WORK`. A person can try 900 times in 15 minutes.
 
 The server has its own implementation of the rules. [`flow-examples.json`](src/test/resources/flow-examples.json) contains requests, flows and their outcomes. The SDK sends them to a real application, and the server has to come to the same results.

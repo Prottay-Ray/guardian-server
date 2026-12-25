@@ -35,6 +35,17 @@ final class RunRules {
         return policyOf(stage) == ResolutionPolicy.INITIALIZE;
     }
 
+    // COOKIE_OR_IDENTIFIER does not search when the browser sent a cookie, whatever is in it.
+    static boolean searches(StageNode stage, boolean isCookieMissing) {
+        ResolutionPolicy policy = policyOf(stage);
+        return policy == ResolutionPolicy.IDENTIFIER_ONLY
+                || isCookieMissing && policy == ResolutionPolicy.COOKIE_OR_IDENTIFIER;
+    }
+
+    @Nullable StageNode stage(UUID stageKey) {
+        return stages.get(stageKey);
+    }
+
     // A first stage only continues a run when a connector leads to it.
     boolean canUseCookie(StageNode stage) {
         ResolutionPolicy policy = policyOf(stage);

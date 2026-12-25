@@ -1,15 +1,13 @@
 package io.github.prottayray.guardian.server.trial;
 
-import dev.cel.common.CelValidationException;
-import dev.cel.runtime.CelEvaluationException;
 import io.github.prottayray.guardian.server.enums.EvaluationResult;
 import io.github.prottayray.guardian.server.enums.ExpressionKind;
 import io.github.prottayray.guardian.server.model.Evaluation;
 import io.github.prottayray.guardian.server.model.ExpressionPart;
 import io.github.prottayray.guardian.server.model.ExpressionRead;
 import io.github.prottayray.guardian.server.model.IdentifierSpec;
+import io.github.prottayray.guardian.server.model.LookupValues;
 import io.github.prottayray.guardian.server.model.StageNode;
-import io.github.prottayray.guardian.server.validator.ExpressionChecker;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,9 +31,10 @@ final class ExpressionEvaluator {
         IdentifierSpec identifier = stage.identifier();
         return switch (kind) {
             case REQUEST_MATCHER -> identifier == null ? null : identifier.requestMatcher();
+            case LOOKUP_PARAMS -> identifier == null ? null : identifier.lookupParams();
+            case INDEX_PARAMS -> identifier == null ? null : identifier.indexParams();
             case REQUEST_VALIDATOR -> stage.validatorOrDefault().requestValidator();
             case RESPONSE_VALIDATOR -> stage.validatorOrDefault().responseValidator();
-            default -> throw new IllegalArgumentException("Not a condition: " + kind);
         };
     }
 
@@ -43,6 +42,20 @@ final class ExpressionEvaluator {
     Optional<Evaluation> evaluate(StageNode stage, ExpressionKind kind, Map<String, ?> variables) {
         List<Condition> conditions = conditionsOf(stage, kind);
         return conditions.isEmpty() ? Optional.empty() : Optional.of(evaluate(stage, conditions, variables));
+    }
+
+    // For lookup and index parameters, which return groups of values. Empty when the expression has a mistake.
+    Optional<LookupValues> evaluateGroups(StageNode stage, ExpressionKind kind, Map<String, ?> variables) {
+        List<Condition> conditions = conditionsOf(stage, kind);
+        if (conditions.isEmpty()) {
+            return Optional.empty();
+        }
+        // Nothing joins groups with &&, so there is only one.
+        Condition expression = conditions.get(0);
+        WorkCounter counter = new WorkCounter();
+        Object result = expression.calculate(viewsOf(variables), counter).orElse(null);
+        budget.spend(counter.totalWork(), stage.stageKey());
+        return Optional.of(GroupReader.read(result, readsOf(expression, MAX_READS, variables)));
     }
 
     // Separate, because only a few of many evaluations are shown.
@@ -54,10 +67,7 @@ final class ExpressionEvaluator {
             ExpressionPart part = evaluation.parts().get(index);
             List<ExpressionRead> reads = part.result() == EvaluationResult.NOT_NEEDED
                     ? List.of()
-                    : conditions.get(index).reads().stream()
-                            .limit(remaining)
-                            .map(path -> ValueReader.read(path, variables))
-                            .toList();
+                    : readsOf(conditions.get(index), remaining, variables);
             remaining -= reads.size();
             parts.add(new ExpressionPart(part.start(), part.end(), part.result(), reads));
         }
@@ -65,8 +75,7 @@ final class ExpressionEvaluator {
     }
 
     private Evaluation evaluate(StageNode stage, List<Condition> conditions, Map<String, ?> variables) {
-        Map<String, Object> views = new HashMap<>();
-        variables.forEach((name, value) -> views.put(name, ValueView.of(value)));
+        Map<String, Object> views = viewsOf(variables);
         List<ExpressionPart> parts = new ArrayList<>();
         EvaluationResult result = EvaluationResult.TRUE;
         WorkCounter counter = new WorkCounter();
@@ -82,9 +91,22 @@ final class ExpressionEvaluator {
         return new Evaluation(result, parts);
     }
 
+    private static List<ExpressionRead> readsOf(Condition condition, int limit, Map<String, ?> variables) {
+        return condition.reads().stream()
+                .limit(limit)
+                .map(path -> ValueReader.read(path, variables))
+                .toList();
+    }
+
+    private static Map<String, Object> viewsOf(Map<String, ?> variables) {
+        Map<String, Object> views = new HashMap<>();
+        variables.forEach((name, value) -> views.put(name, ValueView.of(value)));
+        return views;
+    }
+
     private List<Condition> conditionsOf(StageNode stage, ExpressionKind kind) {
         return compiled.computeIfAbsent(new Key(kind, sourceOf(stage, kind)), key -> {
-            List<Condition> conditions = compile(key);
+            List<Condition> conditions = ExpressionCompiler.compile(key.kind(), key.source());
             budget.keepPatterns(
                     conditions.stream()
                             .mapToLong(condition -> condition.costs().patternSteps())
@@ -92,27 +114,6 @@ final class ExpressionEvaluator {
                     stage.stageKey());
             return conditions;
         });
-    }
-
-    private static List<Condition> compile(Key key) {
-        if (!ExpressionChecker.isValid(key.kind(), key.source())) {
-            return List.of();
-        }
-        return compile(key, ConditionSplitter.split(key.source()))
-                .or(() -> compile(key, List.of(ConditionSplitter.whole(key.source()))))
-                .orElseThrow(() -> new IllegalStateException("A valid expression does not compile"));
-    }
-
-    private static Optional<List<Condition>> compile(Key key, List<Section> sections) {
-        try {
-            List<Condition> conditions = new ArrayList<>();
-            for (Section section : sections) {
-                conditions.add(Condition.compile(key.kind(), key.source(), section));
-            }
-            return Optional.of(conditions);
-        } catch (CelValidationException | CelEvaluationException exception) {
-            return Optional.empty();
-        }
     }
 
     private record Key(ExpressionKind kind, String source) {}

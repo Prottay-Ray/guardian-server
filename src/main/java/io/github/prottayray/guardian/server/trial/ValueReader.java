@@ -1,6 +1,8 @@
 package io.github.prottayray.guardian.server.trial;
 
 import io.github.prottayray.guardian.server.model.ExpressionRead;
+import io.github.prottayray.guardian.server.model.LookupValues;
+import io.github.prottayray.guardian.server.model.ValueGroup;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -10,6 +12,7 @@ final class ValueReader {
 
     private static final int LONGEST_TEXT = 500;
     private static final int LARGEST_VALUE = 2000;
+    private static final int MOST_VALUES = 20;
     private static final Object MISSING = new Object();
 
     private ValueReader() {}
@@ -27,6 +30,24 @@ final class ValueReader {
         }
         boolean isLarge = (value instanceof Map || value instanceof List) && !isReadable(value);
         return new ExpressionRead(path.name(), isLarge ? null : value, isLarge, false);
+    }
+
+    static LookupValues shorten(LookupValues values) {
+        return new LookupValues(
+                values.groups().stream()
+                        .map(group -> new ValueGroup(
+                                group.name(),
+                                group.values().stream()
+                                        .limit(MOST_VALUES)
+                                        .map(ValueReader::shorten)
+                                        .toList()))
+                        .toList(),
+                values.problem(),
+                values.reads());
+    }
+
+    private static Object shorten(Object value) {
+        return value instanceof String text && text.length() > LONGEST_TEXT ? text.substring(0, LONGEST_TEXT) : value;
     }
 
     private static boolean isReadable(Object value) {

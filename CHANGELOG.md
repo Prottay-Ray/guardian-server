@@ -12,7 +12,7 @@ The first release will be 1.0.0.
 - Checks of a flow before it is published, with messages that say what to change
 - Export of a finalized version as a file, with which an application tests its flow without a server
 - Names of stages that are unique in a version, so that logs, metrics and tests always say which stage they mean
-- Trying out a flow, saved or not: requests that a person writes are played against it, and the answer says what Guardian would do and why
+- Trying out a flow, saved or not: requests that a person writes are played against it, and the answer says what Guardian would do and why. That includes the runs that a webhook finds by a value
 - Publishing to environments and audiences, with a history
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Allowed networks for the console and for each service in an environment

@@ -193,11 +193,9 @@ class FlowTrialTest {
                 new IdentifierSpec("request.path ==", ResolutionPolicy.COOKIE_ONLY, null, null), TrialRule.MATCHER);
         assertCannotTry(new IdentifierSpec(PAY_MATCHER, null, null, null), TrialRule.RESOLUTION);
         assertCannotTry(
-                new IdentifierSpec(PAY_MATCHER, ResolutionPolicy.IDENTIFIER_ONLY, "{'p': [request.body.id]}", null),
-                TrialRule.RESOLUTION);
+                new IdentifierSpec(PAY_MATCHER, ResolutionPolicy.IDENTIFIER_ONLY, null, null), TrialRule.RESOLUTION);
         assertCannotTry(
-                new IdentifierSpec(
-                        PAY_MATCHER, ResolutionPolicy.COOKIE_OR_IDENTIFIER, "{'p': [request.body.id]}", null),
+                new IdentifierSpec(PAY_MATCHER, ResolutionPolicy.COOKIE_OR_IDENTIFIER, "{'p': [request.body.}", null),
                 TrialRule.RESOLUTION);
     }
 

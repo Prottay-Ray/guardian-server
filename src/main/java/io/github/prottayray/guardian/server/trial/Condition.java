@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.model.ExpressionPart;
 import io.github.prottayray.guardian.server.validator.ExpressionChecker;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 // One of the conditions that && joins in an expression.
 record Condition(Section section, CelRuntime.Program program, WorkCounter.Costs costs, List<FieldPath> reads) {
@@ -35,17 +36,22 @@ record Condition(Section section, CelRuntime.Program program, WorkCounter.Costs 
     }
 
     // The message of CEL can contain values, so nothing is logged.
-    EvaluationResult evaluate(Map<String, Object> views, WorkCounter counter) {
+    Optional<Object> calculate(Map<String, Object> views, WorkCounter counter) {
         counter.startCounting(costs);
         try {
             Object result = program.trace(views, counter);
-            if (counter.isExceeded() || !(result instanceof Boolean isTrue)) {
-                return EvaluationResult.ERROR;
-            }
-            return isTrue ? EvaluationResult.TRUE : EvaluationResult.FALSE;
+            return counter.isExceeded() ? Optional.empty() : Optional.ofNullable(result);
         } catch (CelEvaluationException exception) {
+            return Optional.empty();
+        }
+    }
+
+    EvaluationResult evaluate(Map<String, Object> views, WorkCounter counter) {
+        Object result = calculate(views, counter).orElse(null);
+        if (!(result instanceof Boolean isTrue)) {
             return EvaluationResult.ERROR;
         }
+        return isTrue ? EvaluationResult.TRUE : EvaluationResult.FALSE;
     }
 
     ExpressionPart partWith(EvaluationResult result) {

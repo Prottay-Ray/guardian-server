@@ -14,11 +14,14 @@ public record TriedStep(
         TrialOutcome outcome,
         @Nullable UUID stageKey,
 
-        @Schema(description = "The code that a blocked request is answered with") @Nullable BlockedReason blockedReason,
+        @Schema(
+                description = "The code that a blocked request is answered with. After a lookup it is always "
+                        + "FLOW_RUN_NOT_FOUND, so that nobody can try out values, and the rule says what really failed")
+        @Nullable BlockedReason blockedReason,
 
         @Schema(
-                description = "What failed. For CANNOT_TRY, the setting of the stage that is missing, has a mistake or "
-                        + "cannot be tried yet")
+                description =
+                        "What failed. For CANNOT_TRY, the setting of the stage that is missing, or has a " + "mistake")
         @Nullable TrialRule rule,
 
         @Schema(description = "There was a run, but its time was over")
@@ -28,6 +31,9 @@ public record TriedStep(
                 description = "The matchers that came closest: those that failed, those that matched, and then the "
                         + "others by the number of conditions that are true")
         List<MatcherEvaluation> matchers,
+
+        @Schema(description = "Null when Guardian did not search for a run, for example because the cookie had it")
+        @Nullable TriedLookup lookup,
 
         @Nullable Evaluation requestCheck,
         @Nullable Evaluation responseCheck,

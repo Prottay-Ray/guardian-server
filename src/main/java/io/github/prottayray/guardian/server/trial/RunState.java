@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 // A run after its last stage that was done. Times are in milliseconds since the first step.
 record RunState(
+        int id,
         UUID stageKey,
         long stageCount,
         StoragePolicy storage,
@@ -15,10 +16,28 @@ record RunState(
         long doneAt,
         long expiresAt,
         @Nullable Long cookieStayEndsAt,
-        Map<String, Object> context) {
+        Map<String, Object> context,
+        boolean hasEnded) {
+
+    // The ID of a run that KnownRuns does not have yet.
+    static final int NEW = 0;
 
     // The clocks of two instances can differ a little, so the SDK allows this much.
     static final long CLOCK_TOLERANCE_MS = 5000;
+
+    RunState withId(int newId) {
+        return new RunState(
+                newId, stageKey, stageCount, storage, startedAt, doneAt, expiresAt, cookieStayEndsAt, context, false);
+    }
+
+    RunState ended() {
+        return new RunState(
+                id, stageKey, stageCount, storage, startedAt, doneAt, expiresAt, cookieStayEndsAt, Map.of(), true);
+    }
+
+    boolean isAlive(long now) {
+        return !hasEnded && !isExpired(now);
+    }
 
     boolean isExpired(long now) {
         return now > endsAt() + CLOCK_TOLERANCE_MS;

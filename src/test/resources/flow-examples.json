@@ -7,7 +7,8 @@
     "startAfter: the run is after this stage, which was done once, a moment ago, and stored this context.",
     "afterMs: time since the step before. response and stores: what the application answers and puts into the context, when the request reaches it. It is not reached when the outcome is BLOCKED.",
     "expected.runAfter: the run after the step. null means that there is none, and it does not matter when it is left out. expiresAfterMs counts from this step.",
-    "Clocks can differ, so times are tolerated 5 seconds in favour of the user."
+    "Clocks can differ, so times are tolerated 5 seconds in favour of the user.",
+    "A step with sendsCookie false comes from somebody else. When it starts a run, this is another run, and runAfter is still the one of the user. A stage with a lookup never changes a cookie."
   ],
   "defaults": {
     "flow": {"contextPropagationEnabled": true},
@@ -1208,6 +1209,390 @@
       "startAfter": {"stageKey": "pay", "context": {"id": "b1"}},
       "steps": [
         {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "a lookup finds the run, and the browser goes on with its cookie",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"afterMs": 60000, "sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook", "runAfter": {"stageKey": "webhook", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "a lookup without a match finds no run",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p2\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "two runs with the same value are no match",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}}
+      ]
+    },
+    {
+      "name": "a run that expired does not count when a lookup searches",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"afterMs": 1860000, "request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "after the last stage a lookup finds nothing",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
+      ]
+    },
+    {
+      "name": "a refused request hides that a lookup found a run",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "choose", "requestMatcher": "request.method == 'POST' && request.path == '/choose'", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "delayMinMs": 60000, "requestValidator": "request.body.id != 'p2'", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "choose"},
+          {"from": "choose", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "ORDER"}},
+        {"request": {"method": "POST", "target": "/choose"}, "expected": {"outcome": "DONE", "stageKey": "choose", "runAfter": {"stageKey": "choose", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "TOO_EARLY"}},
+        {"afterMs": 60000, "sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "a failed request check hides it too",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "requestValidator": "request.body.amount == 5", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "REQUEST_CHECK"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\", \"amount\": 5}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "a handler that refuses the caller leaves the run where it is",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "response": {"status": 401, "headers": [], "body": ""}, "expected": {"outcome": "NOT_DONE", "stageKey": "webhook", "rule": "RESPONSE_STATUS", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "COOKIE_OR_IDENTIFIER takes the cookie first",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "COOKIE_OR_IDENTIFIER", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p2"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p2\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook", "runAfter": {"stageKey": "webhook", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p2\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "COOKIE_OR_IDENTIFIER does not search when the run of the cookie expired",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER", "ttlMs": 600000},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "COOKIE_OR_IDENTIFIER", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"afterMs": 540000, "sendsCookie": false, "request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p2"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"afterMs": 120000, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p2\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p2\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "IDENTIFIER_ONLY ignores the cookie",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p2"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p2\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}}
+      ]
+    },
+    {
+      "name": "a number does not match a text in a lookup",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": 5}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"5\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 5}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "one group with all of its values is enough",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'order': [context.id, 'a'], 'payment': [context.id, 'b']}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'order': [request.body.id, 'x'], 'payment': [request.body.id, request.body.shop]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\", \"shop\": \"c\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\", \"shop\": \"b\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "groups with other names do not match",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'order': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
+      ]
+    },
+    {
+      "name": "a missing value makes a lookup find nothing, also for its other groups",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id], 'order': [request.body.order]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
+      ]
+    },
+    {
+      "name": "an empty text finds nothing",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": ""}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
+      ]
+    },
+    {
+      "name": "index parameters that fail do not stop the stage",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "COOKIE_OR_IDENTIFIER", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+      ]
+    },
+    {
+      "name": "index parameters see the context after the whitelist",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER", "contextWhitelist": ["name"]},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "webhook", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
+      ]
+    },
+    {
+      "name": "only the values of the last stage find a run",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "repeatMax": 2, "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "pay", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p2"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": {"stageKey": "pay", "stageCount": 2, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p2"}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p2\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "no lookup finds a run that moved to the cookie",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "choose", "requestMatcher": "request.method == 'POST' && request.path == '/choose'"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "choose"},
+          {"from": "choose", "to": "webhook"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/choose"}, "expected": {"outcome": "DONE", "stageKey": "choose"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
       ]
     }
   ]

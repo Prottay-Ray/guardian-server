@@ -21,7 +21,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /*
@@ -36,7 +35,7 @@ public final class FlowTrial {
     private final RunRules rules;
     private final RunProgress progress;
     private final ExpressionEvaluator evaluator = new ExpressionEvaluator();
-    private Optional<RunState> run = Optional.empty();
+    private final KnownRuns runs = new KnownRuns();
     private long now;
 
     private FlowTrial(FlowGraph graph) {
@@ -65,13 +64,14 @@ public final class FlowTrial {
                         () -> new ApiException(
                                 ErrorCode.INVALID_REQUEST,
                                 "No run can start after this stage. It needs a storage policy, a TTL and a stage that follows"));
-        run = Optional.of(progress.moveOn(null, stage, merge(Map.of(), start.context()), now));
+        runs.start(progress.moveOn(null, stage, merge(Map.of(), start.context()), now));
     }
 
     private TriedStep take(TrialStep step) {
         now += step.afterMs();
-        boolean isExpired = run.filter(found -> found.isExpired(now)).isPresent();
-        run = run.filter(found -> !found.isExpired(now));
+        boolean isExpired = runs.ofBrowser()
+                .filter(run -> !run.hasEnded() && run.isExpired(now))
+                .isPresent();
         SeenRequest request = RequestReader.read(step.request());
         Map<String, Object> variables = RequestReader.variableOf(request);
         StageMatches matches = StageMatches.find(graph.stages(), step.serviceId(), evaluator, variables);
@@ -83,19 +83,24 @@ public final class FlowTrial {
         if (matches.isForSeveralServices()) {
             result.outcome(TrialOutcome.SEVERAL_SERVICES);
         } else {
-            Decision decision = new RequestDecider(rules, evaluator, variables, now)
-                    .decide(matches.ofOneService(), step.sendsCookie() ? run.orElse(null) : null);
+            Decision decision = new RequestDecider(rules, evaluator, runs, variables, now)
+                    .decide(matches.ofOneService(), step.sendsCookie());
             describe(decision, result);
             if (decision.isAllowed()) {
                 answer(decision, step, variables, result);
             }
         }
-        return result.runAfter(run.map(found -> found.at(now)).orElse(null)).build();
+        return result.runAfter(runs.ofBrowser()
+                        .filter(run -> run.isAlive(now))
+                        .map(run -> run.at(now))
+                        .orElse(null))
+                .build();
     }
 
     private static void describe(Decision decision, TriedStep.TriedStepBuilder result) {
         result.stageKey(decision.stage() == null ? null : decision.stage().stageKey())
                 .rule(decision.rule())
+                .lookup(decision.lookup())
                 .requestCheck(decision.requestCheck());
         if (decision.cannotBeTried()) {
             result.outcome(TrialOutcome.CANNOT_TRY);
@@ -104,7 +109,7 @@ public final class FlowTrial {
         } else {
             result.outcome(TrialOutcome.BLOCKED)
                     .blockedReason(
-                            decision.rule() == TrialRule.RUN
+                            decision.rule() == TrialRule.RUN || decision.isLookedUp()
                                     ? BlockedReason.FLOW_RUN_NOT_FOUND
                                     : BlockedReason.FLOW_VIOLATION);
         }
@@ -127,21 +132,19 @@ public final class FlowTrial {
         if (problem != null) {
             result.rule(problem);
         } else if (progress.endsRun(stage)) {
-            finish(step, null, result);
-        } else if (RunProgress.canKeepRun(stage)) {
-            finish(step, progress.moveOn(decision.before(), stage, context, now), result);
-            result.removedFromContext(RunProgress.removedFrom(context, stage));
+            runs.moveOn(decision, null, step.sendsCookie());
+            result.outcome(TrialOutcome.DONE);
+        } else if (canKeepRun(stage)) {
+            runs.moveOn(decision, progress.moveOn(decision.before(), stage, context, now), step.sendsCookie());
+            result.outcome(TrialOutcome.DONE).removedFromContext(RunProgress.removedFrom(context, stage));
         } else {
             result.outcome(TrialOutcome.CANNOT_TRY).rule(TrialRule.STORAGE);
         }
     }
 
-    private void finish(TrialStep step, @Nullable RunState next, TriedStep.TriedStepBuilder result) {
-        result.outcome(TrialOutcome.DONE);
-        // Without its cookie, the browser does not get the new one either.
-        if (step.sendsCookie()) {
-            run = Optional.ofNullable(next);
-        }
+    // After a lookup, a cookie would give the run to whoever sent the request. The SDK does not use such a version.
+    private static boolean canKeepRun(StageNode stage) {
+        return RunProgress.canKeepRun(stage) && (stage.keepsRunOnServer() || !RunRules.searches(stage, true));
     }
 
     private @Nullable TrialRule findProblem(
