@@ -140,7 +140,7 @@ Behind a proxy, every request comes from the address of the proxy. The proxy nam
 | Setup | Value |
 |---|---|
 | Reverse proxy or load balancer | Its address, or the subnet that only load balancers use |
-| Console image | The address of its container. It passes on the address that connected to it, so behind another proxy it needs the `real_ip` module of nginx |
+| Console image | The address of its container. When another proxy is in front of the console, also name that proxy in the variable `GUARDIAN_TRUSTED_PROXIES` of the console, so that the console passes on the real address |
 | Kubernetes | The addresses of the console and of the ingress controller. If only the range of all pods is known, a `NetworkPolicy` has to keep other pods away from Guardian. The ingress needs `externalTrafficPolicy: Local` or a load balancer that passes on the address |
 
 ### Allowed networks
