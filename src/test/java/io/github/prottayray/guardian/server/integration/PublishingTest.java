@@ -60,7 +60,7 @@ class PublishingTest extends FlowIntegrationTest {
         JsonNode published = setting(flowId, DEVELOPMENT);
         change(flowId, published, Map.of("enforcementMode", "ENFORCE", "comment", "Ready"));
         JsonNode current = setting(flowId, DEVELOPMENT);
-        admin.delete(path(current) + "?revision=" + current.path("revision").asLong());
+        admin.post(path(current) + "/remove", Map.of("revision", current.path("revision"), "comment", "Too early"));
         publish(first, STAGING);
 
         JsonNode history = history("?environmentId=" + DEVELOPMENT);
@@ -69,6 +69,7 @@ class PublishingTest extends FlowIntegrationTest {
         assertThat(history.get(0).path("after").isNull()).isTrue();
         assertThat(history.get(0).path("before").path("enforcementMode").asString())
                 .isEqualTo("ENFORCE");
+        assertThat(history.get(0).path("comment").asString()).isEqualTo("Too early");
         assertThat(history.get(1).path("comment").asString()).isEqualTo("Ready");
         assertThat(history.get(1).path("before").path("enforcementMode").asString())
                 .isEqualTo("MONITOR");
@@ -110,7 +111,8 @@ class PublishingTest extends FlowIntegrationTest {
         assertThat(change(flowId, outdated, Map.of("enforcementMode", "ENFORCE"))
                         .code())
                 .isEqualTo("STALE_EDIT");
-        assertThat(admin.delete(path(outdated) + "?revision=0").code()).isEqualTo("STALE_EDIT");
+        assertThat(admin.post(path(outdated) + "/remove", Map.of("revision", 0)).code())
+                .isEqualTo("STALE_EDIT");
         assertThat(setting(flowId, DEVELOPMENT).path("enabled").asBoolean()).isFalse();
     }
 

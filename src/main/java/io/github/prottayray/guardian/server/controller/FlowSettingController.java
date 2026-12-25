@@ -4,19 +4,18 @@ import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.model.SettingReference;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
+import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import io.github.prottayray.guardian.server.service.FlowPublicationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -47,14 +46,14 @@ public class FlowSettingController {
         return flowPublicationService.update(new SettingReference(flowId, environmentId, settingId), request, identity);
     }
 
-    @DeleteMapping("/{settingId}")
+    // Not a DELETE, because a comment does not belong in an address and proxies may drop the body of a DELETE.
+    @PostMapping("/{settingId}/remove")
     FlowResponse remove(
             @PathVariable long flowId,
             @PathVariable long environmentId,
             @PathVariable long settingId,
-            @RequestParam long revision,
+            @Valid @RequestBody RemoveSettingRequest request,
             SessionIdentity identity) {
-        return flowPublicationService.remove(
-                new SettingReference(flowId, environmentId, settingId), revision, identity);
+        return flowPublicationService.remove(new SettingReference(flowId, environmentId, settingId), request, identity);
     }
 }

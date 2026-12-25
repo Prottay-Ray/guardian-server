@@ -81,7 +81,8 @@ class AudienceTest extends FlowIntegrationTest {
 
         String setting = settings(flowId, STAGING) + "/"
                 + setting(flowId, STAGING, "team-a").path("id").asLong();
-        assertThat(admin.delete(setting + "?revision=1").status()).isEqualTo(200);
+        assertThat(admin.post(setting + "/remove", Map.of("revision", 1)).status())
+                .isEqualTo(200);
         assertThat(flow(pull("team-a")).path("publishedVersionId").asLong()).isEqualTo(id(first));
     }
 

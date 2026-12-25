@@ -202,11 +202,12 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 |---|---|
 | `POST /api/v1/flows/{id}/environments/{environmentId}/settings` | Publishes a version, to the whole environment or to `audienceIds` |
 | `PUT …/settings/{settingId}` | Replaces the setting: another version, mode or audiences, or on and off |
-| `DELETE …/settings/{settingId}?revision=` | Removes the setting |
+| `POST …/settings/{settingId}/remove` | Removes the setting |
 
-- `PUT` and `DELETE` need the `revision` that the caller has seen. If someone else changed the setting, the answer is 409 `STALE_EDIT`.
+- Every change takes an optional `comment` for the history.
+- `PUT` and `remove` need the `revision` that the caller has seen. If someone else changed the setting, the answer is 409 `STALE_EDIT`.
 - An audience can be in one setting per flow and environment. A second one is rejected with 409 `SETTING_EXISTS`.
-- `GET /api/v1/flows/{id}` contains all settings of the flow, and `/publications` their history.
+- `GET /api/v1/flows/{id}` contains all settings of the flow, and `/publications` their history. Each entry has the `settingId` it belongs to, also after the setting was removed.
 
 ### SDK
 

@@ -97,7 +97,8 @@ class MembershipTest extends FlowIntegrationTest {
                 "enabled",
                 false);
         assertThat(editor.put(path, off).status()).isEqualTo(403);
-        assertThat(editor.delete(path + "?revision=0").status()).isEqualTo(403);
+        assertThat(editor.post(path + "/remove", Map.of("revision", 0)).status())
+                .isEqualTo(403);
         assertThat(manager.put(path, off).status()).isEqualTo(200);
     }
 

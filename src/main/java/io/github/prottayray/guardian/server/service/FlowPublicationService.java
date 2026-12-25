@@ -15,6 +15,7 @@ import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
+import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import java.time.Clock;
@@ -65,12 +66,12 @@ public class FlowPublicationService {
         return responses.toResponse(flow, caller);
     }
 
-    public FlowResponse remove(SettingReference reference, long revision, SessionIdentity caller) {
+    public FlowResponse remove(SettingReference reference, RemoveSettingRequest request, SessionIdentity caller) {
         Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
-        FlowSetting setting = requireCurrent(reference, revision);
+        FlowSetting setting = requireCurrent(reference, request.revision());
         settings.delete(setting);
         settings.flush();
-        record(setting, setting.getState(), null, note(caller, null));
+        record(setting, setting.getState(), null, note(caller, request.comment()));
         return responses.toResponse(flow, caller);
     }
 
