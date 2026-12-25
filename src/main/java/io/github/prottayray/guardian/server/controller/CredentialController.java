@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.IssueCredentialRequest;
 import io.github.prottayray.guardian.server.responsedto.CredentialResponse;
@@ -68,16 +68,14 @@ public class CredentialController {
             summary = "Replace the active credential of an environment",
             description = "The earlier credential keeps working for a short time. The secret is only returned here.")
     IssuedCredentialResponse rotate(
-            @PathVariable long serviceId,
-            @Valid @RequestBody IssueCredentialRequest request,
-            SessionIdentity identity) {
-        return credentialService.rotate(serviceId, request.environmentId(), identity.userId());
+            @PathVariable long serviceId, @Valid @RequestBody IssueCredentialRequest request, Caller caller) {
+        return credentialService.rotate(serviceId, request.environmentId(), caller.userId());
     }
 
     @PostMapping("/{credentialId}/revoke")
     @RequiresRecentAuthentication
     @Operation(operationId = "revokeCredential", summary = "End a credential at once")
-    CredentialResponse revoke(@PathVariable long serviceId, @PathVariable long credentialId, SessionIdentity identity) {
-        return credentialService.revoke(serviceId, credentialId, identity.userId());
+    CredentialResponse revoke(@PathVariable long serviceId, @PathVariable long credentialId, Caller caller) {
+        return credentialService.revoke(serviceId, credentialId, caller.userId());
     }
 }

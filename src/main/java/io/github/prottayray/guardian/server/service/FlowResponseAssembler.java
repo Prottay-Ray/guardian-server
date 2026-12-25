@@ -6,7 +6,7 @@ import io.github.prottayray.guardian.server.entity.Project;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.mapper.FlowMapper;
 import io.github.prottayray.guardian.server.mapper.ProjectMapper;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.ProjectRepository;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
@@ -32,11 +32,11 @@ public class FlowResponseAssembler {
     private final AccessLevelService accessLevels;
     private final PublicationResponseAssembler publications;
 
-    public FlowResponse toResponse(Flow flow, SessionIdentity caller) {
+    public FlowResponse toResponse(Flow flow, Caller caller) {
         return forFlows(List.of(flow), caller).apply(flow);
     }
 
-    public Function<Flow, FlowResponse> forFlows(List<Flow> rows, SessionIdentity caller) {
+    public Function<Flow, FlowResponse> forFlows(List<Flow> rows, Caller caller) {
         List<Long> flowIds = rows.stream().map(Flow::getId).toList();
         Map<Long, FlowVersion> newest = versions.findNewest(flowIds).stream()
                 .collect(Collectors.toMap(FlowVersion::getFlowId, Function.identity()));

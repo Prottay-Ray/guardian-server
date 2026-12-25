@@ -4,7 +4,7 @@ import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.entity.FlowMember;
 import io.github.prottayray.guardian.server.entity.ProjectMember;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.FlowMemberRepository;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
 import java.util.Collection;
@@ -30,7 +30,7 @@ public class AccessLevelService {
     private final FlowMemberRepository flowMembers;
 
     // Contains only the projects that the caller can see.
-    public Map<Long, AccessLevel> onProjects(Collection<Long> projectIds, SessionIdentity caller) {
+    public Map<Long, AccessLevel> onProjects(Collection<Long> projectIds, Caller caller) {
         if (caller.admin()) {
             return projectIds.stream()
                     .distinct()
@@ -41,7 +41,7 @@ public class AccessLevelService {
     }
 
     // Contains only the flows that the caller can see.
-    public Map<Long, AccessLevel> onFlows(Collection<Flow> rows, SessionIdentity caller) {
+    public Map<Long, AccessLevel> onFlows(Collection<Flow> rows, Caller caller) {
         Map<Long, AccessLevel> levelsOnProjects =
                 onProjects(rows.stream().map(Flow::getProjectId).toList(), caller);
         Map<Long, AccessLevel> levels = new HashMap<>();

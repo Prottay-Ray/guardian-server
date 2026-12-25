@@ -5,7 +5,7 @@ import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.model.AuditEntry;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.FlowMemberRepository;
 import io.github.prottayray.guardian.server.responsedto.MemberCandidateListResponse;
 import io.github.prottayray.guardian.server.responsedto.MemberListResponse;
@@ -28,18 +28,18 @@ public class FlowMemberService {
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public MemberListResponse list(long flowId, SessionIdentity caller) {
+    public MemberListResponse list(long flowId, Caller caller) {
         requireManager(flowId, caller);
         return directory.toList(members.findByFlowId(flowId));
     }
 
     @Transactional(readOnly = true)
-    public MemberCandidateListResponse findCandidates(long flowId, String text, SessionIdentity caller) {
+    public MemberCandidateListResponse findCandidates(long flowId, String text, Caller caller) {
         requireManager(flowId, caller);
         return directory.findCandidates(text, members.findByFlowId(flowId));
     }
 
-    public void grant(long flowId, long userId, AccessLevel accessLevel, SessionIdentity caller) {
+    public void grant(long flowId, long userId, AccessLevel accessLevel, Caller caller) {
         requireManager(flowId, caller);
         directory.requireAccount(userId);
         FlowMember member = members.findById(new FlowMember.Key(flowId, userId)).orElse(null);
@@ -58,7 +58,7 @@ public class FlowMemberService {
         log.info("User {} gave user {} the level {} in flow {}", caller.userId(), userId, accessLevel, flowId);
     }
 
-    public void revoke(long flowId, long userId, SessionIdentity caller) {
+    public void revoke(long flowId, long userId, Caller caller) {
         requireManager(flowId, caller);
         FlowMember member = members.findById(new FlowMember.Key(flowId, userId))
                 .orElseThrow(() -> new ResourceNotFoundException("Member"));
@@ -69,7 +69,7 @@ public class FlowMemberService {
         log.info("User {} removed user {} from flow {}", caller.userId(), userId, flowId);
     }
 
-    private void requireManager(long flowId, SessionIdentity caller) {
+    private void requireManager(long flowId, Caller caller) {
         access.requireFlow(flowId, AccessLevel.MANAGER, caller);
     }
 }

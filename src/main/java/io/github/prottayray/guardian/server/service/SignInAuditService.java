@@ -5,7 +5,7 @@ import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.model.AuditEntry;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import io.github.prottayray.guardian.server.repository.RateLimitRepository;
 import java.time.Duration;
@@ -50,8 +50,8 @@ public class SignInAuditService {
     }
 
     @Transactional
-    public void recordSignOut(SessionIdentity identity) {
-        audit.recordByUser(AuditAction.SIGNED_OUT, identity.userId());
-        log.info("User {} signed out", identity.userId());
+    public void recordSignOut(Caller caller) {
+        audit.recordByUser(AuditAction.SIGNED_OUT, caller.userId());
+        log.info("User {} signed out", caller.userId());
     }
 }

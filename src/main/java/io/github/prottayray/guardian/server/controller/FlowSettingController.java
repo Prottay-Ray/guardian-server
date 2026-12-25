@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.SettingReference;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
 import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
@@ -45,8 +45,8 @@ public class FlowSettingController {
             @PathVariable long flowId,
             @PathVariable long environmentId,
             @Valid @RequestBody PublishRequest request,
-            SessionIdentity identity) {
-        return flowPublicationService.publish(flowId, environmentId, request, identity);
+            Caller caller) {
+        return flowPublicationService.publish(flowId, environmentId, request, caller);
     }
 
     @PutMapping("/{settingId}")
@@ -68,8 +68,8 @@ public class FlowSettingController {
             @PathVariable long environmentId,
             @PathVariable long settingId,
             @Valid @RequestBody UpdateSettingRequest request,
-            SessionIdentity identity) {
-        return flowPublicationService.update(new SettingReference(flowId, environmentId, settingId), request, identity);
+            Caller caller) {
+        return flowPublicationService.update(new SettingReference(flowId, environmentId, settingId), request, caller);
     }
 
     // Not a DELETE, because a comment does not belong in an address and proxies may drop the body of a DELETE.
@@ -85,7 +85,7 @@ public class FlowSettingController {
             @PathVariable long environmentId,
             @PathVariable long settingId,
             @Valid @RequestBody RemoveSettingRequest request,
-            SessionIdentity identity) {
-        return flowPublicationService.remove(new SettingReference(flowId, environmentId, settingId), request, identity);
+            Caller caller) {
+        return flowPublicationService.remove(new SettingReference(flowId, environmentId, settingId), request, caller);
     }
 }

@@ -6,11 +6,11 @@ import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.EditedVersion;
 import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.FlowTarget;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.properties.EditorProperties;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
@@ -36,7 +36,7 @@ public class EditorSessionFactory {
     private final Clock clock;
 
     @Transactional(readOnly = true)
-    public EditorSession create(OpenSessionRequest request, SessionIdentity caller) {
+    public EditorSession create(OpenSessionRequest request, Caller caller) {
         log.debug("Preparing an editing session for flow {}", request.flowId());
         return request.flowId() == null ? forNewFlow(request, caller) : forExistingFlow(request, caller);
     }
@@ -45,7 +45,7 @@ public class EditorSessionFactory {
         return clock.instant().plus(properties.sessionTtl());
     }
 
-    private EditorSession forNewFlow(OpenSessionRequest request, SessionIdentity caller) {
+    private EditorSession forNewFlow(OpenSessionRequest request, Caller caller) {
         if (request.name() == null || request.projectId() == null || request.baseVersionId() != null) {
             throw new ApiException(
                     ErrorCode.INVALID_REQUEST, "A new flow needs a name and a project, and cannot have a base version");
@@ -55,7 +55,7 @@ public class EditorSessionFactory {
         return newSession(caller.userId(), target, null, FlowGraph.empty());
     }
 
-    private EditorSession forExistingFlow(OpenSessionRequest request, SessionIdentity caller) {
+    private EditorSession forExistingFlow(OpenSessionRequest request, Caller caller) {
         Flow flow = access.requireFlow(request.flowId(), AccessLevel.EDITOR, caller);
         FlowVersion latest = versions.findFirstByFlowIdOrderByVersionDesc(flow.getId())
                 .orElseThrow(() -> new ResourceNotFoundException(VERSION_RESOURCE));

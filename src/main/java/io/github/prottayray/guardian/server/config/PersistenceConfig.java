@@ -1,6 +1,6 @@
 package io.github.prottayray.guardian.server.config;
 
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import java.time.Clock;
 import java.util.Optional;
 import org.springframework.context.annotation.Bean;
@@ -15,7 +15,7 @@ public class PersistenceConfig {
 
     @Bean
     AuditorAware<Long> currentUserAuditor() {
-        return () -> SessionIdentity.current().map(SessionIdentity::userId);
+        return () -> Caller.current().map(Caller::userId);
     }
 
     @Bean

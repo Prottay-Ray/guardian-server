@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.properties.AuthProperties;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import jakarta.servlet.http.HttpSession;
@@ -41,12 +41,12 @@ public class SessionService {
                         < properties.reauthenticationWindow().toMillis();
     }
 
-    public boolean isValid(SessionIdentity identity, HttpSession session) {
+    public boolean isValid(Caller caller, HttpSession session) {
         return session != null
                 && !hasReachedAbsoluteTimeout(session)
-                && users.findById(identity.userId())
+                && users.findById(caller.userId())
                         .filter(AppUser::isActive)
-                        .filter(user -> user.getAuthenticationVersion() == identity.authenticationVersion())
+                        .filter(user -> user.getAuthenticationVersion() == caller.authenticationVersion())
                         .isPresent();
     }
 

@@ -8,7 +8,7 @@ import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.mapper.ManagedServiceMapper;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.requestdto.CreateServiceRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
@@ -41,7 +41,7 @@ public class ManagedServiceService {
     private final AuditService audit;
 
     public CursorPageResponse<ManagedServiceResponse> list(
-            @Nullable Long projectId, CursorPageRequest page, SessionIdentity caller) {
+            @Nullable Long projectId, CursorPageRequest page, Caller caller) {
         if (projectId != null) {
             access.requireServicesOfProject(projectId, caller);
         }

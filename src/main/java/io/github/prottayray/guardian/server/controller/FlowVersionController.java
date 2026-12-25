@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
 import io.github.prottayray.guardian.server.responsedto.VersionDetailResponse;
@@ -38,28 +38,27 @@ public class FlowVersionController {
     @Operation(operationId = "listVersions", summary = "List the versions of a flow, the newest first")
     @ApiErrors(ErrorCode.INVALID_CURSOR)
     CursorPageResponse<VersionResponse> list(
-            @PathVariable long flowId, @ParameterObject @Valid CursorPageRequest page, SessionIdentity identity) {
-        return flowQueryService.listVersions(flowId, page, identity);
+            @PathVariable long flowId, @ParameterObject @Valid CursorPageRequest page, Caller caller) {
+        return flowQueryService.listVersions(flowId, page, caller);
     }
 
     @GetMapping("/diff")
     @Operation(operationId = "compareVersions", summary = "Compare two versions of a flow")
-    VersionDiffResponse diff(
-            @PathVariable long flowId, @RequestParam long from, @RequestParam long to, SessionIdentity identity) {
-        return flowQueryService.diff(flowId, from, to, identity);
+    VersionDiffResponse diff(@PathVariable long flowId, @RequestParam long from, @RequestParam long to, Caller caller) {
+        return flowQueryService.diff(flowId, from, to, caller);
     }
 
     @GetMapping("/{versionId}")
     @Operation(operationId = "getVersion", summary = "Get a version with its stages and connectors")
-    VersionDetailResponse get(@PathVariable long flowId, @PathVariable long versionId, SessionIdentity identity) {
-        return flowQueryService.getVersion(flowId, versionId, identity);
+    VersionDetailResponse get(@PathVariable long flowId, @PathVariable long versionId, Caller caller) {
+        return flowQueryService.getVersion(flowId, versionId, caller);
     }
 
     @DeleteMapping("/{versionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "deleteDraft", summary = "Delete a draft")
     @ApiErrors({ErrorCode.FLOW_ARCHIVED, ErrorCode.VERSION_NOT_DRAFT})
-    void deleteDraft(@PathVariable long flowId, @PathVariable long versionId, SessionIdentity identity) {
-        flowService.deleteDraft(flowId, versionId, identity);
+    void deleteDraft(@PathVariable long flowId, @PathVariable long versionId, Caller caller) {
+        flowService.deleteDraft(flowId, versionId, caller);
     }
 }

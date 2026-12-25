@@ -5,10 +5,10 @@ import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.SettingAudience;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.KnownFlow;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
@@ -39,7 +39,7 @@ public class FlowRolloutService {
     private final SdkInstanceService instances;
     private final SdkInstanceRepository snapshots;
 
-    public FlowRolloutResponse get(long flowId, long environmentId, SessionIdentity caller) {
+    public FlowRolloutResponse get(long flowId, long environmentId, Caller caller) {
         access.requireFlow(flowId, AccessLevel.VIEWER, caller);
         if (!environments.existsById(environmentId)) {
             throw new ResourceNotFoundException("Environment");

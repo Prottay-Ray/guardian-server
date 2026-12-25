@@ -9,8 +9,8 @@ import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.mapper.EnvironmentMapper;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.FlowReference;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
@@ -61,7 +61,7 @@ public class EnvironmentService {
     }
 
     @Transactional(readOnly = true)
-    public AudienceListResponse listAudiences(long id, SessionIdentity caller) {
+    public AudienceListResponse listAudiences(long id, Caller caller) {
         if (!environments.existsById(id)) {
             throw new ResourceNotFoundException(RESOURCE);
         }

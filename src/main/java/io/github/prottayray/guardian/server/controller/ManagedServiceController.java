@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.CreateServiceRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateServiceRequest;
@@ -44,8 +44,8 @@ public class ManagedServiceController {
     CursorPageResponse<ManagedServiceResponse> list(
             @RequestParam(required = false) Long projectId,
             @ParameterObject @Valid CursorPageRequest page,
-            SessionIdentity identity) {
-        return managedServiceService.list(projectId, page, identity);
+            Caller caller) {
+        return managedServiceService.list(projectId, page, caller);
     }
 
     @GetMapping("/{id}")

@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.Project;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +26,7 @@ public class ProjectLockService {
     private final ProjectRepository projects;
     private final AccessService access;
 
-    public Project lockForChange(long projectId, SessionIdentity caller) {
+    public Project lockForChange(long projectId, Caller caller) {
         Project project =
                 projects.findByIdForUpdate(projectId).orElseThrow(() -> new ResourceNotFoundException(RESOURCE));
         access.requireLevel(project, AccessLevel.MANAGER, caller);

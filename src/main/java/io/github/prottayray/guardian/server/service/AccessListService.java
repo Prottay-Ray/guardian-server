@@ -8,7 +8,7 @@ import io.github.prottayray.guardian.server.enums.AccessSource;
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
 import io.github.prottayray.guardian.server.mapper.MemberMapper;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import io.github.prottayray.guardian.server.repository.FlowMemberRepository;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
@@ -37,12 +37,12 @@ public class AccessListService {
     private final ProjectMemberRepository projectMembers;
     private final FlowMemberRepository flowMembers;
 
-    public AccessListResponse ofProject(long projectId, SessionIdentity caller) {
+    public AccessListResponse ofProject(long projectId, Caller caller) {
         access.requireProject(projectId, AccessLevel.MANAGER, caller);
         return list(projectMembers.findByProjectId(projectId), List.of());
     }
 
-    public AccessListResponse ofFlow(long flowId, SessionIdentity caller) {
+    public AccessListResponse ofFlow(long flowId, Caller caller) {
         Flow flow = access.requireFlow(flowId, AccessLevel.MANAGER, caller);
         return list(projectMembers.findByProjectId(flow.getProjectId()), flowMembers.findByFlowId(flowId));
     }

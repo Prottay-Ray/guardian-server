@@ -19,7 +19,7 @@ public record AuditOrigin(
         if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
             return new AuditOrigin(AuditActor.SYSTEM, null, null, null);
         }
-        Optional<Long> userId = SessionIdentity.current().map(SessionIdentity::userId);
+        Optional<Long> userId = Caller.current().map(Caller::userId);
         return new AuditOrigin(
                 userId.isPresent() ? AuditActor.PERSON : AuditActor.UNKNOWN,
                 userId.orElse(null),

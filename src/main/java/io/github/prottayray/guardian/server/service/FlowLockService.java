@@ -6,7 +6,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.exception.StaleEditException;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,19 +24,19 @@ public class FlowLockService {
     private final FlowRepository flows;
     private final AccessService access;
 
-    public Flow lock(long flowId, AccessLevel needed, SessionIdentity caller) {
+    public Flow lock(long flowId, AccessLevel needed, Caller caller) {
         Flow flow = flows.findByIdForUpdate(flowId).orElseThrow(() -> new ResourceNotFoundException("Flow"));
         access.requireLevel(flow, needed, caller);
         log.debug("Locked flow {}", flowId);
         return flow;
     }
 
-    public Flow lockForChange(long flowId, AccessLevel needed, SessionIdentity caller) {
+    public Flow lockForChange(long flowId, AccessLevel needed, Caller caller) {
         return requireNotArchived(lock(flowId, needed, caller));
     }
 
     // An editing session can outlive its flow.
-    public void lockForSaving(long flowId, SessionIdentity caller) {
+    public void lockForSaving(long flowId, Caller caller) {
         Flow flow = flows.findByIdForUpdate(flowId).orElseThrow(() -> new StaleEditException("The flow was deleted"));
         access.requireLevel(flow, AccessLevel.EDITOR, caller);
         requireNotArchived(flow);

@@ -6,10 +6,10 @@ import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.exception.StaleEditException;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.EditedVersion;
 import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.model.FlowTarget;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.model.VersionContent;
 import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
@@ -36,7 +36,7 @@ public class EditorVersionService {
 
     // Repeating a save returns the version written the first time, even if Redis missed that save.
     @Transactional
-    public FlowVersion persist(EditorSession session, FlowVersionStatus status, SessionIdentity caller) {
+    public FlowVersion persist(EditorSession session, FlowVersionStatus status, Caller caller) {
         advisoryLocks.lockUntilCommit(session.id().toString());
         FlowVersion written = versions.findBySavedBySessionId(session.id()).orElse(null);
         VersionContent content = session.toContent(status);

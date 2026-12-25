@@ -9,7 +9,7 @@ import io.github.prottayray.guardian.server.enums.FlowStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
@@ -41,7 +41,7 @@ public class FlowService {
     private final FlowResponseAssembler responses;
     private final AuditService audit;
 
-    public FlowResponse update(long flowId, UpdateFlowRequest request, SessionIdentity caller) {
+    public FlowResponse update(long flowId, UpdateFlowRequest request, Caller caller) {
         AccessLevel needed = request.isManagement() ? AccessLevel.MANAGER : AccessLevel.EDITOR;
         Flow flow = request.status() == FlowStatus.ACTIVE
                 ? flowLocks.lock(flowId, needed, caller)
@@ -61,7 +61,7 @@ public class FlowService {
         return responses.toResponse(flows.saveAndFlush(flow), caller);
     }
 
-    public void deleteDraft(long flowId, long versionId, SessionIdentity caller) {
+    public void deleteDraft(long flowId, long versionId, Caller caller) {
         Flow flow = flowLocks.lockForChange(flowId, AccessLevel.EDITOR, caller);
         FlowVersion draft = requireVersion(flowId, versionId);
         versionWriter.delete(draft);
@@ -80,7 +80,7 @@ public class FlowService {
         }
     }
 
-    private void move(Flow flow, long projectId, SessionIdentity caller) {
+    private void move(Flow flow, long projectId, Caller caller) {
         access.requireProjectOf(flow, AccessLevel.MANAGER, caller);
         access.requireProject(projectId, AccessLevel.MANAGER, caller);
         projectLocks.lockAssignments(projectId);

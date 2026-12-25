@@ -1,6 +1,6 @@
 package io.github.prottayray.guardian.server.filter;
 
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.service.SessionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -21,10 +21,10 @@ public class SessionValidationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        SessionIdentity.current()
-                .filter(identity -> !sessionService.isValid(identity, request.getSession(false)))
-                .ifPresent(identity -> {
-                    log.info("Ending outdated session of user {}", identity.userId());
+        Caller.current()
+                .filter(caller -> !sessionService.isValid(caller, request.getSession(false)))
+                .ifPresent(caller -> {
+                    log.info("Ending outdated session of user {}", caller.userId());
                     sessionService.end(request.getSession(false));
                     SecurityContextHolder.clearContext();
                 });

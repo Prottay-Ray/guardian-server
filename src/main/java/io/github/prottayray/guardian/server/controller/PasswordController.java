@@ -6,7 +6,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.ChangePasswordRequest;
 import io.github.prottayray.guardian.server.requestdto.ForgotPasswordRequest;
 import io.github.prottayray.guardian.server.requestdto.SetPasswordRequest;
@@ -45,8 +45,8 @@ public class PasswordController {
             summary = "Change the own password",
             description = "Ends all other sessions of the account.")
     @ApiErrors(ErrorCode.INVALID_CREDENTIALS)
-    void change(SessionIdentity identity, HttpSession session, @Valid @RequestBody ChangePasswordRequest request) {
-        passwordService.change(identity.userId(), request, session);
+    void change(Caller caller, HttpSession session, @Valid @RequestBody ChangePasswordRequest request) {
+        passwordService.change(caller.userId(), request, session);
     }
 
     @PostMapping(ApiPaths.FORGOT_PASSWORD)

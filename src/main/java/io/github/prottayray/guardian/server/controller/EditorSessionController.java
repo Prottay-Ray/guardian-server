@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
 import io.github.prottayray.guardian.server.requestdto.ReplaceGraphRequest;
 import io.github.prottayray.guardian.server.requestdto.SaveRequest;
@@ -42,21 +42,21 @@ public class EditorSessionController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "openEditorSession", summary = "Start to edit a new or existing flow")
     @ApiErrors({ErrorCode.NOT_FOUND, ErrorCode.FLOW_ARCHIVED})
-    EditorSessionResponse open(@Valid @RequestBody OpenSessionRequest request, SessionIdentity identity) {
-        return editorSessionService.open(request, identity);
+    EditorSessionResponse open(@Valid @RequestBody OpenSessionRequest request, Caller caller) {
+        return editorSessionService.open(request, caller);
     }
 
     @GetMapping
     @Operation(operationId = "listEditorSessions", summary = "List the open editing sessions of the caller")
-    EditorSessionListResponse list(SessionIdentity identity) {
-        return editorSessionService.list(identity);
+    EditorSessionListResponse list(Caller caller) {
+        return editorSessionService.list(caller);
     }
 
     @GetMapping("/{id}")
     @Operation(operationId = "getEditorSession", summary = "Get an editing session")
     @ApiErrors(ErrorCode.ACCESS_DENIED)
-    EditorSessionResponse get(@PathVariable UUID id, SessionIdentity identity) {
-        return editorSessionService.get(id, identity);
+    EditorSessionResponse get(@PathVariable UUID id, Caller caller) {
+        return editorSessionService.get(id, caller);
     }
 
     @PutMapping("/{id}/graph")
@@ -66,8 +66,8 @@ public class EditorSessionController {
             description = "Every change raises the `editRevision`. Send the one that the change is based on.")
     @ApiErrors(ErrorCode.STALE_EDIT)
     EditorSessionResponse replaceGraph(
-            @PathVariable UUID id, @Valid @RequestBody ReplaceGraphRequest request, SessionIdentity identity) {
-        return editorSessionService.replaceGraph(id, request, identity);
+            @PathVariable UUID id, @Valid @RequestBody ReplaceGraphRequest request, Caller caller) {
+        return editorSessionService.replaceGraph(id, request, caller);
     }
 
     @PostMapping("/{id}/validate")
@@ -75,8 +75,8 @@ public class EditorSessionController {
             operationId = "validateGraph",
             summary = "Check the graph of an editing session",
             description = "Finds what would stop it from being finalized. Changes nothing.")
-    ValidationReportResponse validate(@PathVariable UUID id, SessionIdentity identity) {
-        return editorSessionService.validate(id, identity);
+    ValidationReportResponse validate(@PathVariable UUID id, Caller caller) {
+        return editorSessionService.validate(id, caller);
     }
 
     @PostMapping("/{id}/save")
@@ -85,8 +85,8 @@ public class EditorSessionController {
             summary = "Save an editing session as a draft",
             description = "The first save of a new flow creates the flow.")
     @ApiErrors({ErrorCode.FLOW_ARCHIVED, ErrorCode.STALE_EDIT, ErrorCode.VERSION_NOT_DRAFT})
-    VersionResponse save(@PathVariable UUID id, @Valid @RequestBody SaveRequest request, SessionIdentity identity) {
-        return editorSaveService.save(id, request, identity);
+    VersionResponse save(@PathVariable UUID id, @Valid @RequestBody SaveRequest request, Caller caller) {
+        return editorSaveService.save(id, request, caller);
     }
 
     @PostMapping("/{id}/finalize")
@@ -95,15 +95,14 @@ public class EditorSessionController {
             summary = "Save an editing session as a finalized version",
             description = "The version can then be published and never changes again.")
     @ApiErrors({ErrorCode.FLOW_ARCHIVED, ErrorCode.STALE_EDIT, ErrorCode.VERSION_NOT_DRAFT, ErrorCode.FLOW_INVALID})
-    VersionResponse finalizeVersion(
-            @PathVariable UUID id, @Valid @RequestBody SaveRequest request, SessionIdentity identity) {
-        return editorSaveService.finalizeVersion(id, request, identity);
+    VersionResponse finalizeVersion(@PathVariable UUID id, @Valid @RequestBody SaveRequest request, Caller caller) {
+        return editorSaveService.finalizeVersion(id, request, caller);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "discardEditorSession", summary = "End an editing session without saving")
-    void discard(@PathVariable UUID id, SessionIdentity identity) {
-        editorSessionService.discard(id, identity);
+    void discard(@PathVariable UUID id, Caller caller) {
+        editorSessionService.discard(id, caller);
     }
 }

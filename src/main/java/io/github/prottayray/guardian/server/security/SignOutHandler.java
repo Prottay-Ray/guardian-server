@@ -1,6 +1,6 @@
 package io.github.prottayray.guardian.server.security;
 
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.service.SignInAuditService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,7 +20,7 @@ public class SignOutHandler implements LogoutSuccessHandler {
     @Override
     public void onLogoutSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
-        SessionIdentity.from(authentication).ifPresent(signInAudit::recordSignOut);
+        Caller.from(authentication).ifPresent(signInAudit::recordSignOut);
         response.setStatus(HttpStatus.NO_CONTENT.value());
     }
 }

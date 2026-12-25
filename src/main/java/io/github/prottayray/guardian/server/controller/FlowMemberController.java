@@ -4,7 +4,7 @@ import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.GrantAccessRequest;
 import io.github.prottayray.guardian.server.responsedto.AccessListResponse;
 import io.github.prottayray.guardian.server.responsedto.MemberCandidateListResponse;
@@ -40,8 +40,8 @@ public class FlowMemberController {
     @GetMapping("/members")
     @Operation(operationId = "listFlowMembers", summary = "List the people who were added to a flow")
     @ApiErrors(ErrorCode.ACCESS_DENIED)
-    MemberListResponse list(@PathVariable long flowId, SessionIdentity identity) {
-        return flowMemberService.list(flowId, identity);
+    MemberListResponse list(@PathVariable long flowId, Caller caller) {
+        return flowMemberService.list(flowId, caller);
     }
 
     @GetMapping("/access")
@@ -50,8 +50,8 @@ public class FlowMemberController {
             summary = "List everyone who can see a flow, and why",
             description = "Includes people with access to its project, and administrators.")
     @ApiErrors(ErrorCode.ACCESS_DENIED)
-    AccessListResponse listAccess(@PathVariable long flowId, SessionIdentity identity) {
-        return accessListService.ofFlow(flowId, identity);
+    AccessListResponse listAccess(@PathVariable long flowId, Caller caller) {
+        return accessListService.ofFlow(flowId, caller);
     }
 
     @PutMapping("/members/{userId}")
@@ -61,15 +61,15 @@ public class FlowMemberController {
             @PathVariable long flowId,
             @PathVariable long userId,
             @Valid @RequestBody GrantAccessRequest request,
-            SessionIdentity identity) {
-        flowMemberService.grant(flowId, userId, request.accessLevel(), identity);
+            Caller caller) {
+        flowMemberService.grant(flowId, userId, request.accessLevel(), caller);
     }
 
     @DeleteMapping("/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "removeFlowMember", summary = "Remove someone from a flow")
-    void revoke(@PathVariable long flowId, @PathVariable long userId, SessionIdentity identity) {
-        flowMemberService.revoke(flowId, userId, identity);
+    void revoke(@PathVariable long flowId, @PathVariable long userId, Caller caller) {
+        flowMemberService.revoke(flowId, userId, caller);
     }
 
     @GetMapping("/member-candidates")
@@ -78,7 +78,7 @@ public class FlowMemberController {
     MemberCandidateListResponse findCandidates(
             @PathVariable long flowId,
             @RequestParam @NotBlank @Size(max = Limits.NAME_LENGTH) String query,
-            SessionIdentity identity) {
-        return flowMemberService.findCandidates(flowId, query, identity);
+            Caller caller) {
+        return flowMemberService.findCandidates(flowId, query, caller);
     }
 }

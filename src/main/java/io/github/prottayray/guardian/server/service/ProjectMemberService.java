@@ -5,7 +5,7 @@ import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.model.AuditEntry;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
 import io.github.prottayray.guardian.server.responsedto.MemberCandidateListResponse;
 import io.github.prottayray.guardian.server.responsedto.MemberListResponse;
@@ -28,18 +28,18 @@ public class ProjectMemberService {
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public MemberListResponse list(long projectId, SessionIdentity caller) {
+    public MemberListResponse list(long projectId, Caller caller) {
         requireManager(projectId, caller);
         return directory.toList(members.findByProjectId(projectId));
     }
 
     @Transactional(readOnly = true)
-    public MemberCandidateListResponse findCandidates(long projectId, String text, SessionIdentity caller) {
+    public MemberCandidateListResponse findCandidates(long projectId, String text, Caller caller) {
         requireManager(projectId, caller);
         return directory.findCandidates(text, members.findByProjectId(projectId));
     }
 
-    public void grant(long projectId, long userId, AccessLevel accessLevel, SessionIdentity caller) {
+    public void grant(long projectId, long userId, AccessLevel accessLevel, Caller caller) {
         requireManager(projectId, caller);
         directory.requireAccount(userId);
         ProjectMember member =
@@ -59,7 +59,7 @@ public class ProjectMemberService {
         log.info("User {} gave user {} the level {} in project {}", caller.userId(), userId, accessLevel, projectId);
     }
 
-    public void revoke(long projectId, long userId, SessionIdentity caller) {
+    public void revoke(long projectId, long userId, Caller caller) {
         requireManager(projectId, caller);
         ProjectMember member = members.findById(new ProjectMember.Key(projectId, userId))
                 .orElseThrow(() -> new ResourceNotFoundException("Member"));
@@ -70,7 +70,7 @@ public class ProjectMemberService {
         log.info("User {} removed user {} from project {}", caller.userId(), userId, projectId);
     }
 
-    private void requireManager(long projectId, SessionIdentity caller) {
+    private void requireManager(long projectId, Caller caller) {
         access.requireProject(projectId, AccessLevel.MANAGER, caller);
     }
 }

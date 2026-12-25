@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.CreateEnvironmentRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateEnvironmentRequest;
 import io.github.prottayray.guardian.server.responsedto.AudienceListResponse;
@@ -48,8 +48,8 @@ public class EnvironmentController {
 
     @GetMapping("/{id}/audiences")
     @Operation(operationId = "listAudiences", summary = "Suggest audience IDs that were already used in an environment")
-    AudienceListResponse listAudiences(@PathVariable long id, SessionIdentity identity) {
-        return environmentService.listAudiences(id, identity);
+    AudienceListResponse listAudiences(@PathVariable long id, Caller caller) {
+        return environmentService.listAudiences(id, caller);
     }
 
     @PostMapping

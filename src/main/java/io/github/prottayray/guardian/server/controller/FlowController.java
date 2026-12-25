@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.FlowSearchRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
@@ -42,14 +42,14 @@ public class FlowController {
     CursorPageResponse<FlowResponse> list(
             @ParameterObject @Valid FlowSearchRequest search,
             @ParameterObject @Valid CursorPageRequest page,
-            SessionIdentity identity) {
-        return flowSearchService.search(search, page, identity);
+            Caller caller) {
+        return flowSearchService.search(search, page, caller);
     }
 
     @GetMapping("/{flowId}")
     @Operation(operationId = "getFlow", summary = "Get a flow with its current settings")
-    FlowResponse get(@PathVariable long flowId, SessionIdentity identity) {
-        return flowQueryService.get(flowId, identity);
+    FlowResponse get(@PathVariable long flowId, Caller caller) {
+        return flowQueryService.get(flowId, caller);
     }
 
     @PatchMapping("/{flowId}")
@@ -59,9 +59,8 @@ public class FlowController {
             description =
                     "Archiving needs the flow to be off everywhere. Moving needs its services in the new project.")
     @ApiErrors({ErrorCode.FLOW_ARCHIVED, ErrorCode.FLOW_PUBLISHED, ErrorCode.SERVICE_NOT_IN_PROJECT})
-    FlowResponse update(
-            @PathVariable long flowId, @Valid @RequestBody UpdateFlowRequest request, SessionIdentity identity) {
-        return flowService.update(flowId, request, identity);
+    FlowResponse update(@PathVariable long flowId, @Valid @RequestBody UpdateFlowRequest request, Caller caller) {
+        return flowService.update(flowId, request, caller);
     }
 
     @GetMapping("/{flowId}/publications")
@@ -74,7 +73,7 @@ public class FlowController {
             @PathVariable long flowId,
             @RequestParam(required = false) Long environmentId,
             @ParameterObject @Valid CursorPageRequest page,
-            SessionIdentity identity) {
-        return flowQueryService.listPublications(flowId, environmentId, page, identity);
+            Caller caller) {
+        return flowQueryService.listPublications(flowId, environmentId, page, caller);
     }
 }

@@ -3,8 +3,8 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.requestdto.ReplaceNetworksRequest;
 import io.github.prottayray.guardian.server.responsedto.AllowedNetworkListResponse;
 import io.github.prottayray.guardian.server.security.AdminOnly;
@@ -47,8 +47,8 @@ public class AllowedNetworkController {
             @PathVariable long serviceId,
             @PathVariable long environmentId,
             @Valid @RequestBody ReplaceNetworksRequest request,
-            SessionIdentity identity) {
+            Caller caller) {
         return allowedNetworkService.replace(
-                new ServiceEnvironment(serviceId, environmentId), request, identity.userId());
+                new ServiceEnvironment(serviceId, environmentId), request, caller.userId());
     }
 }

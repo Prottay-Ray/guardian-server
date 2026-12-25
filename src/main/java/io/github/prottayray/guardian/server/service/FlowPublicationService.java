@@ -8,8 +8,8 @@ import io.github.prottayray.guardian.server.entity.PublicationState;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.exception.StaleEditException;
 import io.github.prottayray.guardian.server.mapper.PublicationMapper;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.PublicationNote;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.model.SettingReference;
 import io.github.prottayray.guardian.server.repository.DatabaseClockRepository;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
@@ -41,7 +41,7 @@ public class FlowPublicationService {
     private final DatabaseClockRepository databaseClock;
     private final AuditService audit;
 
-    public FlowResponse publish(long flowId, long environmentId, PublishRequest request, SessionIdentity caller) {
+    public FlowResponse publish(long flowId, long environmentId, PublishRequest request, Caller caller) {
         Flow flow = lock(flowId, environmentId, caller);
         PublicationState state = PublicationMapper.toState(request);
         checks.requireAllowed(flow, environmentId, null, state);
@@ -52,7 +52,7 @@ public class FlowPublicationService {
         return responses.toResponse(flow, caller);
     }
 
-    public FlowResponse update(SettingReference reference, UpdateSettingRequest request, SessionIdentity caller) {
+    public FlowResponse update(SettingReference reference, UpdateSettingRequest request, Caller caller) {
         Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
         FlowSetting setting = requireCurrent(reference, request.revision());
         PublicationState before = setting.getState();
@@ -69,7 +69,7 @@ public class FlowPublicationService {
         return responses.toResponse(flow, caller);
     }
 
-    public FlowResponse remove(SettingReference reference, RemoveSettingRequest request, SessionIdentity caller) {
+    public FlowResponse remove(SettingReference reference, RemoveSettingRequest request, Caller caller) {
         Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
         FlowSetting setting = requireCurrent(reference, request.revision());
         PublicationState before = setting.getState();
@@ -81,7 +81,7 @@ public class FlowPublicationService {
         return responses.toResponse(flow, caller);
     }
 
-    private Flow lock(long flowId, long environmentId, SessionIdentity caller) {
+    private Flow lock(long flowId, long environmentId, Caller caller) {
         Environment environment =
                 environments.findById(environmentId).orElseThrow(() -> new ResourceNotFoundException("Environment"));
         return flowLocks.lockForChange(flowId, environment.getType().getPublishingLevel(), caller);
@@ -97,7 +97,7 @@ public class FlowPublicationService {
         return setting;
     }
 
-    private PublicationNote note(SessionIdentity caller, @Nullable String comment) {
+    private PublicationNote note(Caller caller, @Nullable String comment) {
         return new PublicationNote(caller.userId(), databaseClock.now(), comment);
     }
 

@@ -2,9 +2,9 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.EditedVersion;
 import io.github.prottayray.guardian.server.model.EditorSession;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.EditorSessionRepository;
 import io.github.prottayray.guardian.server.requestdto.SaveRequest;
 import io.github.prottayray.guardian.server.responsedto.VersionResponse;
@@ -26,7 +26,7 @@ public class EditorSaveService {
     private final FlowValidationService validationService;
     private final VersionResponseAssembler responses;
 
-    public VersionResponse save(UUID id, SaveRequest request, SessionIdentity caller) {
+    public VersionResponse save(UUID id, SaveRequest request, Caller caller) {
         EditorSession session = sessionService.requireCurrent(id, request.editRevision(), caller);
         validationService.requireStorable(session.graph(), session.flow().projectId());
         FlowVersion version = versionService.persist(session, FlowVersionStatus.DRAFT, caller);
@@ -35,7 +35,7 @@ public class EditorSaveService {
         return responses.toResponse(version);
     }
 
-    public VersionResponse finalizeVersion(UUID id, SaveRequest request, SessionIdentity caller) {
+    public VersionResponse finalizeVersion(UUID id, SaveRequest request, Caller caller) {
         EditorSession session = sessionService.requireCurrent(id, request.editRevision(), caller);
         validationService.requireFinalizable(session.graph(), session.flow().projectId());
         FlowVersion version = versionService.persist(session, FlowVersionStatus.FINALIZED, caller);

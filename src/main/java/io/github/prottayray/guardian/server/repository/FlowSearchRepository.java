@@ -2,10 +2,10 @@ package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.enums.FlowSort;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.FlowCursor;
 import io.github.prottayray.guardian.server.model.FlowFilter;
 import io.github.prottayray.guardian.server.model.FlowOrder;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.util.HashMap;
@@ -56,8 +56,7 @@ public class FlowSearchRepository {
 
     private final EntityManager entityManager;
 
-    public List<Flow> find(
-            FlowFilter filter, SessionIdentity caller, FlowOrder order, @Nullable FlowCursor after, Limit limit) {
+    public List<Flow> find(FlowFilter filter, Caller caller, FlowOrder order, @Nullable FlowCursor after, Limit limit) {
         StringJoiner conditions = new StringJoiner(" and ", " where ", "").setEmptyValue("");
         Map<String, Object> parameters = new HashMap<>();
         addAccess(filter.sharedWithMe(), caller, conditions, parameters);
@@ -75,10 +74,7 @@ public class FlowSearchRepository {
     }
 
     private static void addAccess(
-            @Nullable Boolean sharedWithMe,
-            SessionIdentity caller,
-            StringJoiner conditions,
-            Map<String, Object> parameters) {
+            @Nullable Boolean sharedWithMe, Caller caller, StringJoiner conditions, Map<String, Object> parameters) {
         String onlyShared = "%s and not %s".formatted(IS_SHARED, IN_VISIBLE_PROJECT);
         if (sharedWithMe != null) {
             conditions.add(sharedWithMe ? onlyShared : "not (%s)".formatted(onlyShared));

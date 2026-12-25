@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.security;
 import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.enums.SignInResult;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.service.MeterService;
 import io.github.prottayray.guardian.server.service.RateLimitService;
 import io.github.prottayray.guardian.server.service.SessionService;
@@ -28,8 +28,8 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
     @Override
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
-        SessionIdentity identity = SessionIdentity.from(authentication).orElseThrow();
-        userService.recordLogin(identity.userId());
+        Caller caller = Caller.from(authentication).orElseThrow();
+        userService.recordLogin(caller.userId());
         rateLimitService.reset(RateLimitedAction.LOGIN, RateLimitScope.ACCOUNT, LoginRequests.account(request));
         sessionService.markAuthenticated(request.getSession());
         meters.countSignIn(SignInResult.SUCCEEDED);

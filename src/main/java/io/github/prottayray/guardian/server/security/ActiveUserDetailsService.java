@@ -1,7 +1,7 @@
 package io.github.prottayray.guardian.server.security;
 
 import io.github.prottayray.guardian.server.entity.AppUser;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.User;
@@ -25,8 +25,8 @@ public class ActiveUserDetailsService implements UserDetailsService {
     }
 
     private static UserDetails toDetails(AppUser user) {
-        SessionIdentity identity = new SessionIdentity(user.getId(), user.getAuthenticationVersion(), user.isAdmin());
-        return User.withUsername(identity.toUsername())
+        Caller caller = new Caller(user.getId(), user.getAuthenticationVersion(), user.isAdmin());
+        return User.withUsername(caller.toUsername())
                 .password(user.getPasswordHash())
                 .roles(user.getRole().name())
                 .build();

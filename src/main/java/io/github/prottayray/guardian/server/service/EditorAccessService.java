@@ -2,9 +2,9 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.model.EditorSessionSummary;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +31,7 @@ public class EditorAccessService {
     private final AccessLevelService accessLevels;
 
     // The flow can have moved, so the returned session names its current project.
-    public EditorSession requireEditable(EditorSession session, SessionIdentity caller) {
+    public EditorSession requireEditable(EditorSession session, Caller caller) {
         if (session.flow().id() == null) {
             access.requireProject(session.flow().projectId(), AccessLevel.EDITOR, caller);
             return session;
@@ -41,7 +41,7 @@ public class EditorAccessService {
         return flow.map(row -> session.inProject(row.getProjectId())).orElse(session);
     }
 
-    public List<EditorSessionSummary> retainEditable(List<EditorSessionSummary> sessions, SessionIdentity caller) {
+    public List<EditorSessionSummary> retainEditable(List<EditorSessionSummary> sessions, Caller caller) {
         Map<Long, Flow> flowsById = flows
                 .findAllById(sessions.stream()
                         .map(session -> session.flow().id())

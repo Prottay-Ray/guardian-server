@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.security;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.exception.ApiException;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.service.RateLimitService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -33,8 +33,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         if (rateLimited.scope() == RateLimitScope.IP) {
             return request.getRemoteAddr();
         }
-        return SessionIdentity.current()
-                .map(identity -> Long.toString(identity.userId()))
+        return Caller.current()
+                .map(caller -> Long.toString(caller.userId()))
                 .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED, "Sign in to continue"));
     }
 }

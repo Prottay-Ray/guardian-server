@@ -4,7 +4,7 @@ import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.GrantAccessRequest;
 import io.github.prottayray.guardian.server.responsedto.AccessListResponse;
 import io.github.prottayray.guardian.server.responsedto.MemberCandidateListResponse;
@@ -40,15 +40,15 @@ public class ProjectMemberController {
     @GetMapping("/members")
     @Operation(operationId = "listProjectMembers", summary = "List the people who were added to a project")
     @ApiErrors(ErrorCode.ACCESS_DENIED)
-    MemberListResponse list(@PathVariable long projectId, SessionIdentity identity) {
-        return projectMemberService.list(projectId, identity);
+    MemberListResponse list(@PathVariable long projectId, Caller caller) {
+        return projectMemberService.list(projectId, caller);
     }
 
     @GetMapping("/access")
     @Operation(operationId = "listProjectAccess", summary = "List everyone who can see a project, and why")
     @ApiErrors(ErrorCode.ACCESS_DENIED)
-    AccessListResponse listAccess(@PathVariable long projectId, SessionIdentity identity) {
-        return accessListService.ofProject(projectId, identity);
+    AccessListResponse listAccess(@PathVariable long projectId, Caller caller) {
+        return accessListService.ofProject(projectId, caller);
     }
 
     @PutMapping("/members/{userId}")
@@ -58,15 +58,15 @@ public class ProjectMemberController {
             @PathVariable long projectId,
             @PathVariable long userId,
             @Valid @RequestBody GrantAccessRequest request,
-            SessionIdentity identity) {
-        projectMemberService.grant(projectId, userId, request.accessLevel(), identity);
+            Caller caller) {
+        projectMemberService.grant(projectId, userId, request.accessLevel(), caller);
     }
 
     @DeleteMapping("/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "removeProjectMember", summary = "Remove someone from a project")
-    void revoke(@PathVariable long projectId, @PathVariable long userId, SessionIdentity identity) {
-        projectMemberService.revoke(projectId, userId, identity);
+    void revoke(@PathVariable long projectId, @PathVariable long userId, Caller caller) {
+        projectMemberService.revoke(projectId, userId, caller);
     }
 
     @GetMapping("/member-candidates")
@@ -75,7 +75,7 @@ public class ProjectMemberController {
     MemberCandidateListResponse findCandidates(
             @PathVariable long projectId,
             @RequestParam @NotBlank @Size(max = Limits.NAME_LENGTH) String query,
-            SessionIdentity identity) {
-        return projectMemberService.findCandidates(projectId, query, identity);
+            Caller caller) {
+        return projectMemberService.findCandidates(projectId, query, caller);
     }
 }

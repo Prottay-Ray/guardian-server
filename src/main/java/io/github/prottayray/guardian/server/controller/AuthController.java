@@ -6,7 +6,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.ReauthenticateRequest;
 import io.github.prottayray.guardian.server.responsedto.AuthOptionsResponse;
 import io.github.prottayray.guardian.server.responsedto.UserResponse;
@@ -60,8 +60,8 @@ public class AuthController {
 
     @GetMapping("/me")
     @Operation(operationId = "getCurrentUser", summary = "Get the account of the caller")
-    UserResponse me(SessionIdentity identity) {
-        return userService.get(identity.userId());
+    UserResponse me(Caller caller) {
+        return userService.get(caller.userId());
     }
 
     @PostMapping("/reauthenticate")
@@ -72,8 +72,7 @@ public class AuthController {
             summary = "Confirm the password again",
             description = "Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`.")
     @ApiErrors(ErrorCode.INVALID_CREDENTIALS)
-    void reauthenticate(
-            SessionIdentity identity, HttpSession session, @Valid @RequestBody ReauthenticateRequest request) {
-        passwordService.reauthenticate(identity.userId(), request, session);
+    void reauthenticate(Caller caller, HttpSession session, @Valid @RequestBody ReauthenticateRequest request) {
+        passwordService.reauthenticate(caller.userId(), request, session);
     }
 }

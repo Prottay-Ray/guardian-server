@@ -3,7 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.CreateProjectRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateProjectRequest;
 import io.github.prottayray.guardian.server.responsedto.ProjectListResponse;
@@ -38,14 +38,14 @@ public class ProjectController {
 
     @GetMapping
     @Operation(operationId = "listProjects", summary = "List the projects that the caller can see")
-    ProjectListResponse list(SessionIdentity identity) {
-        return projectService.list(identity);
+    ProjectListResponse list(Caller caller) {
+        return projectService.list(caller);
     }
 
     @GetMapping("/{projectId}")
     @Operation(operationId = "getProject", summary = "Get a project")
-    ProjectResponse get(@PathVariable long projectId, SessionIdentity identity) {
-        return projectService.get(projectId, identity);
+    ProjectResponse get(@PathVariable long projectId, Caller caller) {
+        return projectService.get(projectId, caller);
     }
 
     @PostMapping
@@ -54,43 +54,43 @@ public class ProjectController {
             operationId = "createProject",
             summary = "Add a project",
             description = "The caller becomes its manager.")
-    ProjectResponse create(@Valid @RequestBody CreateProjectRequest request, SessionIdentity identity) {
-        return projectService.create(request, identity);
+    ProjectResponse create(@Valid @RequestBody CreateProjectRequest request, Caller caller) {
+        return projectService.create(request, caller);
     }
 
     @PatchMapping("/{projectId}")
     @Operation(operationId = "updateProject", summary = "Change the name or description of a project")
     ProjectResponse update(
-            @PathVariable long projectId, @Valid @RequestBody UpdateProjectRequest request, SessionIdentity identity) {
-        return projectService.update(projectId, request, identity);
+            @PathVariable long projectId, @Valid @RequestBody UpdateProjectRequest request, Caller caller) {
+        return projectService.update(projectId, request, caller);
     }
 
     @DeleteMapping("/{projectId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "deleteProject", summary = "Delete a project without flows")
     @ApiErrors({ErrorCode.PROJECT_IN_USE, ErrorCode.LAST_PROJECT})
-    void delete(@PathVariable long projectId, SessionIdentity identity) {
-        projectService.delete(projectId, identity);
+    void delete(@PathVariable long projectId, Caller caller) {
+        projectService.delete(projectId, caller);
     }
 
     @GetMapping("/{projectId}/services")
     @Operation(operationId = "listProjectServices", summary = "List the services that flows of a project may use")
-    ProjectServiceListResponse listServices(@PathVariable long projectId, SessionIdentity identity) {
-        return projectAssignmentService.list(projectId, identity);
+    ProjectServiceListResponse listServices(@PathVariable long projectId, Caller caller) {
+        return projectAssignmentService.list(projectId, caller);
     }
 
     @PutMapping("/{projectId}/services/{serviceId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "assignServiceToProject", summary = "Let the flows of a project use a service")
-    void assignService(@PathVariable long projectId, @PathVariable long serviceId, SessionIdentity identity) {
-        projectAssignmentService.assign(projectId, serviceId, identity);
+    void assignService(@PathVariable long projectId, @PathVariable long serviceId, Caller caller) {
+        projectAssignmentService.assign(projectId, serviceId, caller);
     }
 
     @DeleteMapping("/{projectId}/services/{serviceId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "removeServiceFromProject", summary = "Stop the flows of a project from using a service")
     @ApiErrors(ErrorCode.SERVICE_IN_USE)
-    void removeService(@PathVariable long projectId, @PathVariable long serviceId, SessionIdentity identity) {
-        projectAssignmentService.remove(projectId, serviceId, identity);
+    void removeService(@PathVariable long projectId, @PathVariable long serviceId, Caller caller) {
+        projectAssignmentService.remove(projectId, serviceId, caller);
     }
 }

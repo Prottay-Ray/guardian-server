@@ -1,8 +1,8 @@
 package io.github.prottayray.guardian.server.config;
 
 import io.github.prottayray.guardian.server.constant.ApiDocumentation;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfig {
 
     static {
-        SpringDocUtils.getConfig().addRequestWrapperToIgnore(SessionIdentity.class, SdkIdentity.class);
+        SpringDocUtils.getConfig().addRequestWrapperToIgnore(Caller.class, SdkIdentity.class);
     }
 
     @Bean

@@ -6,7 +6,7 @@ import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.FlowMemberRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
@@ -38,31 +38,31 @@ public class AccessService {
     private final FlowMemberRepository flowMembers;
     private final AccessLevelService levels;
 
-    public Flow requireFlow(long flowId, AccessLevel needed, SessionIdentity caller) {
+    public Flow requireFlow(long flowId, AccessLevel needed, Caller caller) {
         Flow flow = flows.findById(flowId).orElseThrow(() -> new ResourceNotFoundException(FLOW_RESOURCE));
         requireLevel(flow, needed, caller);
         return flow;
     }
 
-    public void requireLevel(Flow flow, AccessLevel needed, SessionIdentity caller) {
+    public void requireLevel(Flow flow, AccessLevel needed, Caller caller) {
         AccessLevel actual = levels.onFlows(List.of(flow), caller).get(flow.getId());
         requireLevel(FLOW_RESOURCE, actual, needed, caller);
     }
 
-    public Project requireProject(long projectId, AccessLevel needed, SessionIdentity caller) {
+    public Project requireProject(long projectId, AccessLevel needed, Caller caller) {
         Project project =
                 projects.findById(projectId).orElseThrow(() -> new ResourceNotFoundException(PROJECT_RESOURCE));
         requireLevel(project, needed, caller);
         return project;
     }
 
-    public void requireLevel(Project project, AccessLevel needed, SessionIdentity caller) {
+    public void requireLevel(Project project, AccessLevel needed, Caller caller) {
         AccessLevel actual = levels.onProjects(List.of(project.getId()), caller).get(project.getId());
         requireLevel(PROJECT_RESOURCE, actual, needed, caller);
     }
 
     // Access to a flow reveals its project, so a missing level is no secret here.
-    public void requireProjectOf(Flow flow, AccessLevel needed, SessionIdentity caller) {
+    public void requireProjectOf(Flow flow, AccessLevel needed, Caller caller) {
         long projectId = flow.getProjectId();
         AccessLevel actual = levels.onProjects(List.of(projectId), caller).get(projectId);
         if (actual == null || !actual.includes(needed)) {
@@ -71,20 +71,19 @@ public class AccessService {
     }
 
     // Someone who only has access to a flow needs to know which services its project may use.
-    public void requireServicesOfProject(long projectId, SessionIdentity caller) {
+    public void requireServicesOfProject(long projectId, Caller caller) {
         if (!flowMembers.existsInProject(caller.userId(), projectId)) {
             requireProject(projectId, AccessLevel.VIEWER, caller);
         }
     }
 
-    public void requireProjectCreation(SessionIdentity caller) {
+    public void requireProjectCreation(Caller caller) {
         if (!caller.admin() && !projectMembers.existsByUserIdAndAccessLevel(caller.userId(), AccessLevel.MANAGER)) {
             throw denied(AccessLevel.MANAGER, caller);
         }
     }
 
-    private static void requireLevel(
-            String resource, @Nullable AccessLevel actual, AccessLevel needed, SessionIdentity caller) {
+    private static void requireLevel(String resource, @Nullable AccessLevel actual, AccessLevel needed, Caller caller) {
         if (actual == null) {
             log.debug("User {} has no access to the requested {}", caller.userId(), resource);
             throw new ResourceNotFoundException(resource);
@@ -94,7 +93,7 @@ public class AccessService {
         }
     }
 
-    private static ApiException denied(AccessLevel needed, SessionIdentity caller) {
+    private static ApiException denied(AccessLevel needed, Caller caller) {
         log.debug("User {} lacks the access level {}", caller.userId(), needed);
         return new ApiException(
                 ErrorCode.ACCESS_DENIED, "A higher access level is required", Map.of("requiredLevel", needed));

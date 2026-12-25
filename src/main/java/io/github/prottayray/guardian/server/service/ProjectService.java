@@ -10,8 +10,8 @@ import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.mapper.ProjectMapper;
 import io.github.prottayray.guardian.server.model.AuditEntry;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.ProjectStatistics;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
@@ -46,18 +46,18 @@ public class ProjectService {
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public ProjectListResponse list(SessionIdentity caller) {
+    public ProjectListResponse list(Caller caller) {
         List<Project> rows = projects.findVisible(caller.userId(), caller.admin());
         log.debug("Listed {} projects", rows.size());
         return new ProjectListResponse(toResponses(rows, caller));
     }
 
     @Transactional(readOnly = true)
-    public ProjectResponse get(long id, SessionIdentity caller) {
+    public ProjectResponse get(long id, Caller caller) {
         return toResponse(access.requireProject(id, AccessLevel.VIEWER, caller), caller);
     }
 
-    public ProjectResponse create(CreateProjectRequest request, SessionIdentity caller) {
+    public ProjectResponse create(CreateProjectRequest request, Caller caller) {
         access.requireProjectCreation(caller);
         requireNameAvailable(request.name());
         Project project = projects.saveAndFlush(new Project(request.name(), request.description()));
@@ -70,7 +70,7 @@ public class ProjectService {
         return toResponse(project, caller);
     }
 
-    public ProjectResponse update(long id, UpdateProjectRequest request, SessionIdentity caller) {
+    public ProjectResponse update(long id, UpdateProjectRequest request, Caller caller) {
         Project project = projectLocks.lockForChange(id, caller);
         if (request.name() != null && !request.name().equalsIgnoreCase(project.getName())) {
             requireNameAvailable(request.name());
@@ -83,7 +83,7 @@ public class ProjectService {
         return toResponse(projects.saveAndFlush(project), caller);
     }
 
-    public void delete(long id, SessionIdentity caller) {
+    public void delete(long id, Caller caller) {
         advisoryLocks.lockUntilCommit(AdvisoryLocks.PROJECT_DELETION);
         Project project = projectLocks.lockForChange(id, caller);
         if (flows.existsByProjectId(id)) {
@@ -97,11 +97,11 @@ public class ProjectService {
         log.info("User {} deleted project {}", caller.userId(), id);
     }
 
-    private ProjectResponse toResponse(Project project, SessionIdentity caller) {
+    private ProjectResponse toResponse(Project project, Caller caller) {
         return toResponses(List.of(project), caller).get(0);
     }
 
-    private List<ProjectResponse> toResponses(List<Project> rows, SessionIdentity caller) {
+    private List<ProjectResponse> toResponses(List<Project> rows, Caller caller) {
         List<Long> ids = rows.stream().map(Project::getId).toList();
         Map<Long, AccessLevel> levels = accessLevels.onProjects(ids, caller);
         Map<Long, ProjectStatistics> statistics = projects.findStatistics(ids).stream()

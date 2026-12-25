@@ -1,8 +1,8 @@
 package io.github.prottayray.guardian.server.config;
 
+import io.github.prottayray.guardian.server.security.CallerArgumentResolver;
 import io.github.prottayray.guardian.server.security.RateLimitInterceptor;
 import io.github.prottayray.guardian.server.security.RecentAuthenticationInterceptor;
-import io.github.prottayray.guardian.server.security.SessionIdentityArgumentResolver;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
@@ -25,6 +25,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
-        resolvers.add(new SessionIdentityArgumentResolver());
+        resolvers.add(new CallerArgumentResolver());
     }
 }

@@ -1,7 +1,7 @@
 package io.github.prottayray.guardian.server.controller;
 
 import io.github.prottayray.guardian.server.constant.ApiPaths;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.responsedto.FlowRolloutResponse;
 import io.github.prottayray.guardian.server.service.FlowRolloutService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,7 +23,7 @@ public class FlowRolloutController {
             operationId = "getFlowRollout",
             summary = "Say how many instances already have the current settings of a flow",
             description = "Ask again every few seconds after a change until all connected instances have it.")
-    FlowRolloutResponse get(@PathVariable long flowId, @PathVariable long environmentId, SessionIdentity identity) {
-        return flowRolloutService.get(flowId, environmentId, identity);
+    FlowRolloutResponse get(@PathVariable long flowId, @PathVariable long environmentId, Caller caller) {
+        return flowRolloutService.get(flowId, environmentId, caller);
     }
 }

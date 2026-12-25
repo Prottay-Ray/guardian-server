@@ -7,7 +7,7 @@ import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.ProjectMapper;
 import io.github.prottayray.guardian.server.model.ActorNames;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.ProjectServiceAssignmentRepository;
 import io.github.prottayray.guardian.server.responsedto.ProjectServiceListResponse;
@@ -41,7 +41,7 @@ public class ProjectAssignmentService {
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public ProjectServiceListResponse list(long projectId, SessionIdentity caller) {
+    public ProjectServiceListResponse list(long projectId, Caller caller) {
         access.requireProject(projectId, AccessLevel.VIEWER, caller);
         List<ProjectServiceAssignment> rows = assignments.findByProjectId(projectId);
         Map<Long, ManagedService> servicesById =
@@ -58,7 +58,7 @@ public class ProjectAssignmentService {
                 .toList());
     }
 
-    public void assign(long projectId, long serviceId, SessionIdentity caller) {
+    public void assign(long projectId, long serviceId, Caller caller) {
         projectLocks.lockForChange(projectId, caller);
         if (!services.existsById(serviceId)) {
             throw new ResourceNotFoundException(SERVICE_RESOURCE);
@@ -70,7 +70,7 @@ public class ProjectAssignmentService {
         }
     }
 
-    public void remove(long projectId, long serviceId, SessionIdentity caller) {
+    public void remove(long projectId, long serviceId, Caller caller) {
         projectLocks.lockForChange(projectId, caller);
         ProjectServiceAssignment assignment = assignments
                 .findById(new ProjectServiceAssignment.Key(projectId, serviceId))

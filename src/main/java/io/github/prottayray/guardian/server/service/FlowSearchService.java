@@ -2,9 +2,9 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.mapper.FlowCursorMapper;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.FlowCursor;
 import io.github.prottayray.guardian.server.model.FlowOrder;
-import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.FlowSearchRepository;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.FlowSearchRequest;
@@ -27,8 +27,7 @@ public class FlowSearchService {
     private final FlowSearchRepository flows;
     private final FlowResponseAssembler responses;
 
-    public CursorPageResponse<FlowResponse> search(
-            FlowSearchRequest search, CursorPageRequest page, SessionIdentity caller) {
+    public CursorPageResponse<FlowResponse> search(FlowSearchRequest search, CursorPageRequest page, Caller caller) {
         FlowOrder order = search.order();
         FlowCursor after = page.hasCursor() ? FlowCursor.decode(page.cursor(), order) : null;
         List<Flow> rows = flows.find(search.filter(), caller, order, after, page.fetchLimit());
