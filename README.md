@@ -146,7 +146,7 @@ To rotate the master key, add the new one as `GUARDIAN_SECRETS_KEYS_K2`, set `GU
 
 ## API
 
-The OpenAPI document is at `/v3/api-docs` and Swagger UI at `/swagger-ui.html`, both after signing in.
+The OpenAPI document at `/v3/api-docs` describes every endpoint with the errors it can answer with, and `/swagger-ui.html` shows it as a page. Both need a session.
 
 ### Console
 
@@ -155,8 +155,6 @@ Endpoints are under `/api/v1`.
 1. `GET /api/v1/auth/csrf` sets the `XSRF-TOKEN` cookie. Send its value as `X-XSRF-TOKEN` on every write.
 2. `POST /api/v1/auth/login` takes form fields `email` and `password` and returns 204. The CSRF token changes at login, so call `/auth/csrf` again.
 3. `POST /api/v1/auth/logout` returns 204.
-
-The OpenAPI document at `/v3/api-docs` describes every endpoint with the errors it can answer with. `/swagger-ui.html` shows it as a page. Both need a session.
 
 Errors are `application/problem+json` with a stable `code`, and some codes have additional fields. Lists take `limit` and `cursor` and return `nextCursor`.
 
