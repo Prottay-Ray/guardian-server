@@ -33,15 +33,42 @@ public class SecretEncryptionService {
     }
 
     public byte[] decrypt(ServiceCredential credential) {
+        Matcher parts = read(credential);
+        SecretKey key = masterKeys
+                .find(parts.group(1))
+                .orElseThrow(() -> new IllegalStateException(
+                        "The master key of credential " + credential.getId() + " is not configured"));
+        return AesGcm.decrypt(key, Base64Url.decode(parts.group(2)), associatedData(credential.getServiceId()));
+    }
+
+    public String keyIdOf(ServiceCredential credential) {
+        return read(credential).group(1);
+    }
+
+    public boolean hasKeyOf(ServiceCredential credential) {
+        return masterKeys.find(keyIdOf(credential)).isPresent();
+    }
+
+    // Tries it, because another key can be configured under the same ID.
+    public boolean isReadable(ServiceCredential credential) {
+        if (!hasKeyOf(credential)) {
+            return false;
+        }
+        try {
+            decrypt(credential);
+            return true;
+        } catch (IllegalStateException exception) {
+            log.debug("Credential {} cannot be decrypted", credential.getId());
+            return false;
+        }
+    }
+
+    private static Matcher read(ServiceCredential credential) {
         Matcher matcher = FORMAT.matcher(credential.getSecretCiphertext());
         if (!matcher.matches()) {
             throw new IllegalStateException("Credential " + credential.getId() + " has no readable ciphertext");
         }
-        SecretKey key = masterKeys
-                .find(matcher.group(1))
-                .orElseThrow(() -> new IllegalStateException(
-                        "The master key of credential " + credential.getId() + " is not configured"));
-        return AesGcm.decrypt(key, Base64Url.decode(matcher.group(2)), associatedData(credential.getServiceId()));
+        return matcher;
     }
 
     private static byte[] associatedData(long serviceId) {

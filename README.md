@@ -113,10 +113,11 @@ An account is an administrator or a member. Members only see projects and flows 
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GUARDIAN_DB_URL`, `GUARDIAN_DB_USERNAME`, `GUARDIAN_DB_PASSWORD` | local compose values | PostgreSQL |
-| `GUARDIAN_REDIS_HOST`, `GUARDIAN_REDIS_PORT`, `GUARDIAN_REDIS_PASSWORD` | `localhost`, `6379`, empty | Redis; use the `noeviction` policy |
-| `GUARDIAN_MASTER_KEY` | required | Base64 of 32 bytes |
+| `GUARDIAN_DB_URL`, `GUARDIAN_DB_USERNAME`, `GUARDIAN_DB_PASSWORD` | local compose values | [PostgreSQL](#postgresql) |
+| `GUARDIAN_REDIS_HOST`, `GUARDIAN_REDIS_PORT` | `localhost`, `6379` | [Redis](#redis), which has more variables; use the `noeviction` policy |
+| `GUARDIAN_MASTER_KEY` | required | Base64 of 32 bytes. The [master key](#master-key) with the ID `k1` |
 | `GUARDIAN_MASTER_KEY_ID` | `k1` | ID of the key used for new secrets |
+| `GUARDIAN_LOST_MASTER_KEYS` | empty | IDs of keys that nobody has any more |
 | `GUARDIAN_CONSOLE_URL` | `https://localhost:3000` | Base URL of password links and of links to flows |
 | `GUARDIAN_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `GUARDIAN_TRUSTED_PROXIES` | empty | Addresses and ranges of the proxies in front of Guardian, separated by commas. See [Behind a proxy](#behind-a-proxy) |
@@ -345,7 +346,18 @@ Guardian can send password links through any SMTP server. This is optional. With
 
 ### Master key
 
-To rotate the master key, add the new one as `GUARDIAN_SECRETS_KEYS_K2`, set `GUARDIAN_MASTER_KEY_ID=k2`, and keep the old key while credentials encrypted with it exist.
+The master key encrypts the secrets of all credentials, and nothing else. To replace it without a new credential for any service:
+
+1. Create a key with `openssl rand -base64 32` and add it to every instance as `GUARDIAN_SECRETS_KEYS_K2`. Restart them. They still use the old key, but can read what the new one encrypts.
+2. Set `GUARDIAN_MASTER_KEY_ID=k2` and restart. New secrets now use the new key.
+3. Call `POST /api/v1/master-keys/re-encrypt` as an administrator. It encrypts all secrets again with the new key. The secrets stay the same, so services notice nothing.
+4. `GET /api/v1/master-keys` shows how many credentials still use each key. When `removable` is `true` for the old one, remove `GUARDIAN_MASTER_KEY` and restart.
+
+The next key is then `GUARDIAN_SECRETS_KEYS_K3`. An ID has lower case letters and digits, and is never used for another key.
+
+- **A key that is removed too early** stops the server at the start, with a message that names the key and the number of credentials. So does another key under the same ID. Instances that still run are not affected.
+- **When nobody has the key any more**, name it in `GUARDIAN_LOST_MASTER_KEYS=k1`. The server then starts, and refuses the services whose credentials used it until somebody rotates them.
+- Copies of the database from before step 3 still need the old key. Keep it in a safe place for as long as you keep them.
 
 ## API
 
@@ -405,7 +417,7 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 | `POST /api/v1/auth/set-password` | Sets the password |
 | `GET /api/v1/auth/options` | Says whether email is on. Works without signing in |
 
-- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, creating, rotating or revoking a credential, a new token for a coding agent, and the allowed networks of a service. `POST /api/v1/auth/reauthenticate` confirms the password.
+- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, creating, rotating or revoking a credential, a new token for a coding agent, the allowed networks of a service, and encrypting all secrets again. `POST /api/v1/auth/reauthenticate` confirms the password.
 - `delivery` of a link is `EMAILED`, `EMAIL_DISABLED` or `EMAIL_FAILED`. In the last two cases the answer contains the `url` to pass on.
 - After adding a user, `passwordLink` is null when email is off.
 - `forgot-password` answers 202 for every address, so it does not reveal who has an account. An address gets three emails in 15 minutes at most. After that the answer is 429, also for an address without an account. When email is off, it answers 409 `EMAIL_DISABLED`.

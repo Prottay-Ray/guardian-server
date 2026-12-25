@@ -81,6 +81,8 @@ class AuthorizationTest extends FlowIntegrationTest {
     private static final List<Endpoint> FOR_ADMINS = List.of(
             new Endpoint("GET", "/api/v1/agent-tokens/all"),
             new Endpoint("GET", "/api/v1/audit-events"),
+            new Endpoint("GET", "/api/v1/master-keys"),
+            new Endpoint("POST", "/api/v1/master-keys/re-encrypt"),
             new Endpoint("GET", "/api/v1/users"),
             new Endpoint(
                     "POST", "/api/v1/users", Map.of("email", "x@guardian.test", "displayName", "x", "role", "MEMBER")),

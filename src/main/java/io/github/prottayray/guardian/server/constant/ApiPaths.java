@@ -31,6 +31,7 @@ public final class ApiPaths {
     public static final String EDITOR_SESSIONS = "/api/v1/editor-sessions";
     public static final String AUDIT_EVENTS = "/api/v1/audit-events";
     public static final String AGENT_TOKENS = "/api/v1/agent-tokens";
+    public static final String MASTER_KEYS = "/api/v1/master-keys";
     public static final String MCP = "/mcp";
     public static final String SDK = "/sdk/v1";
     public static final String SDK_FLOWS = SDK + "/flows";

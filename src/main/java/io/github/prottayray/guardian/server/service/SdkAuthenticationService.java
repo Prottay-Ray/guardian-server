@@ -52,6 +52,7 @@ public class SdkAuthenticationService {
                 .orElseThrow(() -> new SdkAuthenticationException(
                         SdkRejection.CREDENTIAL, "unknown, expired or revoked credential, or inactive environment"));
         requireAllowedNetwork(new ServiceEnvironment(service.getId(), credential.getEnvironmentId()), address);
+        requireMasterKey(credential);
         requireSignature(request.sign(secretEncryption.decrypt(credential)), signature);
         reserveNonce(credential.getId(), request.nonce());
         log.debug("Authenticated service {} with credential {}", service.getId(), credential.getId());
@@ -77,6 +78,15 @@ public class SdkAuthenticationService {
         if (!NetworkRange.allows(ranges, address)) {
             throw new SdkAuthenticationException(
                     SdkRejection.NETWORK, "%s is not in an allowed network of %s".formatted(address, target));
+        }
+    }
+
+    private void requireMasterKey(ServiceCredential credential) {
+        if (!secretEncryption.hasKeyOf(credential)) {
+            throw new SdkAuthenticationException(
+                    SdkRejection.CREDENTIAL,
+                    "the master key %s of credential %d is not configured"
+                            .formatted(secretEncryption.keyIdOf(credential), credential.getId()));
         }
     }
 

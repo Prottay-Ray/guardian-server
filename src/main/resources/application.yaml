@@ -188,7 +188,8 @@ guardian:
     active-key-id: ${GUARDIAN_MASTER_KEY_ID:k1}
     # More keys come from variables such as GUARDIAN_SECRETS_KEYS_K2. MasterKeyRing ignores an empty one.
     keys:
-      k1: ${GUARDIAN_MASTER_KEY}
+      k1: ${GUARDIAN_MASTER_KEY:}
+    lost-keys: ${GUARDIAN_LOST_MASTER_KEYS:}
   editor:
     session-ttl: 24h
   sdk:

@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.entity;
 
 import io.github.prottayray.guardian.server.enums.CredentialStatus;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
@@ -31,6 +32,8 @@ public class ServiceCredential {
 
     private Long environmentId;
 
+    // Only MasterKeyService replaces it. Otherwise another change at the same time could bring the earlier one back.
+    @Column(updatable = false)
     private String secretCiphertext;
 
     @Enumerated(EnumType.STRING)

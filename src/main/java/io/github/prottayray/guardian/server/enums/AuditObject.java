@@ -7,5 +7,6 @@ public enum AuditObject {
     SERVICE,
     ENVIRONMENT,
     AGENT_TOKEN,
+    MASTER_KEY,
     AUDIT_LOG
 }

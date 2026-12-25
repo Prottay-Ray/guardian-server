@@ -53,6 +53,7 @@ import io.github.prottayray.guardian.server.service.FlowMemberService;
 import io.github.prottayray.guardian.server.service.FlowPublicationService;
 import io.github.prottayray.guardian.server.service.FlowService;
 import io.github.prottayray.guardian.server.service.ManagedServiceService;
+import io.github.prottayray.guardian.server.service.MasterKeyService;
 import io.github.prottayray.guardian.server.service.PasswordLinkDeliveryService;
 import io.github.prottayray.guardian.server.service.PasswordService;
 import io.github.prottayray.guardian.server.service.ProjectAssignmentService;
@@ -148,6 +149,8 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "MasterKeyRing.activeKey",
             "MasterKeyRing.find",
             "MasterKeyRing.getActiveKeyId",
+            "MasterKeyRing.ids",
+            "MasterKeyRing.statusOf",
             "MeterService.countAgentCall",
             "MeterService.countEmail",
             "MeterService.countSdkRejection",
@@ -174,6 +177,9 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "SdkInstanceService.summarize",
             "SecretEncryptionService.decrypt",
             "SecretEncryptionService.encrypt",
+            "SecretEncryptionService.hasKeyOf",
+            "SecretEncryptionService.isReadable",
+            "SecretEncryptionService.keyIdOf",
             "ServiceUsageService.requireUnused",
             "SessionService.end",
             "SessionService.isValid",
@@ -234,6 +240,9 @@ class AgentLimitsTest extends FlowIntegrationTest {
 
     @Autowired
     private ManagedServiceService managedServiceService;
+
+    @Autowired
+    private MasterKeyService masterKeyService;
 
     @Autowired
     private PasswordLinkDeliveryService passwordLinkDeliveryService;
@@ -416,6 +425,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
     }
 
     private void describeServicesAndEnvironments() {
+        refused.put("MasterKeyService.reEncrypt", () -> masterKeyService.reEncrypt(agent));
         refused.put(
                 "ManagedServiceService.create",
                 () -> managedServiceService.create(new CreateServiceRequest("x", null, null)));

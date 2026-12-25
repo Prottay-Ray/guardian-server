@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.properties.SecretsProperties;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -48,12 +49,14 @@ class SecretEncryptionServiceTest {
     @Test
     void whenMasterKeyIsMissingOrTooShort_thenStartupFails() {
         assertThatThrownBy(() -> encryptionWith("k2", Map.of("k1", KEY_1))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> encryptionWith("k1", Map.of("k1", "")))
+                .hasMessageContaining("Set GUARDIAN_MASTER_KEY");
         assertThatThrownBy(() -> encryptionWith("k1", Map.of("k1", "c2hvcnQ=")))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     private static SecretEncryptionService encryptionWith(String activeKeyId, Map<String, String> keys) {
-        return new SecretEncryptionService(new MasterKeyRing(new SecretsProperties(activeKeyId, keys)));
+        return new SecretEncryptionService(new MasterKeyRing(new SecretsProperties(activeKeyId, keys, List.of())));
     }
 
     private static ServiceCredential credential(long serviceId, String ciphertext) {

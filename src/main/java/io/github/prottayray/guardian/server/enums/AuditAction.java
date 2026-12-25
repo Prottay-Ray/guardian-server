@@ -5,7 +5,8 @@ import java.util.Set;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-// The names are stored and part of the API, so they never change.
+// The names are stored and part of the API, so they never change. There is one for each thing that people can do.
+@SuppressWarnings("PMD.ExcessivePublicCount")
 @Getter
 @RequiredArgsConstructor
 public enum AuditAction {
@@ -50,6 +51,7 @@ public enum AuditAction {
     ENVIRONMENT_DELETED(AuditObject.ENVIRONMENT),
     AGENT_TOKEN_CREATED(AuditObject.AGENT_TOKEN),
     AGENT_TOKEN_REVOKED(AuditObject.AGENT_TOKEN),
+    SECRETS_RE_ENCRYPTED(AuditObject.MASTER_KEY),
     SIGN_IN_FAILURES_OMITTED(AuditObject.AUDIT_LOG),
     AUDIT_EVENTS_REMOVED(AuditObject.AUDIT_LOG);
 

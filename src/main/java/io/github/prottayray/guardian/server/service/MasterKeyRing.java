@@ -1,10 +1,13 @@
 package io.github.prottayray.guardian.server.service;
 
+import io.github.prottayray.guardian.server.enums.MasterKeyStatus;
 import io.github.prottayray.guardian.server.properties.SecretsProperties;
 import io.github.prottayray.guardian.server.util.AesGcm;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -20,20 +23,41 @@ public class MasterKeyRing {
     private final String activeKeyId;
 
     private final Map<String, SecretKey> keys;
+    private final Set<String> lostKeys;
 
     public MasterKeyRing(SecretsProperties properties) {
         activeKeyId = properties.activeKeyId();
         keys = properties.keys().entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(
                         Map.Entry::getKey, entry -> decode(entry.getKey(), entry.getValue())));
+        lostKeys = Set.copyOf(properties.lostKeys());
+        if (keys.isEmpty()) {
+            throw new IllegalStateException(
+                    "No master key is configured. Set GUARDIAN_MASTER_KEY to the Base64 of 32 random bytes");
+        }
         if (!keys.containsKey(activeKeyId)) {
-            throw new IllegalStateException("No master key is configured for the active key ID " + activeKeyId);
+            throw new IllegalStateException("No master key is configured for the active key ID " + activeKeyId
+                    + ". The configured IDs are " + new TreeSet<>(keys.keySet()));
         }
         log.info("Loaded {} master keys, {} is active", keys.size(), activeKeyId);
     }
 
     public SecretKey activeKey() {
         return keys.get(activeKeyId);
+    }
+
+    public Set<String> ids() {
+        return new TreeSet<>(keys.keySet());
+    }
+
+    public MasterKeyStatus statusOf(String keyId) {
+        if (keyId.equals(activeKeyId)) {
+            return MasterKeyStatus.ACTIVE;
+        }
+        if (keys.containsKey(keyId)) {
+            return MasterKeyStatus.OLD;
+        }
+        return lostKeys.contains(keyId) ? MasterKeyStatus.LOST : MasterKeyStatus.MISSING;
     }
 
     public Optional<SecretKey> find(String keyId) {

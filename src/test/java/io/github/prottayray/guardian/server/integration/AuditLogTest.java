@@ -42,6 +42,7 @@ class AuditLogTest extends FlowIntegrationTest {
             AuditAction.PASSWORD_LINK_REQUESTED,
             AuditAction.EMERGENCY_SIGNED_IN,
             AuditAction.USER_LINKED,
+            AuditAction.SECRETS_RE_ENCRYPTED,
             AuditAction.SIGN_IN_FAILURES_OMITTED,
             AuditAction.AUDIT_EVENTS_REMOVED);
     private static final Set<String> AUDITED = Set.of(
@@ -65,6 +66,7 @@ class AuditLogTest extends FlowIntegrationTest {
             "updateEnvironment",
             "deleteEnvironment",
             "createCredential",
+            "reEncryptSecrets",
             "rotateCredential",
             "revokeCredential",
             "createService",
