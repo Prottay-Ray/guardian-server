@@ -33,7 +33,7 @@ public class ApiClient {
     private final String baseUrl;
 
     public ApiClient(int port) {
-        baseUrl = "http://localhost:" + port;
+        baseUrl = "http://127.0.0.1:" + port;
         get("/api/v1/auth/csrf");
     }
 

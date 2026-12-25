@@ -5,6 +5,8 @@ logging:
     com.icegreen.greenmail: WARN
 
 server:
+  # On macOS, a program that listens on this address can take the requests of a server that listens on all addresses.
+  address: 127.0.0.1
   servlet:
     session:
       cookie:
