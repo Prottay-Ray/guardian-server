@@ -35,12 +35,12 @@ public class FlowSearchRepository {
               select 1 from Stage s
               where s.serviceId = :serviceId
                 and (s.flowVersionId = n.id or s.flowVersionId in (
-                  select e.state.flowVersionId from FlowEnvironment e where e.flowId = f.id)))""";
+                  select setting.state.flowVersionId from FlowSetting setting where setting.flowId = f.id)))""";
     private static final String IS_PUBLISHED = """
             exists (
-              select 1 from FlowEnvironment e
-              where e.flowId = f.id and e.state.enabled
-                and (:environmentId is null or e.environmentId = :environmentId))""";
+              select 1 from FlowSetting setting
+              where setting.flowId = f.id and setting.state.enabled
+                and (:environmentId is null or setting.environmentId = :environmentId))""";
 
     private static final String IN_VISIBLE_PROJECT =
             "exists (select 1 from ProjectMember m where m.projectId = f.projectId and m.userId = :userId)";
@@ -50,7 +50,8 @@ public class FlowSearchRepository {
             FlowSort.NAME, "lower(f.name)",
             FlowSort.CREATED_AT, "f.createdAt",
             FlowSort.MODIFIED_AT, "f.modifiedAt",
-            FlowSort.PUBLISHED_AT, "(select max(e.publishedAt) from FlowEnvironment e where e.flowId = f.id)",
+            FlowSort.PUBLISHED_AT,
+                    "(select max(setting.publishedAt) from FlowSetting setting where setting.flowId = f.id)",
             FlowSort.NEWEST_VERSION_MODIFIED_AT, "n.modifiedAt");
 
     private final EntityManager entityManager;

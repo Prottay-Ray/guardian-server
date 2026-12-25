@@ -107,7 +107,7 @@ class CredentialTest extends IntegrationTest {
         assertThat(older.pull(null).status()).isEqualTo(200);
         assertThat(newer.pull(null).status()).isEqualTo(200);
 
-        jdbc.sql("update service_credential set expires_at = valid_from where status = 'RETIRING'")
+        jdbc.sql("update service_credential set expires_at = created_at where status = 'RETIRING'")
                 .update();
         assertThat(older.pull(null).code()).isEqualTo("SDK_AUTHENTICATION_FAILED");
         assertThat(newer.pull(null).status()).isEqualTo(200);

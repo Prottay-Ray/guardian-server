@@ -12,11 +12,12 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// Publishing means choosing the version; the mode, audiences and switch can change without it.
+// What a flow does in an environment. Publishing means choosing the version; the mode, audiences and switch can change
+// without it.
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class FlowEnvironment {
+public class FlowSetting {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,7 +42,7 @@ public class FlowEnvironment {
 
     private Instant modifiedAt;
 
-    public FlowEnvironment(long flowId, long environmentId, PublicationState state, PublicationNote note) {
+    public FlowSetting(long flowId, long environmentId, PublicationState state, PublicationNote note) {
         this.flowId = flowId;
         this.environmentId = environmentId;
         apply(state, note);

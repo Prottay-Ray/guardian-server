@@ -2,8 +2,8 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Environment;
 import io.github.prottayray.guardian.server.entity.Flow;
-import io.github.prottayray.guardian.server.entity.FlowEnvironment;
 import io.github.prottayray.guardian.server.entity.FlowPublication;
+import io.github.prottayray.guardian.server.entity.FlowSetting;
 import io.github.prottayray.guardian.server.entity.PublicationState;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.exception.StaleEditException;
@@ -12,8 +12,8 @@ import io.github.prottayray.guardian.server.model.PublicationNote;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.model.SettingReference;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
-import io.github.prottayray.guardian.server.repository.FlowEnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
+import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
@@ -32,7 +32,7 @@ public class FlowPublicationService {
 
     private final FlowLockService flowLocks;
     private final EnvironmentRepository environments;
-    private final FlowEnvironmentRepository settings;
+    private final FlowSettingRepository settings;
     private final FlowPublicationRepository publications;
     private final PublicationCheckService checks;
     private final FlowResponseAssembler responses;
@@ -43,14 +43,14 @@ public class FlowPublicationService {
         PublicationState state = PublicationMapper.toState(request);
         checks.requireAllowed(flow, environmentId, null, state);
         PublicationNote note = note(caller, request.comment());
-        FlowEnvironment setting = settings.saveAndFlush(new FlowEnvironment(flowId, environmentId, state, note));
+        FlowSetting setting = settings.saveAndFlush(new FlowSetting(flowId, environmentId, state, note));
         record(setting, null, state, note);
         return responses.toResponse(flow, caller);
     }
 
     public FlowResponse update(SettingReference reference, UpdateSettingRequest request, SessionIdentity caller) {
         Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
-        FlowEnvironment setting = requireCurrent(reference, request.revision());
+        FlowSetting setting = requireCurrent(reference, request.revision());
         PublicationState before = setting.getState();
         PublicationState after = PublicationMapper.toState(request);
         if (after.equals(before)) {
@@ -67,7 +67,7 @@ public class FlowPublicationService {
 
     public FlowResponse remove(SettingReference reference, long revision, SessionIdentity caller) {
         Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
-        FlowEnvironment setting = requireCurrent(reference, revision);
+        FlowSetting setting = requireCurrent(reference, revision);
         settings.delete(setting);
         settings.flush();
         record(setting, setting.getState(), null, note(caller, null));
@@ -80,8 +80,8 @@ public class FlowPublicationService {
         return flowLocks.lockForChange(flowId, environment.getType().getPublishingLevel(), caller);
     }
 
-    private FlowEnvironment requireCurrent(SettingReference reference, long revision) {
-        FlowEnvironment setting = settings.findByIdAndFlowIdAndEnvironmentId(
+    private FlowSetting requireCurrent(SettingReference reference, long revision) {
+        FlowSetting setting = settings.findByIdAndFlowIdAndEnvironmentId(
                         reference.settingId(), reference.flowId(), reference.environmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Setting"));
         if (setting.getRevision() != revision) {
@@ -95,11 +95,11 @@ public class FlowPublicationService {
     }
 
     private void record(
-            FlowEnvironment setting,
+            FlowSetting setting,
             @Nullable PublicationState before,
             @Nullable PublicationState after,
             PublicationNote note) {
-        publications.save(new FlowPublication(setting.getFlowId(), setting.getEnvironmentId(), before, after, note));
+        publications.save(new FlowPublication(setting, before, after, note));
         log.info(
                 "User {} changed setting {} of flow {} in environment {} from {} to {}",
                 note.actorId(),

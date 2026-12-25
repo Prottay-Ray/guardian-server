@@ -27,6 +27,9 @@ public class FlowPublication {
 
     private Long environmentId;
 
+    // The setting may have been removed since.
+    private Long settingId;
+
     @Embedded
     @AttributeOverride(name = "flowVersionId", column = @Column(name = "previous_version_id"))
     @AttributeOverride(
@@ -46,13 +49,10 @@ public class FlowPublication {
     private Instant publishedAt;
 
     public FlowPublication(
-            long flowId,
-            long environmentId,
-            PublicationState previousState,
-            PublicationState newState,
-            PublicationNote note) {
-        this.flowId = flowId;
-        this.environmentId = environmentId;
+            FlowSetting setting, PublicationState previousState, PublicationState newState, PublicationNote note) {
+        flowId = setting.getFlowId();
+        environmentId = setting.getEnvironmentId();
+        settingId = setting.getId();
         this.previousState = previousState;
         this.newState = newState;
         comment = note.comment();

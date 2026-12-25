@@ -34,14 +34,14 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
     // The setting that lists the audience comes before the one of the whole environment.
     // The audience is empty for a caller without one, which no setting lists.
     @Query("""
-            select v.id, f.id, f.name, e.state.enabled, e.state.enforcementMode, e.state.flowVersionId
+            select v.id, f.id, f.name, setting.state.enabled, setting.state.enforcementMode, setting.state.flowVersionId
             from FlowVersion v
               join Flow f on f.id = v.flowId
-              join FlowEnvironment e on e.flowId = f.id and e.environmentId = :environmentId
+              join FlowSetting setting on setting.flowId = f.id and setting.environmentId = :environmentId
             where exists (select 1 from Stage s where s.flowVersionId = v.id and s.serviceId = :serviceId)
-              and (array_contains(e.state.audienceIds, :audienceId)
-                or array_length(e.state.audienceIds) = 0 and not exists (
-                  select 1 from FlowEnvironment own
+              and (array_contains(setting.state.audienceIds, :audienceId)
+                or array_length(setting.state.audienceIds) = 0 and not exists (
+                  select 1 from FlowSetting own
                   where own.flowId = f.id and own.environmentId = :environmentId
                     and array_contains(own.state.audienceIds, :audienceId)))
               and exists (

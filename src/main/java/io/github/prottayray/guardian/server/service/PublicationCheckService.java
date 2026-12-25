@@ -2,7 +2,7 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Environment;
 import io.github.prottayray.guardian.server.entity.Flow;
-import io.github.prottayray.guardian.server.entity.FlowEnvironment;
+import io.github.prottayray.guardian.server.entity.FlowSetting;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.PublicationState;
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
@@ -11,7 +11,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
-import io.github.prottayray.guardian.server.repository.FlowEnvironmentRepository;
+import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import java.util.List;
 import java.util.Map;
@@ -30,14 +30,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class PublicationCheckService {
 
     private final EnvironmentRepository environments;
-    private final FlowEnvironmentRepository settings;
+    private final FlowSettingRepository settings;
     private final FlowVersionRepository versions;
     private final FlowGraphReader graphReader;
     private final FlowValidationService validationService;
 
     // The current setting is null when a new one is added.
     public void requireAllowed(
-            Flow flow, long environmentId, @Nullable FlowEnvironment current, PublicationState requested) {
+            Flow flow, long environmentId, @Nullable FlowSetting current, PublicationState requested) {
         long flowId = flow.getId();
         requireSuitableEnvironment(environmentId, requested);
         requireNoOverlap(settings.findByFlowIdAndEnvironmentId(flowId, environmentId), current, requested);
@@ -65,10 +65,10 @@ public class PublicationCheckService {
     }
 
     private static void requireNoOverlap(
-            List<FlowEnvironment> settings, @Nullable FlowEnvironment current, PublicationState requested) {
+            List<FlowSetting> settings, @Nullable FlowSetting current, PublicationState requested) {
         List<PublicationState> others = settings.stream()
                 .filter(setting -> current == null || !setting.getId().equals(current.getId()))
-                .map(FlowEnvironment::getState)
+                .map(FlowSetting::getState)
                 .toList();
         if (requested.coversWholeEnvironment() && others.stream().anyMatch(PublicationState::coversWholeEnvironment)) {
             throw new ApiException(

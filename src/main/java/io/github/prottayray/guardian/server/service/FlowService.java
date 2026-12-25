@@ -8,8 +8,8 @@ import io.github.prottayray.guardian.server.enums.FlowStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
-import io.github.prottayray.guardian.server.repository.FlowEnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
+import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
@@ -31,7 +31,7 @@ public class FlowService {
     private final FlowRepository flows;
     private final FlowVersionRepository versions;
     private final FlowVersionWriter versionWriter;
-    private final FlowEnvironmentRepository settings;
+    private final FlowSettingRepository settings;
     private final ManagedServiceRepository services;
     private final FlowLockService flowLocks;
     private final ProjectLockService projectLocks;

@@ -30,8 +30,8 @@ public interface ManagedServiceRepository extends JpaRepository<ManagedService, 
     @Query("""
             select s.name from ManagedService s
             where exists (
-                select 1 from FlowEnvironment e join Stage t on t.flowVersionId = e.state.flowVersionId
-                where e.flowId = :flowId and e.state.enabled and t.serviceId = s.id)
+                select 1 from FlowSetting setting join Stage t on t.flowVersionId = setting.state.flowVersionId
+                where setting.flowId = :flowId and setting.state.enabled and t.serviceId = s.id)
               and not exists (
                 select 1 from ProjectServiceAssignment a where a.projectId = :projectId and a.serviceId = s.id)
             order by s.name

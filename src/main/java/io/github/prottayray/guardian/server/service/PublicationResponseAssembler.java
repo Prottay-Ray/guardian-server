@@ -1,12 +1,12 @@
 package io.github.prottayray.guardian.server.service;
 
-import io.github.prottayray.guardian.server.entity.FlowEnvironment;
 import io.github.prottayray.guardian.server.entity.FlowPublication;
+import io.github.prottayray.guardian.server.entity.FlowSetting;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.PublicationState;
 import io.github.prottayray.guardian.server.mapper.PublicationMapper;
 import io.github.prottayray.guardian.server.model.ActorNames;
-import io.github.prottayray.guardian.server.repository.FlowEnvironmentRepository;
+import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.responsedto.FlowSettingResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationResponse;
@@ -28,7 +28,7 @@ import org.springframework.stereotype.Service;
 public class PublicationResponseAssembler {
 
     private final FlowVersionRepository versions;
-    private final FlowEnvironmentRepository settings;
+    private final FlowSettingRepository settings;
     private final ActorNameService actorNames;
 
     public Function<FlowPublication, PublicationResponse> forPublications(List<FlowPublication> rows) {
@@ -39,13 +39,13 @@ public class PublicationResponseAssembler {
     }
 
     public Map<Long, List<FlowSettingResponse>> settingsByFlow(List<Long> flowIds) {
-        List<FlowEnvironment> rows = settings.findByFlowIdInOrderByEnvironmentIdAscIdAsc(flowIds);
+        List<FlowSetting> rows = settings.findByFlowIdInOrderByEnvironmentIdAscIdAsc(flowIds);
         log.debug("Loaded {} settings of {} flows", rows.size(), flowIds.size());
         ActorNames names = actorNames.find(rows, row -> Stream.of(row.getPublishedBy(), row.getModifiedBy()));
-        Map<Long, Integer> versionNumbers = versionNumbers(rows.stream().map(FlowEnvironment::getState));
+        Map<Long, Integer> versionNumbers = versionNumbers(rows.stream().map(FlowSetting::getState));
         return rows.stream()
                 .collect(Collectors.groupingBy(
-                        FlowEnvironment::getFlowId,
+                        FlowSetting::getFlowId,
                         Collectors.mapping(
                                 row -> PublicationMapper.toResponse(row, versionNumbers, names), Collectors.toList())));
     }

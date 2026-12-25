@@ -74,6 +74,8 @@ class PublishingTest extends FlowIntegrationTest {
                 .isEqualTo("MONITOR");
         assertThat(history.get(2).path("before").isNull()).isTrue();
         assertThat(history("").size()).isEqualTo(4);
+        history.forEach(entry -> assertThat(entry.path("settingId")).isEqualTo(published.path("id")));
+        assertThat(history("").get(0).path("settingId")).isNotEqualTo(published.path("id"));
         assertThat(setting(flowId, DEVELOPMENT)).isNull();
     }
 
@@ -130,7 +132,7 @@ class PublishingTest extends FlowIntegrationTest {
 
         assertThat(statuses).filteredOn(status -> status == 201).hasSize(1);
         assertThat(statuses).filteredOn(status -> status == 409).hasSize(3);
-        assertThat(count("flow_environment")).isEqualTo(1);
+        assertThat(count("flow_setting")).isEqualTo(1);
     }
 
     @Test

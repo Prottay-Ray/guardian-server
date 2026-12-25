@@ -1,7 +1,7 @@
 package io.github.prottayray.guardian.server.mapper;
 
-import io.github.prottayray.guardian.server.entity.FlowEnvironment;
 import io.github.prottayray.guardian.server.entity.FlowPublication;
+import io.github.prottayray.guardian.server.entity.FlowSetting;
 import io.github.prottayray.guardian.server.entity.PublicationState;
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.model.ActorNames;
@@ -27,7 +27,7 @@ public final class PublicationMapper {
     }
 
     public static FlowSettingResponse toResponse(
-            FlowEnvironment setting, Map<Long, Integer> versionNumbers, ActorNames names) {
+            FlowSetting setting, Map<Long, Integer> versionNumbers, ActorNames names) {
         PublicationState state = setting.getState();
         return new FlowSettingResponse(
                 setting.getId(),
@@ -51,6 +51,7 @@ public final class PublicationMapper {
         return new PublicationResponse(
                 publication.getId(),
                 publication.getEnvironmentId(),
+                publication.getSettingId(),
                 toResponse(publication.getPreviousState(), versionNumbers),
                 toResponse(publication.getNewState(), versionNumbers),
                 publication.getComment(),
