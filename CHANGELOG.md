@@ -12,3 +12,4 @@ The first release will be 1.0.0.
 - Publishing to environments and audiences, with a history
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Accounts, access levels for projects and flows, and password links by email
+- A container image that runs without root and with a read-only file system, with probes for liveness and readiness

@@ -26,11 +26,15 @@ spring:
       shutdown:
         await-termination: true
         await-termination-period: 20s
+  lifecycle:
+    # Requests that are being handled when the server stops can still finish.
+    timeout-per-shutdown-phase: 20s
   mvc:
     problemdetails:
       enabled: true
 
 server:
+  shutdown: graceful
   forward-headers-strategy: ${GUARDIAN_FORWARD_HEADERS_STRATEGY:none}
   servlet:
     session:
@@ -45,6 +49,15 @@ management:
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        # Guardian cannot do anything without PostgreSQL and Redis. An instance that cannot reach them gets no
+        # requests, so that a wrong configuration does not replace the instances that work.
+        readiness:
+          include: readinessState, db, redis
   health:
     # An unavailable mail server must not take Guardian out of service.
     mail:

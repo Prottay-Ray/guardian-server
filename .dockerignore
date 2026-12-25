@@ -1,0 +1,7 @@
+# Only what the image build needs. Everything else, such as .env.local, never reaches Docker.
+*
+!gradlew
+!gradle
+!*.gradle.kts
+!*.lockfile
+!src/main

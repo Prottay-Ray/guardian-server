@@ -40,6 +40,41 @@ GUARDIAN_SMTP_ENCRYPTION=NONE
 GUARDIAN_SMTP_FROM_ADDRESS=guardian@example.com
 ```
 
+## Run in a container
+
+The image contains only a Java runtime and the application, for amd64 and arm64. It is not published to a registry yet, so build it first:
+
+```bash
+docker build --tag guardian-server .
+```
+
+It needs a PostgreSQL and a Redis that it can reach:
+
+```bash
+docker run --detach --name guardian-server --publish 8080:8080 \
+  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --stop-timeout 45 \
+  --env GUARDIAN_DB_URL=jdbc:postgresql://<host>:5432/guardian \
+  --env GUARDIAN_DB_USERNAME=<user> \
+  --env GUARDIAN_DB_PASSWORD=<password> \
+  --env GUARDIAN_REDIS_HOST=<host> \
+  --env GUARDIAN_MASTER_KEY=<key> \
+  --env GUARDIAN_CONSOLE_URL=<address of the console> \
+  --env GUARDIAN_BOOTSTRAP_ADMIN_EMAIL=<email> \
+  --env GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD=<at least 12 characters> \
+  guardian-server
+```
+
+- The process runs as user 10001. It writes only to `/tmp`, so the root file system can be read-only.
+- The heap takes up to 75% of the memory limit of the container. 768 MB is a good start. `JAVA_TOOL_OPTIONS` adds options for the JVM.
+- The database schema is created and updated at startup. Several instances can start at the same time.
+
+| Probe | Path | Answers `UP` while |
+|---|---|---|
+| Liveness | `/actuator/health/liveness` | The process works. A failure means that it has to be restarted |
+| Readiness | `/actuator/health/readiness` | The instance accepts requests, and PostgreSQL and Redis answer |
+
+The health check of the image uses the readiness probe. When the server is asked to stop, it accepts no new requests, finishes the current ones within 20 seconds, and sends the emails it has started within another 20. Give it 45 seconds before it is killed: `--stop-timeout 45` in Docker, or `terminationGracePeriodSeconds: 45` in Kubernetes.
+
 ## Versions
 
 Server, console and SDK are released together under one version number, which follows [Semantic Versioning](https://semver.org). Use the same version of server and console. An SDK works with every server of the same major version that is at least as new. [CHANGELOG.md](CHANGELOG.md) lists what changed.

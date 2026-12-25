@@ -221,7 +221,11 @@ class AuthorizationTest extends FlowIntegrationTest {
                         .as(endpoint.toString())
                         .isEqualTo(401));
         assertThat(client.get("/v3/api-docs").status()).isEqualTo(401);
-        assertThat(client.get("/actuator/health").status()).isEqualTo(200);
+        for (String probe : List.of("", "/liveness", "/readiness")) {
+            ApiClient.Response health = client.get("/actuator/health" + probe);
+            assertThat(health.status()).as(probe).isEqualTo(200);
+            assertThat(health.json().has("components")).as(probe).isFalse();
+        }
     }
 
     private void assertLevel(ApiClient client, String level, Map<String, List<Endpoint>> endpoints) {
