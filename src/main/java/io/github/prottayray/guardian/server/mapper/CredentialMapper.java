@@ -12,9 +12,7 @@ public final class CredentialMapper {
         return new CredentialResponse(
                 credential.getId(),
                 credential.getEnvironmentId(),
-                credential.getType(),
                 credential.getStatus(),
-                credential.getValidFrom(),
                 credential.getExpiresAt(),
                 credential.getRevokedAt(),
                 credential.getCreatedBy(),

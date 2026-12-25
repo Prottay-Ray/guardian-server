@@ -2,7 +2,6 @@ package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
 import io.github.prottayray.guardian.server.enums.CredentialStatus;
-import io.github.prottayray.guardian.server.enums.CredentialType;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -23,8 +22,8 @@ public interface ServiceCredentialRepository extends JpaRepository<ServiceCreden
 
     boolean existsByEnvironmentId(long environmentId);
 
-    Optional<ServiceCredential> findByServiceIdAndEnvironmentIdAndTypeAndStatus(
-            long serviceId, long environmentId, CredentialType type, CredentialStatus status);
+    Optional<ServiceCredential> findByServiceIdAndEnvironmentIdAndStatus(
+            long serviceId, long environmentId, CredentialStatus status);
 
     Optional<ServiceCredential> findByIdAndServiceId(long id, long serviceId);
 }

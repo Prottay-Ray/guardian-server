@@ -1,8 +1,6 @@
 package io.github.prottayray.guardian.server.entity;
 
 import io.github.prottayray.guardian.server.enums.CredentialStatus;
-import io.github.prottayray.guardian.server.enums.CredentialType;
-import io.github.prottayray.guardian.server.model.StoredSecret;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
@@ -33,19 +31,12 @@ public class ServiceCredential {
 
     private Long environmentId;
 
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private CredentialType type;
-
-    private String secretReference;
     private String secretCiphertext;
-    private String secretHash;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private CredentialStatus status;
 
-    private Instant validFrom;
     private Instant expiresAt;
     private Instant revokedAt;
 
@@ -55,15 +46,12 @@ public class ServiceCredential {
     private Long revokedBy;
     private Instant createdAt;
 
-    public static ServiceCredential hmac(long serviceId, long environmentId, StoredSecret secret, Instant now) {
+    public static ServiceCredential issue(long serviceId, long environmentId, String secretCiphertext, Instant now) {
         ServiceCredential credential = new ServiceCredential();
         credential.serviceId = serviceId;
         credential.environmentId = environmentId;
-        credential.type = CredentialType.HMAC;
-        credential.secretReference = secret.reference();
-        credential.secretCiphertext = secret.ciphertext();
+        credential.secretCiphertext = secretCiphertext;
         credential.status = CredentialStatus.ACTIVE;
-        credential.validFrom = now;
         credential.createdAt = now;
         return credential;
     }
@@ -73,7 +61,7 @@ public class ServiceCredential {
     }
 
     public boolean isUsableAt(Instant now) {
-        return !isRevoked() && !now.isBefore(validFrom) && (expiresAt == null || now.isBefore(expiresAt));
+        return !isRevoked() && (expiresAt == null || now.isBefore(expiresAt));
     }
 
     public void retire(Instant expiry) {

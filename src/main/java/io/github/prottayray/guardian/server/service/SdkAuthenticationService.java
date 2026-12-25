@@ -2,7 +2,6 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
-import io.github.prottayray.guardian.server.enums.CredentialType;
 import io.github.prottayray.guardian.server.enums.EntityStatus;
 import io.github.prottayray.guardian.server.exception.SdkAuthenticationException;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
@@ -29,7 +28,7 @@ public class SdkAuthenticationService {
     private final EnvironmentRepository environments;
     private final ServiceCredentialRepository credentials;
     private final NonceRepository nonces;
-    private final SecretStore secretStore;
+    private final SecretEncryptionService secretEncryption;
     private final SdkProperties properties;
     private final Clock clock;
 
@@ -40,13 +39,12 @@ public class SdkAuthenticationService {
                 .orElseThrow(() -> new SdkAuthenticationException("unknown or inactive service"));
         ServiceCredential credential = credentials
                 .findByIdAndServiceId(parseNumber(request.credentialId()), service.getId())
-                .filter(candidate -> candidate.getType() == CredentialType.HMAC)
                 .filter(candidate -> candidate.isUsableAt(clock.instant()))
                 .filter(candidate ->
                         environments.existsByIdAndStatus(candidate.getEnvironmentId(), EntityStatus.ACTIVE))
                 .orElseThrow(() -> new SdkAuthenticationException(
                         "unknown, expired or revoked credential, or inactive environment"));
-        requireSignature(request.sign(secretStore.retrieve(credential)), signature);
+        requireSignature(request.sign(secretEncryption.decrypt(credential)), signature);
         reserveNonce(credential.getId(), request.nonce());
         log.debug("Authenticated service {} with credential {}", service.getId(), credential.getId());
         return new SdkIdentity(

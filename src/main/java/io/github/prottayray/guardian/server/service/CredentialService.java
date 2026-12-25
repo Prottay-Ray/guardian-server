@@ -3,13 +3,11 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
 import io.github.prottayray.guardian.server.enums.CredentialStatus;
-import io.github.prottayray.guardian.server.enums.CredentialType;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.CredentialMapper;
 import io.github.prottayray.guardian.server.model.ActorNames;
-import io.github.prottayray.guardian.server.model.StoredSecret;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.ServiceCredentialRepository;
@@ -43,7 +41,7 @@ public class CredentialService {
     private final EnvironmentRepository environments;
     private final ServiceCredentialRepository credentials;
     private final ActorNameService actorNames;
-    private final SecretStore secretStore;
+    private final SecretEncryptionService secretEncryption;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -124,15 +122,14 @@ public class CredentialService {
     }
 
     private Optional<ServiceCredential> findActive(long serviceId, long environmentId) {
-        return credentials.findByServiceIdAndEnvironmentIdAndTypeAndStatus(
-                serviceId, environmentId, CredentialType.HMAC, CredentialStatus.ACTIVE);
+        return credentials.findByServiceIdAndEnvironmentIdAndStatus(serviceId, environmentId, CredentialStatus.ACTIVE);
     }
 
     private IssuedCredentialResponse issue(ManagedService service, long environmentId, Instant now) {
         byte[] secret = SecureRandomBytes.generate(SECRET_BYTES);
-        StoredSecret stored = secretStore.store(service.getId(), secret);
+        String ciphertext = secretEncryption.encrypt(service.getId(), secret);
         ServiceCredential credential =
-                credentials.save(ServiceCredential.hmac(service.getId(), environmentId, stored, now));
+                credentials.save(ServiceCredential.issue(service.getId(), environmentId, ciphertext, now));
         log.info(
                 "Issued credential {} for service {} in environment {}",
                 credential.getId(),

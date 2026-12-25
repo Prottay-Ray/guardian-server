@@ -1,11 +1,9 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
-import io.github.prottayray.guardian.server.model.StoredSecret;
 import io.github.prottayray.guardian.server.util.AesGcm;
 import io.github.prottayray.guardian.server.util.Base64Url;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.crypto.SecretKey;
@@ -20,24 +18,22 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class EncryptedSecretStore implements SecretStore {
+public class SecretEncryptionService {
 
     private static final String VERSION = "v1";
     private static final Pattern FORMAT = Pattern.compile(VERSION + "\\.([^.]+)\\.([^.]+)");
 
     private final MasterKeyRing masterKeys;
 
-    @Override
-    public StoredSecret store(long serviceId, byte[] secret) {
+    public String encrypt(long serviceId, byte[] secret) {
         byte[] payload = AesGcm.encrypt(masterKeys.activeKey(), secret, associatedData(serviceId));
         String ciphertext = String.join(".", VERSION, masterKeys.getActiveKeyId(), Base64Url.encode(payload));
         log.debug("Encrypted a secret of service {} with master key {}", serviceId, masterKeys.getActiveKeyId());
-        return new StoredSecret(null, ciphertext);
+        return ciphertext;
     }
 
-    @Override
-    public byte[] retrieve(ServiceCredential credential) {
-        Matcher matcher = FORMAT.matcher(Objects.requireNonNullElse(credential.getSecretCiphertext(), ""));
+    public byte[] decrypt(ServiceCredential credential) {
+        Matcher matcher = FORMAT.matcher(credential.getSecretCiphertext());
         if (!matcher.matches()) {
             throw new IllegalStateException("Credential " + credential.getId() + " has no readable ciphertext");
         }

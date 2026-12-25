@@ -104,22 +104,15 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     @Test
-    void whenHmacCredentialHasNoSecretMaterial_thenItIsRejected() {
-        assertRejected("insert into service_credential (service_id, environment_id, type) values (%d, 1, 'HMAC')"
-                .formatted(serviceId));
-    }
-
-    @Test
-    void whenHmacCredentialHasReferenceAndCiphertext_thenItIsRejected() {
+    void whenCredentialHasNoSecret_thenItIsRejected() {
         assertRejected(
-                "insert into service_credential (service_id, environment_id, type, secret_reference, secret_ciphertext) values (%d, 1, 'HMAC', 'r', 'c')"
-                        .formatted(serviceId));
+                "insert into service_credential (service_id, environment_id) values (%d, 1)".formatted(serviceId));
     }
 
     @Test
     void whenSecondActiveCredentialIsAdded_thenItIsRejected() {
         String sql =
-                "insert into service_credential (service_id, environment_id, type, secret_ciphertext) values (%d, 1, 'HMAC', 'c')"
+                "insert into service_credential (service_id, environment_id, secret_ciphertext) values (%d, 1, 'c')"
                         .formatted(serviceId);
         jdbc.sql(sql).update();
 
