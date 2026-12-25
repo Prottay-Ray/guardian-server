@@ -83,7 +83,7 @@ public final class VersionDiffMapper {
         fields.put(StageFields.NAME, StageNode::name);
         fields.put(StageFields.SERVICE_ID, StageNode::serviceId);
         fields.put(StageFields.TYPE, StageNode::type);
-        fields.put(StageFields.CONTEXT_STORAGE_POLICY, StageNode::contextStoragePolicy);
+        fields.put(StageFields.STORAGE_POLICY, StageNode::storagePolicy);
         fields.put(StageFields.TTL_MS, StageNode::ttlMs);
         fields.put(StageFields.CONTEXT_WHITELIST, StageNode::contextWhitelist);
         fields.put(StageFields.IDENTIFIER, StageNode::identifier);

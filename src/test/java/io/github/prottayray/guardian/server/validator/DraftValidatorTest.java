@@ -8,9 +8,9 @@ import static io.github.prottayray.guardian.server.support.BookingFlow.withStora
 import static io.github.prottayray.guardian.server.support.BookingFlow.withValidator;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
 import io.github.prottayray.guardian.server.enums.IssueCode;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
+import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.IdentifierSpec;
 import io.github.prottayray.guardian.server.model.ServiceAvailability;
@@ -38,7 +38,7 @@ class DraftValidatorTest {
 
     @Test
     void whenTtlIsNotPositive_thenDraftIsRejected() {
-        assertRejected(stage -> withStorage(stage, ContextStoragePolicy.CLIENT, 0L), IssueCode.INVALID_VALUE, "ttlMs");
+        assertRejected(stage -> withStorage(stage, StoragePolicy.CLIENT, 0L), IssueCode.INVALID_VALUE, "ttlMs");
     }
 
     @Test

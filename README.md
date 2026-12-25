@@ -209,6 +209,14 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 - A matcher that tests neither the method nor the path gets the warning `BROAD_MATCHER`. When it reads a value that a request does not have, it fails and blocks a request that may have nothing to do with the flow.
 - When a version does not propagate context, lookups, index parameters and expressions that read `context` are rejected with `CONTEXT_NOT_PROPAGATED`.
 
+#### Storage
+
+`storagePolicy` says where the whole run is kept after a stage. `CLIENT` keeps it only in its encrypted cookie, and `SERVER` keeps it in the Redis of the SDK.
+
+- With `CLIENT`, a browser can send an older cookie again, so a stage can be repeated. A stage counts exactly once when the run is in Redis before or after it.
+- With `CLIENT`, the TTL is at most 24 hours. Longer waits need `SERVER`, and so do index parameters.
+- A `CLIENT` stage with a maximum of more than one repetition gets the warning `INEXACT_REPETITION`, because only `SERVER` counts exactly.
+
 #### Publishing
 
 | Request | Effect |

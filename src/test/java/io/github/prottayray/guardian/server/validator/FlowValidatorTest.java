@@ -14,9 +14,9 @@ import static io.github.prottayray.guardian.server.support.BookingFlow.withValid
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
 import io.github.prottayray.guardian.server.enums.IssueCode;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
+import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.Connector;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.IdentifierSpec;
@@ -25,10 +25,13 @@ import io.github.prottayray.guardian.server.model.ValidationIssue;
 import io.github.prottayray.guardian.server.model.ValidationReport;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
 import io.github.prottayray.guardian.server.support.BookingFlow;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class FlowValidatorTest {
@@ -137,12 +140,49 @@ class FlowValidatorTest {
 
         assertThat(validate(graph).errors())
                 .extracting(ValidationIssue::field)
-                .containsExactlyInAnyOrder("contextStoragePolicy", "ttlMs");
+                .containsExactlyInAnyOrder("storagePolicy", "ttlMs");
+    }
+
+    @Test
+    void whenClientStorageLastsTooLong_thenServerStorageIsSuggested() {
+        long day = Duration.ofHours(24).toMillis();
+
+        assertThat(codes(withStage(valid, CREATE, stage -> withStorage(stage, StoragePolicy.CLIENT, day))))
+                .isEmpty();
+        assertThat(codes(withStage(valid, INITIATE, stage -> withStorage(stage, StoragePolicy.SERVER, day + 1))))
+                .isEmpty();
+        assertThat(validate(withStage(valid, CREATE, stage -> withStorage(stage, StoragePolicy.CLIENT, day + 1)))
+                        .errors())
+                .singleElement()
+                .satisfies(issue -> {
+                    assertThat(issue.code()).isEqualTo(IssueCode.INVALID_STORAGE);
+                    assertThat(issue.field()).isEqualTo("ttlMs");
+                    assertThat(issue.message()).contains("SERVER");
+                });
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CLIENT, 3, true", "CLIENT, , false", "SERVER, 3, false"})
+    void whenMaximumOfRepetitionsIsChosen_thenOnlyClientStorageGetsWarning(
+            StoragePolicy policy, Integer maximum, boolean warned) {
+        FlowGraph repeating = withStage(
+                BookingFlow.graphWithoutContext(SERVICE),
+                VERIFY,
+                stage -> withValidator(
+                        withStorage(stage, policy, 1000L), new ValidatorSpec(0L, null, 1, maximum, null, null)));
+        List<Connector> connectors = new ArrayList<>(repeating.connectors());
+        connectors.add(new Connector(VERIFY, VERIFY));
+
+        ValidationReport report = validate(new FlowGraph(false, repeating.stages(), connectors));
+
+        assertThat(report.errors()).isEmpty();
+        assertThat(report.warnings().stream().map(ValidationIssue::code).toList())
+                .isEqualTo(warned ? List.of(IssueCode.INEXACT_REPETITION) : List.of());
     }
 
     @Test
     void whenEndStageHasStorage_thenItIsRejected() {
-        FlowGraph graph = withStage(valid, COMPLETE, stage -> withStorage(stage, ContextStoragePolicy.CLIENT, 1L));
+        FlowGraph graph = withStage(valid, COMPLETE, stage -> withStorage(stage, StoragePolicy.CLIENT, 1L));
 
         assertThat(codes(graph)).containsExactly(IssueCode.INVALID_STORAGE);
     }

@@ -1,7 +1,7 @@
 package io.github.prottayray.guardian.server.model;
 
-import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
 import io.github.prottayray.guardian.server.enums.StageType;
+import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Objects;
@@ -13,7 +13,7 @@ public record StageNode(
         @Nullable Long serviceId,
         @Nullable String name,
         StageType type,
-        @Nullable ContextStoragePolicy contextStoragePolicy,
+        @Nullable StoragePolicy storagePolicy,
         @Nullable Long ttlMs,
         @Nullable List<String> contextWhitelist,
         Double positionX,
@@ -31,7 +31,7 @@ public record StageNode(
         return Objects.requireNonNullElse(validator, ValidatorSpec.DEFAULT);
     }
 
-    public boolean storesContextOnServer() {
-        return contextStoragePolicy == ContextStoragePolicy.SERVER;
+    public boolean keepsRunOnServer() {
+        return storagePolicy == StoragePolicy.SERVER;
     }
 }

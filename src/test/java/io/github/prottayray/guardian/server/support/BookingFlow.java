@@ -1,8 +1,8 @@
 package io.github.prottayray.guardian.server.support;
 
-import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
 import io.github.prottayray.guardian.server.enums.StageType;
+import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.Connector;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.IdentifierSpec;
@@ -55,15 +55,13 @@ public final class BookingFlow {
 
     private static StageNode createBooking(long serviceId) {
         IdentifierSpec identifier = new IdentifierSpec(matcher("/bookings"), ResolutionPolicy.INITIALIZE, null, null);
-        return withStorage(
-                stage(CREATE, serviceId, "Create booking", identifier), ContextStoragePolicy.CLIENT, 300_000L);
+        return withStorage(stage(CREATE, serviceId, "Create booking", identifier), StoragePolicy.CLIENT, 300_000L);
     }
 
     private static StageNode initiatePayment(long serviceId) {
         String index = "{\"booking_user\": [context.bookingId, context.userId]}";
         IdentifierSpec identifier = new IdentifierSpec(matcher("/payments"), ResolutionPolicy.COOKIE_ONLY, null, index);
-        return withStorage(
-                stage(INITIATE, serviceId, "Initiate payment", identifier), ContextStoragePolicy.SERVER, 900_000L);
+        return withStorage(stage(INITIATE, serviceId, "Initiate payment", identifier), StoragePolicy.SERVER, 900_000L);
     }
 
     private static StageNode processPayment(long serviceId) {
@@ -71,16 +69,14 @@ public final class BookingFlow {
         String index = "{\"payment\": [context.paymentId]}";
         IdentifierSpec identifier =
                 new IdentifierSpec(matcher("/payments/process"), ResolutionPolicy.IDENTIFIER_ONLY, lookup, index);
-        return withStorage(
-                stage(PROCESS, serviceId, "Process payment", identifier), ContextStoragePolicy.SERVER, 1_800_000L);
+        return withStorage(stage(PROCESS, serviceId, "Process payment", identifier), StoragePolicy.SERVER, 1_800_000L);
     }
 
     private static StageNode verifyPayment(long serviceId) {
         String lookup = "{\"payment\": [request.body.paymentId]}";
         IdentifierSpec identifier =
                 new IdentifierSpec(matcher("/payments/verify"), ResolutionPolicy.IDENTIFIER_ONLY, lookup, null);
-        return withStorage(
-                stage(VERIFY, serviceId, "Verify payment", identifier), ContextStoragePolicy.CLIENT, 300_000L);
+        return withStorage(stage(VERIFY, serviceId, "Verify payment", identifier), StoragePolicy.CLIENT, 300_000L);
     }
 
     private static StageNode completeBooking(long serviceId) {
@@ -108,7 +104,7 @@ public final class BookingFlow {
                 stage.serviceId(),
                 stage.name(),
                 stage.type(),
-                stage.contextStoragePolicy(),
+                stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),
                 stage.positionX(),
@@ -123,7 +119,7 @@ public final class BookingFlow {
                 stage.serviceId(),
                 stage.name(),
                 stage.type(),
-                stage.contextStoragePolicy(),
+                stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),
                 stage.positionX(),
@@ -132,7 +128,7 @@ public final class BookingFlow {
                 validator);
     }
 
-    public static StageNode withStorage(StageNode stage, ContextStoragePolicy policy, Long ttlMs) {
+    public static StageNode withStorage(StageNode stage, StoragePolicy policy, Long ttlMs) {
         return new StageNode(
                 stage.stageKey(),
                 stage.serviceId(),
@@ -153,7 +149,7 @@ public final class BookingFlow {
                 stage.serviceId(),
                 name,
                 stage.type(),
-                stage.contextStoragePolicy(),
+                stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),
                 stage.positionX(),

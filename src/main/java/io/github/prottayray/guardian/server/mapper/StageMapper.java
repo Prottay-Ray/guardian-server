@@ -18,7 +18,7 @@ public final class StageMapper {
                 .serviceId(node.serviceId())
                 .name(node.name())
                 .type(node.type())
-                .contextStoragePolicy(node.contextStoragePolicy())
+                .storagePolicy(node.storagePolicy())
                 .ttlMs(node.ttlMs())
                 .contextWhitelist(node.contextWhitelist())
                 .positionX(node.positionX())
@@ -39,7 +39,7 @@ public final class StageMapper {
                 stage.getServiceId(),
                 stage.getName(),
                 stage.getType(),
-                stage.getContextStoragePolicy(),
+                stage.getStoragePolicy(),
                 stage.getTtlMs(),
                 stage.getContextWhitelist(),
                 stage.getPositionX(),

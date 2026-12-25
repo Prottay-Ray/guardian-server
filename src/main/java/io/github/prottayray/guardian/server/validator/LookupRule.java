@@ -45,7 +45,7 @@ final class LookupRule implements FlowRule {
     }
 
     private static boolean canResolve(ExpressionResult lookup, StageNode source, ExpressionAnalysis expressions) {
-        return source.storesContextOnServer()
+        return source.keepsRunOnServer()
                 && expressions
                         .resultOf(source, ExpressionKind.INDEX_PARAMS)
                         .filter(index -> mayShareGroup(lookup, index))

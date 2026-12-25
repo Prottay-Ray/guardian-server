@@ -53,17 +53,8 @@ class OpenApiTest extends FlowIntegrationTest {
         assertThat(nullableFields("PasswordLinkResponse")).containsExactly("url");
         assertThat(nullableFields("StageNode"))
                 .containsExactlyInAnyOrder(
-                        "serviceId",
-                        "name",
-                        "contextStoragePolicy",
-                        "ttlMs",
-                        "contextWhitelist",
-                        "identifier",
-                        "validator");
-        assertThat(properties("StageNode")
-                        .path("contextStoragePolicy")
-                        .path("enum")
-                        .toString())
+                        "serviceId", "name", "storagePolicy", "ttlMs", "contextWhitelist", "identifier", "validator");
+        assertThat(properties("StageNode").path("storagePolicy").path("enum").toString())
                 .isEqualTo("[\"CLIENT\",\"SERVER\",null]");
         assertThat(nullableFields("FlowGraph")).isEmpty();
     }

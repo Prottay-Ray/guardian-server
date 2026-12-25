@@ -57,7 +57,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
                         stage.serviceId(),
                         stage.name(),
                         stage.type(),
-                        stage.contextStoragePolicy(),
+                        stage.storagePolicy(),
                         stage.ttlMs(),
                         List.of(),
                         1.5,

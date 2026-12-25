@@ -70,7 +70,7 @@ erDiagram
     stage {
         uuid stage_key
         text name
-        context_storage_policy context_storage_policy
+        storage_policy storage_policy
         bigint ttl_ms
         text_array context_whitelist
     }
@@ -124,7 +124,7 @@ erDiagram
 |---|---|
 | `flow` | A business process |
 | `flow_version` | A saved state of a flow. A draft can change, a finalized version never does. `revision` detects conflicting edits. `saved_by_session_id` and `saved_edit_revision` name the save that wrote it last, so that a repeated save is recognised |
-| `stage` | A step, which is a request to one service. `stage_key` stays the same from version to version, so versions can be compared |
+| `stage` | A step, which is a request to one service. `stage_key` stays the same from version to version, so versions can be compared. `storage_policy`, `ttl_ms` and `context_whitelist` describe the run after the step: whether it is only in its cookie (`CLIENT`) or in the Redis of the SDK (`SERVER`), for how long, and which values it keeps |
 | `stage_identifier` | How a request is recognised as this step, and how its run is found |
 | `stage_validator` | When and how often the step may happen, and what its request and response must look like |
 | `stage_connector` | Which step may follow which |

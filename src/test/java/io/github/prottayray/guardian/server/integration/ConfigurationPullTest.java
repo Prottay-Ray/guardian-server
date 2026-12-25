@@ -169,7 +169,7 @@ class ConfigurationPullTest extends FlowIntegrationTest {
                 id,
                 stage.name(),
                 stage.type(),
-                stage.contextStoragePolicy(),
+                stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),
                 stage.positionX(),

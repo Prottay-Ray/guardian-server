@@ -57,7 +57,7 @@ public final class ConfigurationMapper {
                 serviceName,
                 node.name(),
                 node.type(),
-                node.contextStoragePolicy(),
+                node.storagePolicy(),
                 node.ttlMs(),
                 node.contextWhitelist(),
                 node.identifier(),

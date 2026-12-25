@@ -1,7 +1,7 @@
 package io.github.prottayray.guardian.server.entity;
 
-import io.github.prottayray.guardian.server.enums.ContextStoragePolicy;
 import io.github.prottayray.guardian.server.enums.StageType;
+import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -43,7 +43,7 @@ public class Stage {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private ContextStoragePolicy contextStoragePolicy;
+    private StoragePolicy storagePolicy;
 
     private Long ttlMs;
 
