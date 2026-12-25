@@ -27,7 +27,8 @@ final class BroadMatcherRule implements FlowRule {
                             IssueCode.BROAD_MATCHER,
                             stage,
                             StageFields.REQUEST_MATCHER,
-                            "The matcher tests neither the method nor the path, so it can block unrelated requests"));
+                            "The matcher tests neither the method nor the path, so it can block unrelated requests. Add "
+                                    + "request.method and request.path to it"));
         }
     }
 }

@@ -75,6 +75,32 @@ class FlowValidatorTest {
     }
 
     @Test
+    void whenFlowHasTwoStarts_thenMessageNamesThem() {
+        List<Connector> connectors = List.of(new Connector(CREATE, COMPLETE), new Connector(INITIATE, COMPLETE));
+
+        assertThat(messages(new FlowGraph(true, valid.stages(), connectors)))
+                .anySatisfy(
+                        message -> assertThat(message).contains("has 2: \"Create booking\", \"Initiate payment\"."));
+    }
+
+    @Test
+    void whenStageIsRejected_thenMessageSaysWhatToChange() {
+        ValidatorSpec atLeastTwice = new ValidatorSpec(0L, null, 2, null, null, null);
+        FlowGraph repeating = withStage(valid, INITIATE, stage -> withValidator(stage, atLeastTwice));
+        FlowGraph withoutStorage = withStage(valid, CREATE, stage -> withStorage(stage, null, 1L));
+
+        assertThat(messages(repeating))
+                .singleElement()
+                .asString()
+                .contains("Set repeatMin and repeatMax to 1, or connect the stage to itself");
+        assertThat(messages(withConnector(valid, INITIATE, INITIATE)))
+                .singleElement()
+                .asString()
+                .contains("Set repeatMax to 2 or more", "or remove the connector");
+        assertThat(messages(withoutStorage)).singleElement().asString().contains("CLIENT", "SERVER");
+    }
+
+    @Test
     void whenStageIsDisconnected_thenItIsUnreachable() {
         FlowGraph graph = new FlowGraph(
                 true,
@@ -555,6 +581,10 @@ class FlowValidatorTest {
 
     private static ValidationReport validate(FlowGraph graph) {
         return FlowValidator.validate(graph, ALL_ACTIVE);
+    }
+
+    private static List<String> messages(FlowGraph graph) {
+        return validate(graph).errors().stream().map(ValidationIssue::message).toList();
     }
 
     private static List<IssueCode> codes(FlowGraph graph) {

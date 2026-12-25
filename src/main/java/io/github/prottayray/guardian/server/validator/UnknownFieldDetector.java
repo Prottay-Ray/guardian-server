@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.validator;
 import io.github.prottayray.guardian.server.constant.CelVariables;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 // The variables are dynamic maps, so CEL's own type checker would accept request.metod.
 final class UnknownFieldDetector {
@@ -23,8 +24,16 @@ final class UnknownFieldDetector {
         return references.stream()
                 .filter(UnknownFieldDetector::belongsToRequestOrResponse)
                 .filter(reference -> !KNOWN_FIELDS.contains(reference))
-                .map(reference -> "Unknown field " + reference)
+                .map(reference -> "Unknown field " + reference + ". Use one of " + fieldsLike(reference))
                 .toList();
+    }
+
+    private static String fieldsLike(String reference) {
+        String variable = reference.substring(0, reference.indexOf('.') + 1);
+        return KNOWN_FIELDS.stream()
+                .filter(field -> field.startsWith(variable))
+                .sorted()
+                .collect(Collectors.joining(", "));
     }
 
     private static boolean belongsToRequestOrResponse(String reference) {

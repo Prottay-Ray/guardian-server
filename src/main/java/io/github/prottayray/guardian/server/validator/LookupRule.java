@@ -40,7 +40,8 @@ final class LookupRule implements FlowRule {
                     IssueCode.UNRESOLVABLE_LOOKUP,
                     stage,
                     StageFields.LOOKUP_PARAMS,
-                    "No lookup group matches a SERVER index of " + names);
+                    "The lookup cannot find a run after " + names + ". That needs SERVER storage and index parameters "
+                            + "there, with a group that has the same name and number of values as one here");
         }
     }
 

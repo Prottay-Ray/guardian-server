@@ -44,7 +44,10 @@ final class ExpressionChecker {
             // The SDK does the same before it uses a version. Only this step finds an invalid regular expression.
             RUNTIME.createProgram(ast);
             return check(kind, ast);
-        } catch (CelValidationException | CelEvaluationException exception) {
+        } catch (CelValidationException exception) {
+            return ExpressionResult.invalid(exception.getMessage() + "\nThis expression can read "
+                    + kind.getVariables().stream().sorted().collect(Collectors.joining(", ")));
+        } catch (CelEvaluationException exception) {
             return ExpressionResult.invalid(exception.getMessage());
         }
     }
@@ -52,7 +55,7 @@ final class ExpressionChecker {
     private static ExpressionResult check(ExpressionKind kind, CelAbstractSyntaxTree ast) {
         CelType resultType = ast.getResultType();
         if (!returnsExpectedType(kind, resultType)) {
-            String expected = kind.isPredicate() ? "a Boolean" : "a map of group names to value lists";
+            String expected = kind.isPredicate() ? "true or false" : "a map such as " + exampleOf(kind);
             return ExpressionResult.invalid(
                     "The expression must return " + expected + " but returns " + resultType.name());
         }
@@ -72,6 +75,12 @@ final class ExpressionChecker {
         }
         ExpressionResult result = kind.isPredicate() ? ExpressionResult.valid() : GroupExtractor.extract(ast.getExpr());
         return result.reading(references);
+    }
+
+    private static String exampleOf(ExpressionKind kind) {
+        return kind == ExpressionKind.INDEX_PARAMS
+                ? "{\"payment\": [context.paymentId]}"
+                : "{\"payment\": [request.body.paymentId]}";
     }
 
     private static boolean returnsExpectedType(ExpressionKind kind, CelType type) {

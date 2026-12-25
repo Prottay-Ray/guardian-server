@@ -12,9 +12,17 @@ final class RepetitionRule implements FlowRule {
             boolean repeats = stage.validatorOrDefault().allowsRepetition();
             boolean hasSelfConnector = context.topology().hasSelfConnector(stage.stageKey());
             if (repeats && !hasSelfConnector) {
-                report(stage, "Repeating a stage requires a connector to itself", issues);
+                report(
+                        stage,
+                        "The stage can happen more than once, but has no connector to itself. Set repeatMin and repeatMax "
+                                + "to 1, or connect the stage to itself",
+                        issues);
             } else if (!repeats && hasSelfConnector) {
-                report(stage, "A stage connected to itself must allow more than one repetition", issues);
+                report(
+                        stage,
+                        "The stage has a connector to itself, but can happen only once. Set repeatMax to 2 or more, or to "
+                                + "null for any number of times, or remove the connector",
+                        issues);
             }
         }
     }

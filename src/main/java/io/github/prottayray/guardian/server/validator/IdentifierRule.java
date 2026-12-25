@@ -11,7 +11,11 @@ final class IdentifierRule implements FlowRule {
     public void check(FlowValidationContext context, IssueCollector issues) {
         for (StageNode stage : context.stages()) {
             if (stage.identifier() == null) {
-                issues.error(IssueCode.REQUIRED, stage, StageFields.IDENTIFIER, "A stage identifier is required");
+                issues.error(
+                        IssueCode.REQUIRED,
+                        stage,
+                        StageFields.IDENTIFIER,
+                        "A stage identifier is required. It says which requests are this stage, and how to find their run");
             } else {
                 checkInitialization(stage, context.topology().isStart(stage.stageKey()), issues);
                 checkLookupPresence(stage, issues);
@@ -26,14 +30,23 @@ final class IdentifierRule implements FlowRule {
                     IssueCode.INVALID_RESOLUTION,
                     stage,
                     StageFields.RESOLUTION_POLICY,
-                    initializes ? "Only the start stage can use INITIALIZE" : "The start stage must use INITIALIZE");
+                    initializes
+                            ? "Only the start stage can use INITIALIZE. Use COOKIE_ONLY, IDENTIFIER_ONLY or "
+                                    + "COOKIE_OR_IDENTIFIER here"
+                            : "The start stage must use INITIALIZE, because no run exists before it");
         }
     }
 
     private static void checkLookupPresence(StageNode stage, IssueCollector issues) {
         ResolutionPolicy policy = stage.identifier().resolutionPolicy();
         if (policy.usesLookup() && stage.identifier().lookupParams() == null) {
-            issues.error(IssueCode.REQUIRED, stage, StageFields.LOOKUP_PARAMS, policy + " requires lookup parameters");
+            issues.error(
+                    IssueCode.REQUIRED,
+                    stage,
+                    StageFields.LOOKUP_PARAMS,
+                    policy
+                            + " requires lookup parameters, such as {\"payment\": [request.body.paymentId]}. Use COOKIE_ONLY to "
+                            + "find the run without them");
         }
     }
 }

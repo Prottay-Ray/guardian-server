@@ -41,6 +41,9 @@ class ExpressionCheckerTest {
     @ParameterizedTest
     @CsvSource({
         "request.path.matches('('), missing closing )",
+        "context.id == 1, This expression can read request",
+        "response.statusCode == 200, This expression can read request",
+        "request.metod == 'POST', Use one of request.body",
         "request.method == 'post', compare it with POST",
         "request.headers['X-Token'] == 'a', use \"x-token\" instead of \"X-Token\""
     })
@@ -49,6 +52,15 @@ class ExpressionCheckerTest {
                 .singleElement()
                 .asString()
                 .contains(message);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LOOKUP_PARAMS, [request.body.paymentId]", "INDEX_PARAMS, [context.paymentId]"})
+    void whenGroupsAreExpected_thenMessageShowsExampleThatWorks(ExpressionKind kind, String values) {
+        assertThat(errorsOf(new Example(kind, "true")))
+                .singleElement()
+                .asString()
+                .contains(values);
     }
 
     static Stream<Example> validExamples() throws IOException {

@@ -29,7 +29,8 @@ final class TimingRule implements FlowRule {
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MIN_MS,
-                    "The start stage has no preceding stage to delay from");
+                    "The start stage has no stage before it, so it cannot have a delay. Set delayMinMs to 0 and "
+                            + "delayMaxMs to null");
         }
     }
 
@@ -52,13 +53,16 @@ final class TimingRule implements FlowRule {
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MIN_MS,
-                    "Runs expire after \"" + source.name() + "\" before the minimum delay has passed");
+                    "The run expires after \"" + source.name() + "\" before the minimum delay has passed. Lower the "
+                            + "delay, or raise the TTL of that stage");
         } else if (validator.delayMaxMs() != null && validator.delayMaxMs() > source.ttlMs()) {
             issues.warn(
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MAX_MS,
-                    "The TTL of \"" + source.name() + "\" ends before the maximum delay");
+                    "The TTL of \"" + source.name()
+                            + "\" ends before the maximum delay, so a later request finds no run. Lower "
+                            + "the delay, or raise the TTL");
         }
     }
 }

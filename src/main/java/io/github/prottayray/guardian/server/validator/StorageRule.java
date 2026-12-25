@@ -11,12 +11,13 @@ final class StorageRule implements FlowRule {
     @Override
     public void check(FlowValidationContext context, IssueCollector issues) {
         for (StageNode stage : context.stages()) {
-            if (context.topology().isEnd(stage.stageKey())) {
+            boolean isEnd = context.topology().isEnd(stage.stageKey());
+            if (isEnd) {
                 requireNoStorage(stage, issues);
             } else {
                 requireStorage(stage, issues);
             }
-            requireServerStorageForIndex(stage, issues);
+            requireServerStorageForIndex(stage, isEnd, issues);
             requireServerStorageForLongWait(stage, issues);
             requireTtlWithinRun(stage, issues);
         }
@@ -28,16 +29,27 @@ final class StorageRule implements FlowRule {
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.STORAGE_POLICY,
-                    "An end stage cannot have a storage policy, TTL or whitelist");
+                    "The run ends at this stage, so nothing is kept. Remove the storage policy, TTL and whitelist, or "
+                            + "connect the stage to a next one");
         }
     }
 
     private static void requireStorage(StageNode stage, IssueCollector issues) {
         if (stage.storagePolicy() == null) {
-            issues.error(IssueCode.REQUIRED, stage, StageFields.STORAGE_POLICY, "A storage policy is required");
+            issues.error(
+                    IssueCode.REQUIRED,
+                    stage,
+                    StageFields.STORAGE_POLICY,
+                    "A storage policy is required, because another stage follows. Use CLIENT to keep the run in "
+                            + "a cookie, or SERVER to keep it in Redis");
         }
         if (stage.ttlMs() == null) {
-            issues.error(IssueCode.REQUIRED, stage, StageFields.TTL_MS, "A TTL is required");
+            issues.error(
+                    IssueCode.REQUIRED,
+                    stage,
+                    StageFields.TTL_MS,
+                    "A TTL is required, because another stage follows. Set ttlMs to the time that the next stage "
+                            + "can take, in milliseconds");
         }
     }
 
@@ -66,14 +78,15 @@ final class StorageRule implements FlowRule {
         }
     }
 
-    private static void requireServerStorageForIndex(StageNode stage, IssueCollector issues) {
+    private static void requireServerStorageForIndex(StageNode stage, boolean isEnd, IssueCollector issues) {
         boolean isIndexed = stage.identifier() != null && stage.identifier().indexParams() != null;
         if (isIndexed && !stage.keepsRunOnServer()) {
             issues.error(
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.INDEX_PARAMS,
-                    "Index parameters require SERVER storage");
+                    "Index parameters require SERVER storage. "
+                            + (isEnd ? "The run ends at this stage, so remove them" : "Use it, or remove them"));
         }
     }
 }

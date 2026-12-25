@@ -10,6 +10,9 @@ final class ServiceStatusRule implements FlowRule {
         context.stages().stream()
                 .filter(stage -> !context.services().isActive(stage.serviceId()))
                 .forEach(stage -> issues.error(
-                        IssueCode.INACTIVE_SERVICE, stage, StageFields.SERVICE_ID, "The service is inactive"));
+                        IssueCode.INACTIVE_SERVICE,
+                        stage,
+                        StageFields.SERVICE_ID,
+                        "The service is inactive. Activate it, or choose another one"));
     }
 }

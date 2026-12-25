@@ -23,7 +23,8 @@ final class ContextRule implements FlowRule {
                     stage,
                     StageFields.RESOLUTION_POLICY,
                     stage.identifier().resolutionPolicy()
-                            + " finds runs through the context, which this version does not propagate");
+                            + " finds runs through the context, which this version does not propagate. "
+                            + "Use COOKIE_ONLY, or set contextPropagationEnabled to true");
         }
         expressions.resultsOf(stage).forEach((kind, result) -> {
             if (kind == ExpressionKind.INDEX_PARAMS || result.references().contains(CelVariables.CONTEXT)) {
@@ -31,7 +32,8 @@ final class ContextRule implements FlowRule {
                         IssueCode.CONTEXT_NOT_PROPAGATED,
                         stage,
                         kind.getField(),
-                        "The context is always empty, because this version does not propagate it");
+                        "The context is always empty, because this version does not propagate it. Remove what uses "
+                                + "it, or set contextPropagationEnabled to true");
             }
         });
     }

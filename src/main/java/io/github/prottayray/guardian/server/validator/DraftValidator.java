@@ -52,13 +52,17 @@ public final class DraftValidator {
         if (stage.serviceId() == null) {
             issues.error(IssueCode.REQUIRED, stage, StageFields.SERVICE_ID, "A service is required");
         } else if (!services.isKnown(stage.serviceId())) {
-            issues.error(IssueCode.UNKNOWN_SERVICE, stage, StageFields.SERVICE_ID, "The service does not exist");
+            issues.error(
+                    IssueCode.UNKNOWN_SERVICE,
+                    stage,
+                    StageFields.SERVICE_ID,
+                    "The service does not exist. Use the ID of an existing one");
         }
     }
 
     private static void checkContext(StageNode stage, IssueCollector issues) {
         if (stage.ttlMs() != null && stage.ttlMs() <= 0) {
-            issues.error(IssueCode.INVALID_VALUE, stage, StageFields.TTL_MS, "The TTL must be positive");
+            issues.error(IssueCode.INVALID_VALUE, stage, StageFields.TTL_MS, "The TTL must be above 0 milliseconds");
         }
         if (stage.contextWhitelist() != null
                 && stage.contextWhitelist().stream().anyMatch(DraftValidator::isBlank)) {
@@ -66,7 +70,7 @@ public final class DraftValidator {
                     IssueCode.INVALID_VALUE,
                     stage,
                     StageFields.CONTEXT_WHITELIST,
-                    "Whitelist entries must not be blank");
+                    "The whitelist has an empty entry. Remove it, or use the name of a context value");
         }
     }
 
@@ -78,20 +82,23 @@ public final class DraftValidator {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.REQUEST_MATCHER,
-                    "A stage identifier needs a request matcher");
+                    "A stage identifier needs an expression that says which requests are this stage, such as "
+                            + "request.method == \"POST\" && request.path == \"/payments\"");
         }
         if (policy == null) {
             issues.error(
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.RESOLUTION_POLICY,
-                    "A stage identifier needs a resolution policy");
+                    "A stage identifier needs a resolution policy. Use INITIALIZE for the start stage, and COOKIE_ONLY, "
+                            + "IDENTIFIER_ONLY or COOKIE_OR_IDENTIFIER for the others");
         } else if (identifier.lookupParams() != null && !policy.usesLookup()) {
             issues.error(
                     IssueCode.INVALID_RESOLUTION,
                     stage,
                     StageFields.LOOKUP_PARAMS,
-                    policy + " does not use lookup parameters");
+                    policy + " does not use lookup parameters. Remove them, or use IDENTIFIER_ONLY or "
+                            + "COOKIE_OR_IDENTIFIER");
         }
     }
 
@@ -109,7 +116,7 @@ public final class DraftValidator {
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MAX_MS,
-                    "The maximum delay is below the minimum delay");
+                    "The maximum delay is below the minimum delay. Raise delayMaxMs or lower delayMinMs");
         }
     }
 
@@ -127,7 +134,7 @@ public final class DraftValidator {
                     IssueCode.INVALID_REPETITION,
                     stage,
                     StageFields.REPEAT_MAX,
-                    "The maximum repetition is below the minimum repetition");
+                    "The stage has to happen more often than it may. Raise repeatMax or lower repeatMin");
         }
     }
 
