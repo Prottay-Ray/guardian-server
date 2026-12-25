@@ -375,6 +375,7 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 - A `HEAD` request appears as `GET`, a method is in upper case, and a path never ends with a slash. Comparing with another one is an error, because it can never be true.
 - Names of headers are in lower case, as in `request.headers["content-type"]`. Reading another one is an error, because it is never there.
 - The pattern of `matches()` is a regular expression of [RE2](https://github.com/google/re2/wiki/Syntax), and a text in the expression itself. One that comes from the request, the context or a calculation is an error, because a caller could send a pattern that takes very long.
+- All patterns of an expression together have up to 10,000 steps, about one for each character. A repetition counts as often as it repeats, and repetitions inside of each other multiply, so `(x{1000}){1000}` has a million.
 - A matcher that tests neither the method nor the path gets the warning `BROAD_MATCHER`. When it reads a value that a request does not have, it fails and blocks a request that may have nothing to do with the flow.
 - When a version does not propagate context, lookups, index parameters and expressions that read `context` are rejected with `CONTEXT_NOT_PROPAGATED`.
 

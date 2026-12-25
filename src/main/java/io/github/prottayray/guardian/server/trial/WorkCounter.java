@@ -62,6 +62,10 @@ final class WorkCounter implements CelEvaluationListener {
             inspect(expression, Set.of());
         }
 
+        long patternSteps() {
+            return patternSizes.values().stream().mapToLong(Integer::longValue).sum();
+        }
+
         private void inspect(CelExpr expression, Set<String> accumulators) {
             Set<String> known = accumulators;
             if (expression.exprKind().getKind() == Kind.COMPREHENSION) {

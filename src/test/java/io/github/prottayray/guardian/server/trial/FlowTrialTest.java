@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 // What an answer explains, and what only a flow that is not finished can cause. FlowExamplesTest covers the rules.
@@ -302,6 +303,22 @@ class FlowTrialTest {
                     assertThat(exception.getCode()).isEqualTo(ErrorCode.TOO_MUCH_WORK);
                     assertThat(exception.getProperties()).containsEntry("stageKey", PAY);
                 });
+    }
+
+    // Each program stays in memory until the call ends, even when nothing is evaluated.
+    @Test
+    void whenPatternsOfAllStagesAreLarge_thenCallIsRefused() {
+        List<StageNode> stages = IntStream.range(0, 100)
+                .mapToObj(number -> stage(
+                        new UUID(1, number),
+                        BOOKING_SERVICE,
+                        starting("false && request.path.matches('^/" + number + "([a-z]{1000}){8}$')")))
+                .toList();
+
+        assertThatThrownBy(() -> tryOut(new FlowGraph(true, stages, List.of()), null, post("/pay", "")))
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        exception -> assertThat(exception.getCode()).isEqualTo(ErrorCode.TOO_MUCH_WORK));
     }
 
     @Test

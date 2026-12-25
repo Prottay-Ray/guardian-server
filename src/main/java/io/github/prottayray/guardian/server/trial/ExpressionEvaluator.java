@@ -83,7 +83,15 @@ final class ExpressionEvaluator {
     }
 
     private List<Condition> conditionsOf(StageNode stage, ExpressionKind kind) {
-        return compiled.computeIfAbsent(new Key(kind, sourceOf(stage, kind)), ExpressionEvaluator::compile);
+        return compiled.computeIfAbsent(new Key(kind, sourceOf(stage, kind)), key -> {
+            List<Condition> conditions = compile(key);
+            budget.keepPatterns(
+                    conditions.stream()
+                            .mapToLong(condition -> condition.costs().patternSteps())
+                            .sum(),
+                    stage.stageKey());
+            return conditions;
+        });
     }
 
     private static List<Condition> compile(Key key) {

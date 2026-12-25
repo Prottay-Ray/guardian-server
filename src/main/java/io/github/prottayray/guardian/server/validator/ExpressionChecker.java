@@ -50,6 +50,10 @@ public final class ExpressionChecker {
         }
         try {
             CelAbstractSyntaxTree ast = COMPILERS.get(kind).compile(source).getAst();
+            List<String> tooLarge = PatternSizeDetector.detect(ast);
+            if (!tooLarge.isEmpty()) {
+                return ExpressionResult.invalid(tooLarge);
+            }
             // The SDK does the same before it uses a version. Only this step finds an invalid regular expression.
             RUNTIME.createProgram(ast);
             return check(kind, ast);
