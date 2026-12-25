@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 public class ApiClient {
 
-    public record Response(int status, JsonNode json, HttpHeaders headers) {
+    public record Response(int status, String text, JsonNode json, HttpHeaders headers) {
 
         public String code() {
             return json.path("code").asString("");
@@ -95,7 +95,7 @@ public class ApiClient {
         try {
             HttpResponse<String> response = http.send(request.build(), BodyHandlers.ofString());
             JsonNode json = response.body().isBlank() ? JSON.createObjectNode() : JSON.readTree(response.body());
-            Response received = new Response(response.statusCode(), json, response.headers());
+            Response received = new Response(response.statusCode(), response.body(), json, response.headers());
             ErrorDocumentation.record(method, path, received);
             return received;
         } catch (IOException exception) {

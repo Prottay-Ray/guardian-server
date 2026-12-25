@@ -402,6 +402,15 @@ The body contains up to 20 `steps`. Each has a raw request, and optionally what 
 
 The server has its own implementation of the rules. [`flow-examples.json`](src/test/resources/flow-examples.json) contains requests, flows and their outcomes. The SDK sends them to a real application, and the server has to come to the same results.
 
+#### Exporting a flow for tests
+
+`GET /api/v1/flows/{flowId}/versions/{versionId}/file` returns a finalized version as the file that `guardian-spring-boot-test` reads. The documentation of guardian-java-sdk describes its format. Everybody who may see the flow can export it.
+
+- The file belongs in the repository of the application, so that a pull request shows how the flow changes. The same version therefore always gives the same bytes, until somebody renames the flow. Every value has a line of its own, and the stages are in the order of the flow. The positions in the editor and the IDs of the server are not in it.
+- A setting without a value is left out, and so is `validator` when a stage has no checks of its own.
+- A draft is refused with 409 `VERSION_NOT_FINALIZED`.
+- An old version in which two stages have the same name is refused with 422 `FLOW_INVALID`, and `errors` names them. Guardian does not invent other names, because no log and no metric would have them. Rename one of them in a new version, and export that.
+
 #### Names of stages
 
 Two stages of a version cannot have the same name, because logs, metrics and tests use it to say which stage they mean. Upper and lower case and spaces at the ends make no difference. The error is `DUPLICATE_NAME`. A draft can still be saved, and a version that was finalized before this rule still works and can be published.

@@ -109,6 +109,7 @@ class AuthorizationTest extends FlowIntegrationTest {
                     new Endpoint("GET", FLOW + "/environments/{environmentId}/rollout"),
                     new Endpoint("GET", VERSIONS),
                     new Endpoint("GET", VERSIONS + "/{versionId}"),
+                    new Endpoint("GET", VERSIONS + "/{versionId}/file"),
                     new Endpoint("GET", VERSIONS + "/diff", "?from=1&to=1", null),
                     new Endpoint("POST", VERSIONS + "/{versionId}/try", TRIAL)),
             "EDITOR",

@@ -10,6 +10,7 @@ The first release will be 1.0.0.
 
 - Projects, flows and versions, with an editor that keeps unsaved work and reports conflicts
 - Checks of a flow before it is published, with messages that say what to change
+- Export of a finalized version as a file, with which an application tests its flow without a server
 - Names of stages that are unique in a version, so that logs, metrics and tests always say which stage they mean
 - Trying out a flow, saved or not: requests that a person writes are played against it, and the answer says what Guardian would do and why
 - Publishing to environments and audiences, with a history

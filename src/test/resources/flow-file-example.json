@@ -1,0 +1,44 @@
+{
+  "formatVersion": 1,
+  "name": "Booking",
+  "version": 3,
+  "contextPropagationEnabled": true,
+  "stages": [
+    {
+      "stageKey": "10000000-0000-4000-8000-000000000001",
+      "name": "Create booking",
+      "service": "booking-service",
+      "type": "API",
+      "storagePolicy": "CLIENT",
+      "ttlMs": 1800000,
+      "contextWhitelist": ["bookingId", "price"],
+      "identifier": {
+        "requestMatcher": "request.method == 'POST' && request.path == '/bookings'",
+        "resolutionPolicy": "INITIALIZE"
+      }
+    },
+    {
+      "stageKey": "10000000-0000-4000-8000-000000000002",
+      "name": "Pay",
+      "service": "payment-service",
+      "type": "API",
+      "identifier": {
+        "requestMatcher": "request.method == 'POST' && request.path == '/payments'",
+        "resolutionPolicy": "COOKIE_ONLY"
+      },
+      "validator": {
+        "delayMinMs": 0,
+        "delayMaxMs": 600000,
+        "repeatMin": 1,
+        "repeatMax": 1,
+        "requestValidator": "request.body.amount == context.price"
+      }
+    }
+  ],
+  "connectors": [
+    {
+      "fromStageKey": "10000000-0000-4000-8000-000000000001",
+      "toStageKey": "10000000-0000-4000-8000-000000000002"
+    }
+  ]
+}
