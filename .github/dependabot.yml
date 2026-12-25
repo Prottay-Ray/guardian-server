@@ -8,6 +8,11 @@ updates:
       # One pull request for everything that should not break anything.
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Build tools bring these along. They are only raised when they have a vulnerability.
+      - dependency-name: com.google.guava:guava
+      - dependency-name: org.apache.commons:commons-lang3
+      - dependency-name: org.codehaus.plexus:plexus-utils
   - package-ecosystem: github-actions
     directory: /
     schedule:

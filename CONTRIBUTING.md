@@ -58,7 +58,7 @@ The versions of all libraries are locked, so every build uses the same ones and 
 
 When a library brings along a version with a vulnerability, raise it with a constraint in `build.gradle.kts`. When there is no fix, add an exception with a reason and an end date to `osv-scanner.toml`.
 
-Dependabot suggests updates once a week. Actions and base images are pinned to a commit or digest.
+Dependabot suggests updates once a week. It does not update `buildscript-gradle.lockfile`, so run the command above on its branch when it raises a Gradle plugin. Actions and base images are pinned to a commit or digest.
 
 ## Access
 
