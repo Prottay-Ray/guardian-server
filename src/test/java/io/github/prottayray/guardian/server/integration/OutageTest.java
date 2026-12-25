@@ -9,6 +9,7 @@ import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,19 +36,12 @@ class OutageTest extends FlowIntegrationTest {
         ApiClient visitor = anonymous();
         int before = output.getAll().length();
 
-        var docker = DockerClientFactory.instance().client();
-        docker.pauseContainerCmd(redisContainer.getContainerId()).exec();
-        List<ApiClient.Response> responses;
-        try {
-            responses = List.of(
-                    admin.get("/api/v1/flows"),
-                    admin.post(session(session) + "/validate", null),
-                    visitor.login("admin@guardian.test", PASSWORD),
-                    sdk.pull(null),
-                    agent.send("tools/list", Map.of(), Map.of()));
-        } finally {
-            docker.unpauseContainerCmd(redisContainer.getContainerId()).exec();
-        }
+        List<ApiClient.Response> responses = withoutRedis(() -> List.of(
+                admin.get("/api/v1/flows"),
+                admin.post(session(session) + "/validate", null),
+                visitor.login("admin@guardian.test", PASSWORD),
+                sdk.pull(null),
+                agent.send("tools/list", Map.of(), Map.of())));
 
         assertThat(responses).allSatisfy(response -> {
             assertThat(response.status()).isEqualTo(503);
@@ -59,5 +53,28 @@ class OutageTest extends FlowIntegrationTest {
         assertThat(logged.lines().filter(line -> line.contains(" ERROR ")))
                 .hasSizeGreaterThanOrEqualTo(responses.size())
                 .allMatch(line -> line.contains("A required data store is unavailable. "));
+    }
+
+    @Test
+    void whenProbeFails_thenItIsOneLineInTheLog(CapturedOutput output) {
+        ApiClient platform = anonymous();
+
+        int status =
+                withoutRedis(() -> platform.get("/actuator/health/readiness").status());
+
+        assertThat(status).isEqualTo(503);
+        assertThat(output)
+                .contains(" INFO ", "GET /actuator/health/readiness -> 503")
+                .doesNotContain("\tat ");
+    }
+
+    private <T> T withoutRedis(Supplier<T> calls) {
+        var docker = DockerClientFactory.instance().client();
+        docker.pauseContainerCmd(redisContainer.getContainerId()).exec();
+        try {
+            return calls.get();
+        } finally {
+            docker.unpauseContainerCmd(redisContainer.getContainerId()).exec();
+        }
     }
 }

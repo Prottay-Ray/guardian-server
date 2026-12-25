@@ -48,7 +48,11 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
 
     // The query string is left out because it can carry cursors and other client data.
     private static void logCompletion(HttpServletRequest request, HttpServletResponse response, long startedAt) {
-        Level level = request.getRequestURI().startsWith(ApiPaths.ACTUATOR) ? Level.DEBUG : Level.INFO;
+        // Probes come every few seconds, and only matter when they fail.
+        boolean isProbe = request.getRequestURI().startsWith(ApiPaths.ACTUATOR);
+        Level level = isProbe && response.getStatus() < HttpServletResponse.SC_INTERNAL_SERVER_ERROR
+                ? Level.DEBUG
+                : Level.INFO;
         long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
         log.atLevel(level)
                 .log(

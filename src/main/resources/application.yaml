@@ -78,6 +78,9 @@ logging:
     # The key matches LoggingKeys.REQUEST_ID.
     correlation: "[%X{requestId:-}] "
   level:
+    # Both write a stack trace for each probe while a data store is unavailable. RequestLoggingFilter logs one line.
+    org.springframework.boot.data.redis.health: "off"
+    org.springframework.boot.jdbc.health: "off"
     # Both write a stack trace with values of the request for each broken message. McpServlet logs one line.
     io.modelcontextprotocol.server.transport.HttpServletStatelessServerTransport: "off"
     io.modelcontextprotocol.server.DefaultMcpStatelessServerHandler: "off"
