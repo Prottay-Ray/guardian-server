@@ -305,6 +305,7 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 - A `CLIENT` stage with a maximum of more than one repetition gets the warning `INEXACT_REPETITION`, because only `SERVER` counts exactly.
 - A `CLIENT` stage that leads to several others, of which at least one uses `SERVER`, gets the warning `INEXACT_BRANCH`. With an older cookie, somebody can take more than one of them.
 - A `CLIENT` stage that finds its run with a lookup gets the warning `COOKIE_AFTER_LOOKUP`. Whoever sends the request receives the run, which is wrong for a webhook.
+- A first stage that uses `SERVER` gets the warning `SERVER_STORAGE_AT_START`. Everyone who can send that request writes to Redis, and many requests can fill it. Use `CLIENT` for the stages before a user is known, and `SERVER` from the first critical one on.
 
 #### Publishing
 

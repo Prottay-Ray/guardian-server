@@ -212,7 +212,7 @@ class FlowValidatorTest {
 
         assertThat(warnings(branching)).containsExactly(tuple(CREATE, IssueCode.INEXACT_BRANCH));
         assertThat(warnings(withStage(branching, CREATE, stage -> withStorage(stage, StoragePolicy.SERVER, 1000L))))
-                .isEmpty();
+                .containsExactly(tuple(CREATE, IssueCode.SERVER_STORAGE_AT_START));
     }
 
     @Test
@@ -235,6 +235,19 @@ class FlowValidatorTest {
                         new ValidatorSpec(0L, null, 1, null, null, null)));
 
         assertThat(warnings(repeating)).isEmpty();
+    }
+
+    @Test
+    void whenFirstStageUsesServer_thenWarningNamesTheWayOut() {
+        FlowGraph graph = withStage(valid, CREATE, stage -> withStorage(stage, StoragePolicy.SERVER, 1000L));
+
+        assertThat(codes(graph)).isEmpty();
+        assertThat(validate(graph).warnings()).singleElement().satisfies(issue -> {
+            assertThat(issue.code()).isEqualTo(IssueCode.SERVER_STORAGE_AT_START);
+            assertThat(issue.stageKey()).isEqualTo(CREATE);
+            assertThat(issue.field()).isEqualTo("storagePolicy");
+            assertThat(issue.message()).contains("fill it", "Use CLIENT", "SERVER from the first critical one");
+        });
     }
 
     @Test
