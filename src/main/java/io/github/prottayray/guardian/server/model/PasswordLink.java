@@ -7,7 +7,12 @@ import org.jspecify.annotations.Nullable;
 
 // Only a link that is emailed has a code.
 public record PasswordLink(
-        PasswordAction action, String url, @Nullable String code, Duration validity, Instant expiresAt) {
+        PasswordAction action,
+        String token,
+        String url,
+        @Nullable String code,
+        Duration validity,
+        Instant expiresAt) {
 
     @Override
     public String toString() {

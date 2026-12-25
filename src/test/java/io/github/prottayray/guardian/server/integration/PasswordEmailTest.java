@@ -8,6 +8,7 @@ import com.icegreen.greenmail.util.ServerSetup;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IntegrationTest;
 import io.github.prottayray.guardian.server.support.PasswordLinkClient;
+import io.github.prottayray.guardian.server.util.Hashing;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
@@ -148,6 +149,52 @@ class PasswordEmailTest extends IntegrationTest {
     }
 
     @Test
+    void whenInvitedUserAsksForALink_thenItIsShortAndTheInvitationStays() throws Exception {
+        invite("Asha");
+        PasswordLinkClient invitation = linkIn(onlyEmail());
+
+        forgot("asha@guardian.test");
+
+        MimeMessage email = lastEmailOf(2);
+        assertThat(textOf(email)).contains("for 30 minutes");
+        PasswordLinkClient requested = linkIn(email);
+        assertThat(requested.isUsable()).isTrue();
+        assertThat(invitation.isUsable()).isTrue();
+
+        expire(requested);
+        assertThat(requested.isUsable()).isFalse();
+        assertThat(requested.setPassword().code()).isEqualTo("INVALID_PASSWORD_TOKEN");
+        assertThat(invitation.setPassword().status()).isEqualTo(204);
+    }
+
+    @Test
+    void whenSomeoneElseAsksForALink_thenThePendingOneStillWorks() throws Exception {
+        createUser("asha@guardian.test", "MEMBER");
+        forgot("asha@guardian.test");
+        PasswordLinkClient first = linkIn(onlyEmail());
+
+        forgot("asha@guardian.test");
+        PasswordLinkClient second = linkIn(lastEmailOf(2));
+
+        assertThat(second.setPassword(second.wrongCode()).code()).isEqualTo("INVALID_PASSWORD_CODE");
+        assertThat(first.setPassword().status()).isEqualTo(204);
+        assertThat(second.isUsable()).isFalse();
+        assertThat(second.setPassword().code()).isEqualTo("INVALID_PASSWORD_TOKEN");
+    }
+
+    @Test
+    void whenAdministratorSendsALink_thenEarlierOnesEnd() throws Exception {
+        long userId = createUser("asha@guardian.test", "MEMBER");
+        forgot("asha@guardian.test");
+        PasswordLinkClient requested = linkIn(onlyEmail());
+
+        admin.post("/api/v1/users/" + userId + "/password-link", null);
+
+        assertThat(requested.isUsable()).isFalse();
+        assertThat(linkIn(lastEmailOf(2)).setPassword().status()).isEqualTo(204);
+    }
+
+    @Test
     void whenAccountIsUnknownOrInactive_thenAnswerIsTheSameAndNothingIsSent() throws Exception {
         long left = createUser("left@guardian.test", "MEMBER");
         admin.patch("/api/v1/users/" + left, Map.of("status", "INACTIVE"));
@@ -199,8 +246,7 @@ class PasswordEmailTest extends IntegrationTest {
 
     @Test
     void whenAuthenticationIsNotRecent_thenAddingUserRequiresReauthentication() {
-        redis.keys("spring:session:sessions:*")
-                .forEach(key -> redis.opsForHash().delete(key, "sessionAttr:guardian.authenticatedAt"));
+        forgetPasswordConfirmations();
 
         assertThat(invite("Asha").code()).isEqualTo("REAUTHENTICATION_REQUIRED");
         assertThat(jdbc.sql("select count(*) from app_user").query(Long.class).single())
@@ -237,6 +283,19 @@ class PasswordEmailTest extends IntegrationTest {
         assertThat(MAIL_SERVER.waitForIncomingEmail(DELIVERY_TIMEOUT_MS, 1)).isTrue();
         assertThat(MAIL_SERVER.getReceivedMessages()).hasSize(1);
         return MAIL_SERVER.getReceivedMessages()[0];
+    }
+
+    private static MimeMessage lastEmailOf(int count) {
+        assertThat(MAIL_SERVER.waitForIncomingEmail(DELIVERY_TIMEOUT_MS, count)).isTrue();
+        return MAIL_SERVER.getReceivedMessages()[count - 1];
+    }
+
+    // Only this link is over. The others of the user stay in the same hash.
+    private void expire(PasswordLinkClient link) {
+        String key = "AUTH:PASSWORD_LINKS:" + link.userId();
+        String field = Hashing.sha256Hex(link.token());
+        String stored = redis.<String, String>opsForHash().get(key, field);
+        redis.opsForHash().put(key, field, stored.replaceAll("\"expiresAtMs\":[0-9]+", "\"expiresAtMs\":1"));
     }
 
     private PasswordLinkClient linkIn(MimeMessage email) throws Exception {

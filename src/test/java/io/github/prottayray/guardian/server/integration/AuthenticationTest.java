@@ -192,7 +192,7 @@ class AuthenticationTest extends IntegrationTest {
     @Test
     void whenPasswordTokenExpires_thenItIsRejected() {
         PasswordLinkClient link = invite(signedInAs("ADMIN"));
-        String key = "AUTH:PASSWORD_ACTION:" + link.userId();
+        String key = "AUTH:PASSWORD_LINKS:" + link.userId();
         assertThat(redis.getExpire(key)).isPositive();
 
         redis.expire(key, Duration.ZERO);

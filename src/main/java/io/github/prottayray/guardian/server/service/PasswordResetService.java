@@ -22,7 +22,7 @@ public class PasswordResetService {
         users.findByEmail(email)
                 .filter(user -> user.getStatus() != UserStatus.INACTIVE)
                 .ifPresentOrElse(
-                        user -> passwordEmails.send(user, links.issueWithCode(user)),
+                        user -> passwordEmails.send(user, links.issueOnRequest(user)),
                         () -> log.info("No usable account matches the request for a password link"));
     }
 }

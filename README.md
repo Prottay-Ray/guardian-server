@@ -178,7 +178,7 @@ Some lists are short and returned at once, without `limit` and `cursor`: environ
 
 #### Passwords
 
-A password is set with a link. It works once and expires after 24 hours for a new account and after 30 minutes for a reset. A new link replaces the previous one.
+A password is set with a link. It works once. The link of an administrator is valid for 24 hours for a new account and for 30 minutes for a reset, and ends all earlier ones. A link that someone asks for with `forgot-password` is always valid for 30 minutes and leaves the others alone, because anyone who knows the address can ask for it. Setting a password, or a change of the role or status, ends all links of the account.
 
 An emailed link also needs the one-time code of 6 digits from the same email. The code expires with the link, and five wrong codes revoke both. A link that an administrator passes on has no code.
 
