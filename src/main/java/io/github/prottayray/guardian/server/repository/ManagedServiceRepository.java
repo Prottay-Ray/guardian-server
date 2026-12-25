@@ -5,7 +5,6 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -20,11 +19,11 @@ public interface ManagedServiceRepository extends JpaRepository<ManagedService, 
     @Query("""
             select s from ManagedService s
             where s.id > :id
-              and (:projectId is null or exists (
-                select 1 from ProjectServiceAssignment a where a.projectId = :projectId and a.serviceId = s.id))
+              and (:everywhere = true or exists (
+                select 1 from ProjectServiceAssignment a where a.projectId in :projectIds and a.serviceId = s.id))
             order by s.id
             """)
-    List<ManagedService> findPage(@Nullable Long projectId, long id, Limit limit);
+    List<ManagedService> findPage(boolean everywhere, Collection<Long> projectIds, long id, Limit limit);
 
     // The services that a flow uses wherever it is switched on, but that a project may not use.
     @Query("""

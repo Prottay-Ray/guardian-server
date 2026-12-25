@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -65,6 +66,11 @@ public record Caller(
 
     public boolean covers(long projectId) {
         return agent == null || agent.covers(projectId);
+    }
+
+    // Empty when nothing but the access of the person limits the projects.
+    public Optional<Set<Long>> limitedToProjects() {
+        return Optional.ofNullable(agent).map(AgentAccess::projectIds);
     }
 
     public String toUsername() {

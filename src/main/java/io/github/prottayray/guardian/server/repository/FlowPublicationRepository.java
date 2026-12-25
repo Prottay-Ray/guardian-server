@@ -20,6 +20,8 @@ public interface FlowPublicationRepository extends JpaRepository<FlowPublication
 
     boolean existsByEnvironmentId(long environmentId);
 
+    // Without project IDs, the access of the person is the only limit.
+
     @Query(nativeQuery = true, value = """
             select distinct audience_id
             from flow_publication p, unnest(p.audience_ids) audience_id
@@ -29,8 +31,11 @@ public interface FlowPublicationRepository extends JpaRepository<FlowPublication
                 or exists (
                   select 1 from project_member m join flow f on f.project_id = m.project_id
                   where f.id = p.flow_id and m.user_id = :userId))
+              and (cast(:projectIds as bigint[]) is null
+                or (select f.project_id from flow f where f.id = p.flow_id) = any(cast(:projectIds as bigint[])))
             order by audience_id
             limit :limit
             """)
-    List<String> findAudienceIds(long environmentId, long userId, boolean admin, int limit);
+    List<String> findAudienceIds(
+            long environmentId, long userId, boolean admin, Long @Nullable [] projectIds, int limit);
 }

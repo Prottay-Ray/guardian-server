@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -45,7 +46,10 @@ public class ManagedServiceService {
         if (projectId != null) {
             access.requireServicesOfProject(projectId, caller);
         }
-        List<ManagedService> rows = services.findPage(projectId, page.idAfterCursor(), page.fetchLimit());
+        Optional<Set<Long>> projectIds =
+                projectId == null ? caller.limitedToProjects() : Optional.of(Set.of(projectId));
+        List<ManagedService> rows = services.findPage(
+                projectIds.isEmpty(), projectIds.orElse(Set.of()), page.idAfterCursor(), page.fetchLimit());
         log.debug("Listed {} services", rows.size());
         return CursorPageResponse.of(rows, page, ManagedService::getId, ManagedServiceMapper::toResponse);
     }

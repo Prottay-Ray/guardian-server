@@ -28,6 +28,7 @@ import io.github.prottayray.guardian.server.requestdto.CreateEnvironmentRequest;
 import io.github.prottayray.guardian.server.requestdto.CreateProjectRequest;
 import io.github.prottayray.guardian.server.requestdto.CreateServiceRequest;
 import io.github.prottayray.guardian.server.requestdto.CreateUserRequest;
+import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
 import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
@@ -40,6 +41,7 @@ import io.github.prottayray.guardian.server.requestdto.UpdateProjectRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateServiceRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateUserRequest;
+import io.github.prottayray.guardian.server.responsedto.ManagedServiceResponse;
 import io.github.prottayray.guardian.server.service.AgentTokenService;
 import io.github.prottayray.guardian.server.service.AllowedNetworkService;
 import io.github.prottayray.guardian.server.service.AuditService;
@@ -344,6 +346,34 @@ class AgentLimitsTest extends FlowIntegrationTest {
             assertThat(((ApiException) thrown).getCode()).as(name).isEqualTo(ErrorCode.ACCESS_DENIED);
             assertThat(everythingStored()).as(name).isEqualTo(before);
         });
+    }
+
+    // No tool has these lists yet.
+    @Test
+    void whenTokenIsLimitedToProject_thenListsOnlyHaveWhatBelongsToIt() {
+        long other = createProject("Other");
+        createUnassignedService("unused");
+        assign(createService("shared"), other);
+        ApiClient.Response version = finalizeNextVersion(flowId, BookingFlow.graph(serviceId));
+        publish(version, STAGING, "team-main");
+        CursorPageRequest page = new CursorPageRequest(null, null);
+
+        assertThat(environmentService.listAudiences(STAGING, agent).audienceIds())
+                .containsExactly("team-main");
+        assertThat(environmentService.listAudiences(STAGING, limitedTo(MAIN)).audienceIds())
+                .containsExactly("team-main");
+        assertThat(environmentService.listAudiences(STAGING, limitedTo(other)).audienceIds())
+                .isEmpty();
+        assertThat(managedServiceService.list(null, page, agent).items())
+                .extracting(ManagedServiceResponse::name)
+                .contains("booking", "shared", "unused");
+        assertThat(managedServiceService.list(null, page, limitedTo(other)).items())
+                .extracting(ManagedServiceResponse::name)
+                .containsExactly("shared");
+    }
+
+    private Caller limitedTo(long projectId) {
+        return new Caller(agent.userId(), 0, true, new AgentAccess(tokenId, false, Set.of(projectId)));
     }
 
     private void describeRefused() {
