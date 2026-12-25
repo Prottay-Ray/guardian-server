@@ -150,13 +150,13 @@
     {
       "kind": "RESPONSE_VALIDATOR",
       "expression": "response.statusCode"
-    }
-  ],
-  "refusedOnlyByServer": [
+    },
     {
       "kind": "REQUEST_MATCHER",
       "expression": "request.path.matches('^/((x{1000}){1000}){1000}$')"
-    },
+    }
+  ],
+  "refusedOnlyByServer": [
     {
       "kind": "REQUEST_MATCHER",
       "expression": "request.route == '/payments'"
