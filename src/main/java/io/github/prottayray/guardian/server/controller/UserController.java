@@ -57,8 +57,9 @@ public class UserController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             operationId = "inviteUser",
-            summary = "Add a user and create a link to set the password",
-            description = "Adding an administrator, or sending the link by email, needs a recently confirmed password.")
+            summary = "Add a user",
+            description = "When email is set up, the user gets a link to set the password. "
+                    + "Then, or to add an administrator, the caller must have confirmed the password recently.")
     @ApiErrors(ErrorCode.REAUTHENTICATION_REQUIRED)
     InvitedUserResponse create(HttpSession session, @Valid @RequestBody CreateUserRequest request) {
         return deliveryService.invite(request, session);
