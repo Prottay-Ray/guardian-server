@@ -78,6 +78,9 @@ logging:
     # The key matches LoggingKeys.REQUEST_ID.
     correlation: "[%X{requestId:-}] "
   level:
+    # Both write a stack trace with values of the request for each broken message. McpServlet logs one line.
+    io.modelcontextprotocol.server.transport.HttpServletStatelessServerTransport: "off"
+    io.modelcontextprotocol.server.DefaultMcpStatelessServerHandler: "off"
     # Repeats the values of a refused write, such as an email address. Guardian logs these failures itself.
     org.hibernate.orm.jdbc.error: "off"
     # Writes a stack trace for each sign-in while a data store is unavailable. OutageFilter logs one line.

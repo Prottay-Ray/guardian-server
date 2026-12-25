@@ -9,11 +9,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.Serial;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 /*
  * Offers the tools in both forms of the protocol. Only the current one names the method in a header. Neither keeps a
  * session, so every instance of Guardian can answer every request.
  */
+@Slf4j
 public class McpServlet extends HttpServlet {
 
     @Serial
@@ -40,7 +42,15 @@ public class McpServlet extends HttpServlet {
     @Override
     protected void service(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        (usesCurrentProtocol(request) ? current : earlier).service(request, response);
+        if (usesCurrentProtocol(request)) {
+            current.service(request, response);
+            return;
+        }
+        CleanErrorResponse answer = new CleanErrorResponse(response);
+        earlier.service(request, answer);
+        if (answer.send()) {
+            log.warn("Rejected a broken message in the earlier protocol with status {}", answer.getStatus());
+        }
     }
 
     @Override

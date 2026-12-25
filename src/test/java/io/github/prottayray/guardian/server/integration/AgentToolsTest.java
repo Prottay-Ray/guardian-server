@@ -15,13 +15,17 @@ import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+@ExtendWith(OutputCaptureExtension.class)
 class AgentToolsTest extends FlowIntegrationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -343,6 +347,42 @@ class AgentToolsTest extends FlowIntegrationTest {
         assertThat(result.path("protocolVersion").asString()).isEqualTo(AgentClient.EARLIER);
         assertThat(result.path("serverInfo").path("name").asString()).isEqualTo("guardian");
         assertThat(result.path("instructions").asString()).contains("find_flows");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {AgentClient.CURRENT, AgentClient.EARLIER})
+    void whenMessageIsBroken_thenAnswerSaysNothingAboutTheServer(String protocol, CapturedOutput output) {
+        String token = createToken(admin, Map.of()).path("secret").asString();
+        String wrongType = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                + "\"params\":{\"name\":\"find_flows\",\"arguments\":\"private-value\"}}";
+        String wrongVersion =
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":[7]}}";
+        List<String> messages =
+                List.of("", "{private-value", "[]", "5", "{\"id\":1}", "[".repeat(2000), wrongType, wrongVersion);
+
+        for (String message : messages) {
+            ApiClient.Response response = sendRaw(message, token, protocol);
+
+            assertThat(response.status()).as(message).isIn(200, 400);
+            assertThat(response.json().path("error").path("message").asString())
+                    .as(message)
+                    .isNotEmpty();
+            assertThat(response.json().toString())
+                    .as(message)
+                    .doesNotContain("stackTrace", "Exception", "jackson", "java", "modelcontextprotocol");
+        }
+        assertThat(output).doesNotContain("\tat ", "private-value");
+    }
+
+    private ApiClient.Response sendRaw(String message, String token, String protocol) {
+        Map<String, String> headers = Map.of(
+                "Authorization",
+                "Bearer " + token,
+                "Accept",
+                "application/json, text/event-stream",
+                "Mcp-Protocol-Version",
+                protocol);
+        return anonymous().send("POST", "/mcp", message, "application/json", headers);
     }
 
     @Test

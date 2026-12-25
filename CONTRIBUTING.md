@@ -76,7 +76,7 @@ An agent acts with a token, for a person and with less than their rights. `Calle
 
 What does none of these, because it is not in the audit log or belongs to one person, calls `caller.requirePerson()`. `AgentLimitsTest` calls every endpoint and every service method that can change something as the agent of an administrator. It fails when you add one and do not decide whether agents may use it.
 
-A tool is a request record, a method of a service whose name starts with `Agent`, a file in `src/main/resources/mcp` with its schema, and an entry in `AgentTools`. Few tools that match a task work better than one for each endpoint. A tool never returns a secret or an email address, and its errors say what the agent can do next.
+A tool is a request record, a method of a service whose name starts with `Agent`, a file in `src/main/resources/mcp` with its schema, and an entry in `AgentTools`. Few tools that match a task work better than one for each endpoint. A tool never returns a secret or an email address, and its errors say what the agent can do next. `ToolRunner` answers every failure itself, and `CleanErrorResponse` replaces what the library says about broken messages, because it would show the agent a stack trace.
 
 ## Single sign-on
 
