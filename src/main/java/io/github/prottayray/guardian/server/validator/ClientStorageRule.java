@@ -16,7 +16,6 @@ final class ClientStorageRule implements FlowRule {
                 .forEach(stage -> {
                     warnAboutInexactRepetition(stage, issues);
                     warnAboutInexactBranch(stage, context, issues);
-                    warnAboutLookup(stage, issues);
                 });
     }
 
@@ -46,17 +45,6 @@ final class ClientStorageRule implements FlowRule {
                     StageFields.STORAGE_POLICY,
                     "With CLIENT storage, a browser can take several of the next stages by sending an older cookie "
                             + "again. Use SERVER when only one of them may be taken");
-        }
-    }
-
-    private static void warnAboutLookup(StageNode stage, IssueCollector issues) {
-        if (stage.identifier() != null && stage.identifier().lookupParams() != null) {
-            issues.warn(
-                    IssueCode.COOKIE_AFTER_LOOKUP,
-                    stage,
-                    StageFields.STORAGE_POLICY,
-                    "With CLIENT storage, whoever sends this request receives the run in a cookie. Use SERVER when "
-                            + "that is not the browser of the user, for example a webhook");
         }
     }
 }

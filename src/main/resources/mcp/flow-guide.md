@@ -24,7 +24,7 @@ A flow is the allowed order of requests, such as *create booking → pay → con
 | `IDENTIFIER_ONLY` | A lookup with values of the request | A webhook, or another caller without the cookie |
 | `COOKIE_OR_IDENTIFIER` | The cookie, and a lookup when there is none | Both |
 
-A lookup needs an earlier stage that wrote the same group with `indexParams`, and that stage needs `SERVER`.
+A lookup needs an earlier stage that wrote the same group with `indexParams`, and that stage needs `SERVER`. The stage with the lookup needs `SERVER` too, unless it is a last one.
 
 ## Where a run is kept
 

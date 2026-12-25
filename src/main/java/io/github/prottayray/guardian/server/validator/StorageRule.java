@@ -16,6 +16,7 @@ final class StorageRule implements FlowRule {
                 requireNoStorage(stage, issues);
             } else {
                 requireStorage(stage, issues);
+                requireServerStorageAfterLookup(stage, issues);
             }
             requireServerStorageForIndex(stage, isEnd, issues);
             requireServerStorageForLongWait(stage, issues);
@@ -87,6 +88,20 @@ final class StorageRule implements FlowRule {
                     StageFields.INDEX_PARAMS,
                     "Index parameters require SERVER storage. "
                             + (isEnd ? "The run ends at this stage, so remove them" : "Use it, or remove them"));
+        }
+    }
+
+    // Otherwise whoever sends the request would receive the run of the user. The SDK does not use such a version.
+    private static void requireServerStorageAfterLookup(StageNode stage, IssueCollector issues) {
+        boolean usesLookup = stage.identifier() != null
+                && stage.identifier().resolutionPolicy().usesLookup();
+        if (usesLookup && stage.storagePolicy() == StoragePolicy.CLIENT) {
+            issues.error(
+                    IssueCode.COOKIE_AFTER_LOOKUP,
+                    stage,
+                    StageFields.STORAGE_POLICY,
+                    "The stage can find its run with a lookup, so CLIENT storage would give the run to whoever sends "
+                            + "the request. Use SERVER, or COOKIE_ONLY to find the run");
         }
     }
 }

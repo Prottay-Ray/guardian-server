@@ -251,10 +251,11 @@ class FlowValidatorTest {
     }
 
     @Test
-    void whenLookupIsFollowedByClientStorage_thenWarningIsReported() {
+    void whenLookupIsFollowedByClientStorage_thenItIsRejected() {
         FlowGraph graph = withStage(valid, VERIFY, stage -> withStorage(stage, StoragePolicy.CLIENT, 1000L));
 
-        assertThat(warnings(graph)).containsExactly(tuple(VERIFY, IssueCode.COOKIE_AFTER_LOOKUP));
+        assertThat(codes(graph)).containsExactly(IssueCode.COOKIE_AFTER_LOOKUP);
+        assertThat(FlowValidator.validateFinalized(graph, ALL_ACTIVE).isValid()).isFalse();
     }
 
     @ParameterizedTest
