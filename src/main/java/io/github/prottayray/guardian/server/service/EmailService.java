@@ -27,6 +27,7 @@ public class EmailService {
 
     private final SmtpProperties smtp;
     private final JavaMailSender sender;
+    private final MeterService meters;
 
     @PostConstruct
     void reportSettings() {
@@ -47,10 +48,12 @@ public class EmailService {
     public boolean send(EmailMessage message) {
         try {
             sender.send(mimeMessage -> write(message, mimeMessage));
+            meters.countEmail(true);
             log.info("Sent an email through {}:{}", smtp.host(), smtp.port());
             return true;
         } catch (MailException exception) {
             Throwable cause = NestedExceptionUtils.getMostSpecificCause(exception);
+            meters.countEmail(false);
             log.error(
                     "Could not send an email through {}:{}: {}: {}",
                     smtp.host(),

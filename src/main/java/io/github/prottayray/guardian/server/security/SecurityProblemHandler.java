@@ -1,6 +1,8 @@
 package io.github.prottayray.guardian.server.security;
 
 import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.enums.SignInResult;
+import io.github.prottayray.guardian.server.service.MeterService;
 import io.github.prottayray.guardian.server.service.SignInAuditService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,6 +26,7 @@ public class SecurityProblemHandler
 
     private final ProblemResponseWriter problemWriter;
     private final SignInAuditService signInAudit;
+    private final MeterService meters;
 
     @Override
     public void onAuthenticationFailure(
@@ -32,6 +35,7 @@ public class SecurityProblemHandler
         log.warn("Login failed: {}", exception.getClass().getSimpleName());
         // Otherwise the server failed and not the person.
         if (!(exception instanceof AuthenticationServiceException)) {
+            meters.countSignIn(SignInResult.FAILED);
             signInAudit.recordFailure(LoginRequests.account(request));
         }
         problemWriter.write(response, ErrorCode.INVALID_CREDENTIALS, "The email or password is incorrect");

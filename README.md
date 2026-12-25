@@ -121,6 +121,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `GUARDIAN_TRUSTED_PROXIES` | empty | Addresses and ranges of the proxies in front of Guardian, separated by commas. See [Behind a proxy](#behind-a-proxy) |
 | `GUARDIAN_SDK_URL` | empty | Where services reach Guardian, for example `https://guardian.example.com`. The console shows it to people who connect a service |
+| `GUARDIAN_METRICS_PORT` | off | The port for [metrics](#metrics), for example `9090` |
 | `GUARDIAN_AUDIT_RETENTION` | `365d` | How long the [audit log](#audit-log) keeps its entries. More than 30 days |
 | `GUARDIAN_CONSOLE_NETWORKS` | empty | Limits the console to these addresses and ranges. See [Allowed networks](#allowed-networks) |
 
@@ -179,6 +180,24 @@ Guardian knows from the requests of the SDKs which instances of a service are ru
 - An instance has a change when it confirms it with its next request. So it is counted up to 30 seconds later than it really has it.
 - Before limiting the allowed networks of a service, compare them with the addresses of its instances. Before revoking a credential, see whether an instance still uses it.
 - Instances are in Redis for an hour after their last request, and the latest one of each service and environment for 30 days. Up to 5000 are kept for each service in an environment.
+
+### Metrics
+
+With `GUARDIAN_METRICS_PORT=9090`, Guardian serves metrics in the Prometheus format at `http://<instance>:9090/metrics`.
+
+There is no sign-in, so only your monitoring may reach this port. Do not publish it, and in Kubernetes keep it out of the ingress. The metrics are never served on port 8080, and nothing else is served on this port. Each instance counts for itself, so collect from all of them, not through a load balancer.
+
+| Question | Metric |
+|---|---|
+| How many requests are there, how fast are they, and which fail? | `http_server_requests_seconds`, by path pattern, method and status |
+| How often do services get their settings, or versions? | The same with `uri="/sdk/v1/flows"`, where the status 304 means that nothing changed, or `uri="/sdk/v1/flow-versions"` |
+| Is somebody trying passwords? | `guardian_sign_ins_total`, with the result `succeeded`, `failed`, or `rejected` after too many attempts |
+| Why are services refused? | `guardian_sdk_rejections_total`, with the reason `malformed`, `timestamp`, `service`, `credential`, `network`, `signature` or `nonce` |
+| Do emails go out? | `guardian_emails_total`, with the result `sent` or `failed` |
+| Are the database and Redis fast enough? | `hikaricp_connections_pending`, `hikaricp_connections_acquire_seconds`, `spring_data_repository_invocations_seconds`, `lettuce_seconds` |
+| Is there enough memory? | `jvm_memory_used_bytes`, `jvm_gc_pause_seconds` |
+
+No label contains an ID, a name or an address of a client, so the number of time series stays limited. The log says who was refused.
 
 ### Email
 

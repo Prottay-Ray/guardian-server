@@ -59,6 +59,15 @@ management:
         # requests, so that a wrong configuration does not replace the instances that work.
         readiness:
           include: readinessState, db, redis
+  metrics:
+    distribution:
+      # Buckets can be added up over several instances, percentiles cannot.
+      slo:
+        http.server.requests: 50ms, 200ms, 1s, 5s
+  observations:
+    enable:
+      # Every filter of every request, which nobody needs.
+      spring.security: false
   health:
     # An unavailable mail server must not take Guardian out of service.
     mail:
@@ -90,6 +99,8 @@ guardian:
   network:
     trusted-proxies: ${GUARDIAN_TRUSTED_PROXIES:}
     console-networks: ${GUARDIAN_CONSOLE_NETWORKS:}
+  metrics:
+    port: ${GUARDIAN_METRICS_PORT:0}
   audit:
     retention: ${GUARDIAN_AUDIT_RETENTION:365d}
   smtp:

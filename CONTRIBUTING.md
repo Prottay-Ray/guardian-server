@@ -64,6 +64,10 @@ Dependabot suggests updates once a week. It does not update `buildscript-gradle.
 
 `AccessService` decides who may do what in projects and flows, and `@AdminOnly` marks what only administrators may do. `AuthorizationTest` fails when an endpoint has no access rule.
 
+## Metrics
+
+`MeterService` counts what the libraries do not. A label only takes values from a fixed list, never something that a caller sends. The names are used in the alerts of others, so they do not change.
+
 ## Audit log
 
 Every change that lasts records an `AuditAction` through `AuditService`, in the transaction of the change. `AuditMapper` says which fields of an entity are kept. Never add a secret, a password, a token or an email address. `AuditLogTest` fails when an endpoint is missing in its lists, or an action is never recorded. The names of the actions are part of the API and never change.

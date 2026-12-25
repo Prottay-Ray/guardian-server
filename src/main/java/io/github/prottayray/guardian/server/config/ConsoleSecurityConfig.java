@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.security.LoginSuccessHandler;
 import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
 import io.github.prottayray.guardian.server.security.SecurityProblemHandler;
 import io.github.prottayray.guardian.server.security.SignOutHandler;
+import io.github.prottayray.guardian.server.service.MeterService;
 import io.github.prottayray.guardian.server.service.RateLimitService;
 import io.github.prottayray.guardian.server.service.SessionService;
 import jakarta.servlet.DispatcherType;
@@ -38,6 +39,7 @@ public class ConsoleSecurityConfig {
     private final RateLimitService rateLimitService;
     private final SessionService sessionService;
     private final NetworkProperties networks;
+    private final MeterService meters;
 
     @Bean
     @Order(2)
@@ -65,7 +67,7 @@ public class ConsoleSecurityConfig {
                         .authenticated())
                 .addFilterBefore(new ConsoleNetworkFilter(networks.consoleNetworks(), problemWriter), CsrfFilter.class)
                 .addFilterBefore(
-                        new LoginRateLimitFilter(rateLimitService, problemWriter),
+                        new LoginRateLimitFilter(rateLimitService, problemWriter, meters),
                         UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new SessionValidationFilter(sessionService), AuthorizationFilter.class)
                 .build();

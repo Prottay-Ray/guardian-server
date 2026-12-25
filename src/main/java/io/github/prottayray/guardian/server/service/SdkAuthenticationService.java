@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
 import io.github.prottayray.guardian.server.enums.EntityStatus;
+import io.github.prottayray.guardian.server.enums.SdkRejection;
 import io.github.prottayray.guardian.server.exception.SdkAuthenticationException;
 import io.github.prottayray.guardian.server.model.AllowedNetwork;
 import io.github.prottayray.guardian.server.model.NetworkRange;
@@ -42,14 +43,14 @@ public class SdkAuthenticationService {
         requireFresh(request.timestamp());
         ManagedService service = services.findByName(request.serviceName())
                 .filter(ManagedService::isActive)
-                .orElseThrow(() -> new SdkAuthenticationException("unknown or inactive service"));
+                .orElseThrow(() -> new SdkAuthenticationException(SdkRejection.SERVICE, "unknown or inactive service"));
         ServiceCredential credential = credentials
                 .findByIdAndServiceId(parseNumber(request.credentialId()), service.getId())
                 .filter(candidate -> candidate.isUsableAt(clock.instant()))
                 .filter(candidate ->
                         environments.existsByIdAndStatus(candidate.getEnvironmentId(), EntityStatus.ACTIVE))
                 .orElseThrow(() -> new SdkAuthenticationException(
-                        "unknown, expired or revoked credential, or inactive environment"));
+                        SdkRejection.CREDENTIAL, "unknown, expired or revoked credential, or inactive environment"));
         requireAllowedNetwork(new ServiceEnvironment(service.getId(), credential.getEnvironmentId()), address);
         requireSignature(request.sign(secretEncryption.decrypt(credential)), signature);
         reserveNonce(credential.getId(), request.nonce());
@@ -66,7 +67,7 @@ public class SdkAuthenticationService {
     private void requireFresh(String timestamp) {
         long difference = Math.abs(clock.millis() - parseNumber(timestamp));
         if (difference > properties.timestampSkew().toMillis()) {
-            throw new SdkAuthenticationException("timestamp outside the accepted window");
+            throw new SdkAuthenticationException(SdkRejection.TIMESTAMP, "timestamp outside the accepted window");
         }
     }
 
@@ -74,14 +75,15 @@ public class SdkAuthenticationService {
         List<NetworkRange> ranges =
                 allowedNetworks.find(target).stream().map(AllowedNetwork::range).toList();
         if (!NetworkRange.allows(ranges, address)) {
-            throw new SdkAuthenticationException("%s is not in an allowed network of %s".formatted(address, target));
+            throw new SdkAuthenticationException(
+                    SdkRejection.NETWORK, "%s is not in an allowed network of %s".formatted(address, target));
         }
     }
 
     private static void requireSignature(String expected, String actual) {
         if (!MessageDigest.isEqual(
                 expected.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8))) {
-            throw new SdkAuthenticationException("signature mismatch");
+            throw new SdkAuthenticationException(SdkRejection.SIGNATURE, "signature mismatch");
         }
     }
 
@@ -89,7 +91,7 @@ public class SdkAuthenticationService {
         // A timestamp can be one skew ahead and stay valid until one skew behind, hence twice the skew.
         Duration ttl = properties.timestampSkew().multipliedBy(2).plusSeconds(1);
         if (!nonces.reserve(credentialId, nonce, ttl)) {
-            throw new SdkAuthenticationException("nonce reuse");
+            throw new SdkAuthenticationException(SdkRejection.NONCE, "nonce reuse");
         }
     }
 
@@ -97,7 +99,7 @@ public class SdkAuthenticationService {
         try {
             return Long.parseLong(value);
         } catch (NumberFormatException exception) {
-            throw new SdkAuthenticationException("malformed number", exception);
+            throw new SdkAuthenticationException(SdkRejection.MALFORMED, "malformed number", exception);
         }
     }
 }

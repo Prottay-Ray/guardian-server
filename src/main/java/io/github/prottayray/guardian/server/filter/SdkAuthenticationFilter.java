@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.model.SdkIdentity;
 import io.github.prottayray.guardian.server.security.CachedBodyRequest;
 import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
 import io.github.prottayray.guardian.server.security.SignedRequestParser;
+import io.github.prottayray.guardian.server.service.MeterService;
 import io.github.prottayray.guardian.server.service.SdkAuthenticationService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -29,6 +30,7 @@ public class SdkAuthenticationFilter extends OncePerRequestFilter {
 
     private final SdkAuthenticationService authenticationService;
     private final ProblemResponseWriter problemWriter;
+    private final MeterService meters;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -42,6 +44,7 @@ public class SdkAuthenticationFilter extends OncePerRequestFilter {
         try {
             authenticate(request, body);
         } catch (SdkAuthenticationException exception) {
+            meters.countSdkRejection(exception.getRejection());
             log.warn("Rejected SDK request: {}", exception.getReason());
             problemWriter.write(response, exception.getCode(), exception.getMessage());
             return;

@@ -58,6 +58,7 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
     implementation("org.thymeleaf:thymeleaf")
     implementation("dev.cel:cel:0.16.0")
+    implementation("io.micrometer:micrometer-registry-prometheus")
     runtimeOnly("org.bouncycastle:bcprov-jdk18on:1.87")
     runtimeOnly("org.postgresql:postgresql")
 

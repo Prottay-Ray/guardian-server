@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.security;
 
 import io.github.prottayray.guardian.server.constant.HeaderNames;
 import io.github.prottayray.guardian.server.constant.ValidationPatterns;
+import io.github.prottayray.guardian.server.enums.SdkRejection;
 import io.github.prottayray.guardian.server.exception.SdkAuthenticationException;
 import io.github.prottayray.guardian.server.model.SignedRequest;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,7 +43,7 @@ public final class SignedRequestParser {
     private static String header(HttpServletRequest request, String name, Pattern pattern) {
         String value = request.getHeader(name);
         if (value == null || !pattern.matcher(value).matches()) {
-            throw new SdkAuthenticationException("missing or malformed " + name);
+            throw new SdkAuthenticationException(SdkRejection.MALFORMED, "missing or malformed " + name);
         }
         return value;
     }

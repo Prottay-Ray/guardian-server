@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.config;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.filter.SdkAuthenticationFilter;
 import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
+import io.github.prottayray.guardian.server.service.MeterService;
 import io.github.prottayray.guardian.server.service.SdkAuthenticationService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,7 +20,10 @@ public class SdkSecurityConfig {
     @Bean
     @Order(1)
     SecurityFilterChain sdkSecurity(
-            HttpSecurity http, SdkAuthenticationService authenticationService, ProblemResponseWriter problemWriter) {
+            HttpSecurity http,
+            SdkAuthenticationService authenticationService,
+            ProblemResponseWriter problemWriter,
+            MeterService meters) {
         return http.securityMatcher(ApiPaths.SDK_PATTERN)
                 // SDK requests are signed and carry no cookies, so CSRF does not apply.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -28,7 +32,8 @@ public class SdkSecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
                 .addFilterBefore(
-                        new SdkAuthenticationFilter(authenticationService, problemWriter), AuthorizationFilter.class)
+                        new SdkAuthenticationFilter(authenticationService, problemWriter, meters),
+                        AuthorizationFilter.class)
                 .build();
     }
 }

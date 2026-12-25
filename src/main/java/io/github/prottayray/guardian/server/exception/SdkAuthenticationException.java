@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.exception;
 
 import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.enums.SdkRejection;
 import java.io.Serial;
 import lombok.Getter;
 
@@ -13,15 +14,18 @@ public class SdkAuthenticationException extends ApiException {
 
     private static final String MESSAGE = "SDK authentication failed";
 
+    private final SdkRejection rejection;
     private final String reason;
 
-    public SdkAuthenticationException(String reason) {
+    public SdkAuthenticationException(SdkRejection rejection, String reason) {
         super(ErrorCode.SDK_AUTHENTICATION_FAILED, MESSAGE);
+        this.rejection = rejection;
         this.reason = reason;
     }
 
-    public SdkAuthenticationException(String reason, Throwable cause) {
+    public SdkAuthenticationException(SdkRejection rejection, String reason, Throwable cause) {
         super(ErrorCode.SDK_AUTHENTICATION_FAILED, MESSAGE, cause);
+        this.rejection = rejection;
         this.reason = reason;
     }
 }
