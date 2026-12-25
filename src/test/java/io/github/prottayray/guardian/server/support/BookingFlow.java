@@ -76,7 +76,7 @@ public final class BookingFlow {
         String lookup = "{\"payment\": [request.body.paymentId]}";
         IdentifierSpec identifier =
                 new IdentifierSpec(matcher("/payments/verify"), ResolutionPolicy.IDENTIFIER_ONLY, lookup, null);
-        return withStorage(stage(VERIFY, serviceId, "Verify payment", identifier), StoragePolicy.CLIENT, 300_000L);
+        return withStorage(stage(VERIFY, serviceId, "Verify payment", identifier), StoragePolicy.SERVER, 300_000L);
     }
 
     private static StageNode completeBooking(long serviceId) {

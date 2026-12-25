@@ -40,6 +40,10 @@ public final class FlowTopology {
         return predecessors.getOrDefault(stageKey, Set.of());
     }
 
+    public Set<UUID> successorsOf(UUID stageKey) {
+        return successors.getOrDefault(stageKey, Set.of());
+    }
+
     public List<UUID> starts() {
         return stageKeys.stream().filter(this::isStart).toList();
     }
@@ -54,10 +58,6 @@ public final class FlowTopology {
 
     public List<UUID> unableToReach(List<UUID> ends) {
         return missingFrom(traverse(ends, predecessors));
-    }
-
-    private Set<UUID> successorsOf(UUID stageKey) {
-        return successors.getOrDefault(stageKey, Set.of());
     }
 
     private List<UUID> missingFrom(Set<UUID> reached) {

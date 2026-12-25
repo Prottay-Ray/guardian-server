@@ -13,6 +13,7 @@ public final class FlowValidator {
             new ServiceStatusRule(),
             new ProjectServiceRule(),
             new StorageRule(),
+            new ClientStorageRule(),
             new RepetitionRule(),
             new IdentifierRule(),
             new ExpressionRule(),

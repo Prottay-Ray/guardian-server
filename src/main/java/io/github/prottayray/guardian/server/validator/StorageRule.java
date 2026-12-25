@@ -18,7 +18,6 @@ final class StorageRule implements FlowRule {
             }
             requireServerStorageForIndex(stage, issues);
             requireServerStorageForLongWait(stage, issues);
-            warnAboutInexactRepetition(stage, issues);
         }
     }
 
@@ -50,22 +49,6 @@ final class StorageRule implements FlowRule {
                     stage,
                     StageFields.TTL_MS,
                     "With CLIENT storage, the TTL is at most 24 hours. Use SERVER for longer waits");
-        }
-    }
-
-    /*
-     * A browser can send an older cookie again, so only Redis counts exactly. Every stage has a maximum, which is
-     * usually 1. A higher one was chosen on purpose, for example to limit attempts, so only then is a warning useful.
-     */
-    private static void warnAboutInexactRepetition(StageNode stage, IssueCollector issues) {
-        Integer maximum = stage.validatorOrDefault().repeatMax();
-        if (stage.storagePolicy() == StoragePolicy.CLIENT && maximum != null && maximum > 1) {
-            issues.warn(
-                    IssueCode.INEXACT_REPETITION,
-                    stage,
-                    StageFields.REPEAT_MAX,
-                    "With CLIENT storage, a browser can repeat the stage more often by sending an older cookie again. "
-                            + "Use SERVER to count exactly");
         }
     }
 

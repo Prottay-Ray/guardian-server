@@ -247,6 +247,8 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 - With `CLIENT`, a browser can send an older cookie again, so a stage can be repeated. A stage counts exactly once when the run is in Redis before or after it.
 - With `CLIENT`, the TTL is at most 24 hours. Longer waits need `SERVER`, and so do index parameters.
 - A `CLIENT` stage with a maximum of more than one repetition gets the warning `INEXACT_REPETITION`, because only `SERVER` counts exactly.
+- A `CLIENT` stage that leads to several others, of which at least one uses `SERVER`, gets the warning `INEXACT_BRANCH`. With an older cookie, somebody can take more than one of them.
+- A `CLIENT` stage that finds its run with a lookup gets the warning `COOKIE_AFTER_LOOKUP`. Whoever sends the request receives the run, which is wrong for a webhook.
 
 #### Publishing
 

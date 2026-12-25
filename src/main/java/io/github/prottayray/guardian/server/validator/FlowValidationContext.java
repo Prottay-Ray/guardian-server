@@ -20,9 +20,16 @@ record FlowValidationContext(
     }
 
     List<StageNode> predecessorsOf(StageNode stage) {
-        Set<UUID> keys = topology.predecessorsOf(stage.stageKey());
+        return select(topology.predecessorsOf(stage.stageKey()));
+    }
+
+    List<StageNode> successorsOf(StageNode stage) {
+        return select(topology.successorsOf(stage.stageKey()));
+    }
+
+    private List<StageNode> select(Set<UUID> stageKeys) {
         return stages().stream()
-                .filter(candidate -> keys.contains(candidate.stageKey()))
+                .filter(candidate -> stageKeys.contains(candidate.stageKey()))
                 .toList();
     }
 }

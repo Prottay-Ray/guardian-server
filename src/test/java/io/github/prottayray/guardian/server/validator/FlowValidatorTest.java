@@ -29,6 +29,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -178,6 +180,44 @@ class FlowValidatorTest {
         assertThat(report.errors()).isEmpty();
         assertThat(report.warnings().stream().map(ValidationIssue::code).toList())
                 .isEqualTo(warned ? List.of(IssueCode.INEXACT_REPETITION) : List.of());
+    }
+
+    @Test
+    void whenOnlyOneBranchUsesServer_thenWarningIsReported() {
+        FlowGraph branching = withConnector(valid, CREATE, COMPLETE);
+
+        assertThat(warnings(branching)).containsExactly(tuple(CREATE, IssueCode.INEXACT_BRANCH));
+        assertThat(warnings(withStage(branching, CREATE, stage -> withStorage(stage, StoragePolicy.SERVER, 1000L))))
+                .isEmpty();
+    }
+
+    @Test
+    void whenNoBranchUsesServer_thenThereIsNoWarning() {
+        FlowGraph branching = withConnector(BookingFlow.graphWithoutContext(SERVICE), CREATE, COMPLETE);
+        for (UUID key : List.of(INITIATE, PROCESS, VERIFY)) {
+            branching = withStage(branching, key, stage -> withStorage(stage, StoragePolicy.CLIENT, 1000L));
+        }
+
+        assertThat(warnings(branching)).isEmpty();
+    }
+
+    @Test
+    void whenStageOnlyRepeatsBeforeServer_thenItIsNoBranch() {
+        FlowGraph repeating = withStage(
+                withConnector(BookingFlow.graphWithoutContext(SERVICE), INITIATE, INITIATE),
+                INITIATE,
+                stage -> withValidator(
+                        withStorage(stage, StoragePolicy.CLIENT, 1000L),
+                        new ValidatorSpec(0L, null, 1, null, null, null)));
+
+        assertThat(warnings(repeating)).isEmpty();
+    }
+
+    @Test
+    void whenLookupIsFollowedByClientStorage_thenWarningIsReported() {
+        FlowGraph graph = withStage(valid, VERIFY, stage -> withStorage(stage, StoragePolicy.CLIENT, 1000L));
+
+        assertThat(warnings(graph)).containsExactly(tuple(VERIFY, IssueCode.COOKIE_AFTER_LOOKUP));
     }
 
     @Test
@@ -463,6 +503,14 @@ class FlowValidatorTest {
                 valid,
                 CREATE,
                 stage -> withIdentifier(stage, new IdentifierSpec(matcher, ResolutionPolicy.INITIALIZE, null, null)));
+    }
+
+    private static List<Tuple> warnings(FlowGraph graph) {
+        ValidationReport report = validate(graph);
+        assertThat(report.errors()).isEmpty();
+        return report.warnings().stream()
+                .map(issue -> tuple(issue.stageKey(), issue.code()))
+                .toList();
     }
 
     private FlowGraph withLookup(String lookup) {
