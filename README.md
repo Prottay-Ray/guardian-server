@@ -91,6 +91,8 @@ Server, console and SDK are released together under one version number, which fo
 
 **Audiences** separate teams that share an environment. Outside Production, a setting can be limited to a list of audience IDs. An SDK that sends one of them uses this setting. Every other SDK uses the setting for the whole environment.
 
+[docs/data-model.md](docs/data-model.md) describes how all of this is stored.
+
 ### Access
 
 An account is an administrator or a member. Members only see projects and flows they were added to. Access to a project covers all of its flows, and the higher level counts.

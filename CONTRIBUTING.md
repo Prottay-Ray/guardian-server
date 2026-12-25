@@ -64,6 +64,10 @@ Dependabot suggests updates once a week. It does not update `buildscript-gradle.
 
 `AccessService` decides who may do what in projects and flows, and `@AdminOnly` marks what only administrators may do. `AuthorizationTest` fails when an endpoint has no access rule.
 
+## Data model
+
+[docs/data-model.md](docs/data-model.md) describes the tables and what the database guarantees. A migration that adds or changes a table updates it.
+
 ## OpenAPI
 
 The console generates its types from the OpenAPI document at `/v3/api-docs`, so the document has to be right.

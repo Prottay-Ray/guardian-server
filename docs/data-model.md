@@ -1,0 +1,150 @@
+# Data model
+
+PostgreSQL holds everything that has to last. Redis holds what may be lost: sessions, open editing sessions, password links, rate limits and used nonces.
+
+The diagram leaves out who created or changed a row and when, which most tables record in `created_by`, `created_at`, `modified_by` and `modified_at`. The migrations in `src/main/resources/db/migration` are the exact definition.
+
+```mermaid
+erDiagram
+    project ||--o{ flow : contains
+    project ||--o{ project_member : "is open to"
+    app_user ||--o{ project_member : has
+    flow ||--o{ flow_member : "is open to"
+    app_user ||--o{ flow_member : has
+    project ||--o{ project_service : "may use"
+    service ||--o{ project_service : "is assigned by"
+    service ||--o{ service_credential : "signs with"
+    environment ||--o{ service_credential : "is entered with"
+    flow ||--o{ flow_version : has
+    flow_version ||--o{ stage : contains
+    service ||--o{ stage : handles
+    stage ||--o| stage_identifier : "is recognised by"
+    stage ||--o| stage_validator : "is checked by"
+    flow_version ||--o{ stage_connector : contains
+    stage ||--o{ stage_connector : "leads to"
+    flow ||--o{ flow_setting : "runs by"
+    environment ||--o{ flow_setting : has
+    flow_version ||--o{ flow_setting : "is run by"
+    flow ||--o{ flow_publication : "has history"
+
+    app_user {
+        text email UK
+        user_role role
+        user_status status
+        bigint authentication_version
+    }
+    environment {
+        text name UK
+        environment_type type
+        entity_status status
+    }
+    service {
+        text name UK
+        entity_status status
+        bigint credential_rotation_grace_period_ms
+    }
+    service_credential {
+        text secret_ciphertext
+        credential_status status
+        timestamptz expires_at
+    }
+    project {
+        text name UK
+    }
+    project_member {
+        access_level access_level
+    }
+    flow_member {
+        access_level access_level
+    }
+    flow {
+        text name
+        flow_status status
+    }
+    flow_version {
+        int version
+        flow_version_status status
+        boolean context_propagation_enabled
+        bigint revision
+    }
+    stage {
+        uuid stage_key
+        text name
+        context_storage_policy context_storage_policy
+        bigint ttl_ms
+        text_array context_whitelist
+    }
+    stage_identifier {
+        text request_matcher
+        flow_resolution_policy resolution_policy
+        text lookup_params
+        text index_params
+    }
+    stage_validator {
+        bigint delay_min_ms
+        bigint delay_max_ms
+        int repeat_min
+        int repeat_max
+        text request_validator
+        text response_validator
+    }
+    flow_setting {
+        text_array audience_ids
+        enforcement_mode enforcement_mode
+        boolean enabled
+        bigint revision
+    }
+    flow_publication {
+        bigint setting_id
+        text comment
+    }
+```
+
+## People and access
+
+| Table | Meaning |
+|---|---|
+| `app_user` | An account. It is never deleted, only made inactive, so that the history keeps its names. `authentication_version` rises when the password, role or status changes, which ends all sessions |
+| `project` | A group of flows |
+| `project_member` | Someone's level in a project, which covers all of its flows |
+| `flow_member` | Someone's level in a single flow. When there is also one for the project, the higher level counts |
+
+## Services and environments
+
+| Table | Meaning |
+|---|---|
+| `environment` | Development, Production, or a staging environment. Development and Production exist once and are always active |
+| `service` | A backend service that uses the SDK. Its name is part of every signed request, so it cannot change |
+| `service_credential` | The secret with which a service signs its requests in one environment, encrypted with the master key. Each service has at most one active credential per environment. A rotated one keeps working until `expires_at` |
+| `project_service` | A service that the flows of a project may use |
+
+## Flows
+
+| Table | Meaning |
+|---|---|
+| `flow` | A business process |
+| `flow_version` | A saved state of a flow. A draft can change, a finalized version never does. `revision` detects conflicting edits. `saved_by_session_id` and `saved_edit_revision` name the save that wrote it last, so that a repeated save is recognised |
+| `stage` | A step, which is a request to one service. `stage_key` stays the same from version to version, so versions can be compared |
+| `stage_identifier` | How a request is recognised as this step, and how its run is found |
+| `stage_validator` | When and how often the step may happen, and what its request and response must look like |
+| `stage_connector` | Which step may follow which |
+
+## Publishing
+
+| Table | Meaning |
+|---|---|
+| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. Without audience IDs it is for the whole environment, otherwise only for these audiences |
+| `flow_publication` | The history. Each entry has the state of a setting before and after a change. The first entry of a setting has no state before, and the entry of its removal has none after. `setting_id` is not a foreign key, because the entries stay when the setting is removed |
+
+## What the database guarantees
+
+The server checks these rules first and explains what is wrong. The database enforces them as well, so that neither a bug nor a manual change can break them.
+
+- A finalized version, its stages and its connectors do not change.
+- Entries of the history are neither changed nor deleted.
+- A setting only refers to a finalized version of its own flow.
+- A flow has one setting for the whole environment at most, and an audience belongs to one of its settings at most.
+- Production is not divided into audiences.
+- Connectors only join stages of the same version.
+
+Triggers enforce the rules that a constraint cannot express.
