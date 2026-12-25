@@ -19,7 +19,7 @@ plugins {
     id("com.diffplug.spotless") version "8.12.0"
 }
 
-group = "io.github.prottayray"
+group = "io.github.prottay-ray"
 version = "1.0.0-SNAPSHOT"
 
 // The OpenAPI document names the version. The time is left out, because it would make every build different.

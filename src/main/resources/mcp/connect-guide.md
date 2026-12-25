@@ -5,7 +5,7 @@ The SDK needs Java 17 or later and a Servlet application with Spring Boot 3.5 or
 1. Add the dependency. It is the only one, unless a stage of a flow uses `SERVER` storage.
 
    ```kotlin
-   implementation("io.github.prottayray:guardian-spring-boot-starter:<version>")
+   implementation("io.github.prottay-ray:guardian-spring-boot-starter:<version>")
    ```
 
 2. Set these properties. The name has to be the one of the service in Guardian.
