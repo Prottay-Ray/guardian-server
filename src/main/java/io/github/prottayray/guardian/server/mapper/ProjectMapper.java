@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.entity.Project;
 import io.github.prottayray.guardian.server.entity.ProjectServiceAssignment;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.model.ActorNames;
+import io.github.prottayray.guardian.server.model.ProjectStatistics;
 import io.github.prottayray.guardian.server.responsedto.ProjectResponse;
 import io.github.prottayray.guardian.server.responsedto.ProjectServiceResponse;
 import io.github.prottayray.guardian.server.responsedto.ProjectSummaryResponse;
@@ -13,12 +14,16 @@ public final class ProjectMapper {
 
     private ProjectMapper() {}
 
-    public static ProjectResponse toResponse(Project project, AccessLevel accessLevel) {
+    public static ProjectResponse toResponse(Project project, AccessLevel accessLevel, ProjectStatistics statistics) {
         return new ProjectResponse(
                 project.getId(),
                 project.getName(),
                 project.getDescription(),
                 accessLevel,
+                statistics.flowCount(),
+                statistics.serviceCount(),
+                statistics.memberCount(),
+                statistics.lastActivityAt(),
                 project.getCreatedAt(),
                 project.getModifiedAt());
     }

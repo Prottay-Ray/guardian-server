@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -29,6 +30,26 @@ class ProjectTest extends FlowIntegrationTest {
         assertThat(names(signedInAs("VIEWER"))).containsExactly("Main");
         assertThat(names(admin)).containsExactly("Main", "Payments");
         assertThat(names(signedInAs("MEMBER"))).isEmpty();
+    }
+
+    @Test
+    void whenProjectsAreListed_thenTheyHaveCountsAndLastActivity() {
+        createProject("Payments");
+        signedInAs("EDITOR");
+        JsonNode empty = project("Payments");
+        ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        JsonNode before = project("Main");
+        publish(version);
+
+        JsonNode after = project("Main");
+        assertThat(after.path("flowCount").asInt()).isEqualTo(1);
+        assertThat(after.path("serviceCount").asInt()).isEqualTo(1);
+        assertThat(after.path("memberCount").asInt()).isEqualTo(1);
+        assertThat(lastActivity(before))
+                .isEqualTo(version.json().path("modifiedAt").asString());
+        assertThat(Instant.parse(lastActivity(after))).isAfter(Instant.parse(lastActivity(before)));
+        assertThat(empty.path("flowCount").asInt()).isZero();
+        assertThat(lastActivity(empty)).isEqualTo(empty.path("modifiedAt").asString());
     }
 
     @Test
@@ -148,6 +169,17 @@ class ProjectTest extends FlowIntegrationTest {
         assertThat(shared.get(flow).status()).isEqualTo(200);
         assertThat(admin.get(session(session)).json().path("projectId").asLong())
                 .isEqualTo(own);
+    }
+
+    private JsonNode project(String name) {
+        return StreamSupport.stream(admin.get(PROJECTS).json().path("items").spliterator(), false)
+                .filter(project -> name.equals(project.path("name").asString()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static String lastActivity(JsonNode project) {
+        return project.path("lastActivityAt").asString();
     }
 
     private List<String> names(ApiClient client) {

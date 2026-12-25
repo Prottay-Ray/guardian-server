@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.mapper.ProjectMapper;
+import io.github.prottayray.guardian.server.model.ProjectStatistics;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
@@ -19,6 +20,8 @@ import io.github.prottayray.guardian.server.responsedto.ProjectResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,12 +44,8 @@ public class ProjectService {
     @Transactional(readOnly = true)
     public ProjectListResponse list(SessionIdentity caller) {
         List<Project> rows = projects.findVisible(caller.userId(), caller.admin());
-        Map<Long, AccessLevel> levels =
-                accessLevels.onProjects(rows.stream().map(Project::getId).toList(), caller);
         log.debug("Listed {} projects", rows.size());
-        return new ProjectListResponse(rows.stream()
-                .map(project -> ProjectMapper.toResponse(project, levels.get(project.getId())))
-                .toList());
+        return new ProjectListResponse(toResponses(rows, caller));
     }
 
     @Transactional(readOnly = true)
@@ -88,9 +87,18 @@ public class ProjectService {
     }
 
     private ProjectResponse toResponse(Project project, SessionIdentity caller) {
-        long id = project.getId();
-        return ProjectMapper.toResponse(
-                project, accessLevels.onProjects(List.of(id), caller).get(id));
+        return toResponses(List.of(project), caller).get(0);
+    }
+
+    private List<ProjectResponse> toResponses(List<Project> rows, SessionIdentity caller) {
+        List<Long> ids = rows.stream().map(Project::getId).toList();
+        Map<Long, AccessLevel> levels = accessLevels.onProjects(ids, caller);
+        Map<Long, ProjectStatistics> statistics = projects.findStatistics(ids).stream()
+                .collect(Collectors.toMap(ProjectStatistics::projectId, Function.identity()));
+        return rows.stream()
+                .map(project ->
+                        ProjectMapper.toResponse(project, levels.get(project.getId()), statistics.get(project.getId())))
+                .toList();
     }
 
     private void requireNameAvailable(String name) {
