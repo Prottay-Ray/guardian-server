@@ -17,11 +17,9 @@ import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
-import org.springframework.transaction.TransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Slf4j
@@ -47,11 +45,6 @@ public class SdkAuthenticationFilter extends OncePerRequestFilter {
             meters.countSdkRejection(exception.getRejection());
             log.warn("Rejected SDK request: {}", exception.getReason());
             problemWriter.write(response, exception.getCode(), exception.getMessage());
-            return;
-        } catch (DataAccessException | TransactionException exception) {
-            log.error("SDK authentication is unavailable", exception);
-            problemWriter.write(
-                    response, ErrorCode.DEPENDENCY_UNAVAILABLE, "SDK authentication is temporarily unavailable");
             return;
         }
         chain.doFilter(new CachedBodyRequest(request, body), response);

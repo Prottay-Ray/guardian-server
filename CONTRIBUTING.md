@@ -136,6 +136,8 @@ Classes log through SLF4J with Lombok's `@Slf4j`.
 
 Every line of a request carries its ID, which is returned as `X-Request-ID`. A caller can send its own ID in the same header.
 
+An expected failure is one line without a stack trace, however many requests it hits. `DataFailures` tells an outage of PostgreSQL or Redis from a lost race, and describes both without the values of the request. `OutageFilter` turns an outage into 503 wherever it happens, so nothing else catches one, except what has to go on without the data store.
+
 Log IDs only, and the address of a client only when its network is not allowed. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
 
 ## Tests

@@ -21,6 +21,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.conditions.ArchConditions;
 import io.github.prottayray.guardian.server.GuardianServerApplication;
+import io.github.prottayray.guardian.server.exception.DataFailures;
 import io.github.prottayray.guardian.server.exception.ProblemDetails;
 import io.github.prottayray.guardian.server.service.AgentDraftService;
 import io.github.prottayray.guardian.server.service.AgentExplanationService;
@@ -284,6 +285,8 @@ class ArchitectureTest {
                 .beAnnotatedWith(RestControllerAdvice.class)
                 .orShould()
                 .be(ProblemDetails.class)
+                .orShould()
+                .be(DataFailures.class)
                 .check(PRODUCTION_CODE);
     }
 

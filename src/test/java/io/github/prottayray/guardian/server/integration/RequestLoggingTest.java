@@ -6,7 +6,10 @@ import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IntegrationTest;
 import io.github.prottayray.guardian.server.support.PasswordLinkClient;
 import io.github.prottayray.guardian.server.support.SdkClient;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -92,5 +95,33 @@ class RequestLoggingTest extends IntegrationTest {
         assertThat(output)
                 .contains("Rejected SDK request: nonce reuse")
                 .doesNotContain(credential.json().path("secret").asString(), headers.get("X-Signature"), nonce);
+    }
+
+    @Test
+    void whenTwoRequestsRace_thenTheLoserIsOneLineInTheLog(CapturedOutput output) {
+        ApiClient admin = signedInAs("ADMIN");
+        List<CompletableFuture<Integer>> calls = new ArrayList<>();
+        for (int call = 0; call < 40; call++) {
+            Map<String, String> user = Map.of(
+                    "email", "race" + call / 4 + "@guardian.test", "displayName", "Racing Person", "role", "MEMBER");
+            calls.add(CompletableFuture.supplyAsync(
+                    () -> admin.post("/api/v1/users", user).status()));
+        }
+        List<Integer> statuses = calls.stream().map(CompletableFuture::join).toList();
+
+        assertThat(statuses).containsOnly(201, 409);
+        assertThat(output)
+                .contains("Rejected write that conflicts with existing data: constraint ")
+                .doesNotContain("\tat ", "@guardian.test");
+    }
+
+    @Test
+    void whenTextCannotBeStored_thenRequestIsInvalid(CapturedOutput output) {
+        ApiClient admin = signedInAs("ADMIN");
+
+        assertThat(admin.get("/api/v1/flows?name=%00").code()).isEqualTo("INVALID_REQUEST");
+        assertThat(admin.post("/api/v1/services", Map.of("name", "a\u0000b")).code())
+                .isEqualTo("INVALID_REQUEST");
+        assertThat(output).doesNotContain("\tat ");
     }
 }

@@ -5,12 +5,8 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.ConcurrencyFailureException;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -42,20 +38,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> handleIntegrityViolation(DataIntegrityViolationException exception) {
-        log.warn("Rejected write that violates constraint {}", constraintName(exception));
+        if (DataFailures.isUnusableValue(exception)) {
+            log.warn("Rejected a value that the database cannot store");
+            return respond(ErrorCode.INVALID_REQUEST, "A value contains characters that cannot be stored");
+        }
+        log.warn("Rejected write that conflicts with existing data: {}", DataFailures.describe(exception));
         return respond(ErrorCode.CONFLICT, "The change conflicts with existing data");
     }
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> handleConcurrencyFailure(ConcurrencyFailureException exception) {
-        log.warn("Rejected concurrent write", exception);
+        log.warn("Rejected concurrent write: {}", DataFailures.describe(exception));
         return respond(ErrorCode.CONFLICT, "The resource was changed concurrently, retry");
-    }
-
-    @ExceptionHandler({DataAccessResourceFailureException.class, QueryTimeoutException.class})
-    ResponseEntity<ProblemDetail> handleUnavailableDependency(DataAccessException exception) {
-        log.error("A required data store is unavailable", exception);
-        return respond(ErrorCode.DEPENDENCY_UNAVAILABLE, "A required data store is unavailable");
     }
 
     @Override
@@ -98,11 +92,5 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // The default message of a failed conversion names Java types.
     private static String messageOf(FieldError error) {
         return error.isBindingFailure() ? "is not a valid value" : String.valueOf(error.getDefaultMessage());
-    }
-
-    private static String constraintName(DataIntegrityViolationException exception) {
-        return exception.getCause() instanceof ConstraintViolationException violation
-                ? violation.getConstraintName()
-                : "unknown";
     }
 }

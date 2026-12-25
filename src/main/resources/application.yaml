@@ -77,6 +77,11 @@ logging:
   pattern:
     # The key matches LoggingKeys.REQUEST_ID.
     correlation: "[%X{requestId:-}] "
+  level:
+    # Repeats the values of a refused write, such as an email address. Guardian logs these failures itself.
+    org.hibernate.orm.jdbc.error: "off"
+    # Writes a stack trace for each sign-in while a data store is unavailable. OutageFilter logs one line.
+    org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter: "off"
 
 springdoc:
   model-converters:

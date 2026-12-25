@@ -14,12 +14,10 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
-import org.springframework.transaction.TransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Slf4j
@@ -46,10 +44,6 @@ public class AgentAuthenticationFilter extends OncePerRequestFilter {
                 response.setHeader(HttpHeaders.WWW_AUTHENTICATE, SCHEME);
             }
             problemWriter.write(response, exception.getCode(), exception.getMessage());
-            return;
-        } catch (DataAccessException | TransactionException exception) {
-            log.error("Agent authentication is unavailable", exception);
-            problemWriter.write(response, ErrorCode.DEPENDENCY_UNAVAILABLE, "Guardian is temporarily unavailable");
             return;
         }
         chain.doFilter(request, response);

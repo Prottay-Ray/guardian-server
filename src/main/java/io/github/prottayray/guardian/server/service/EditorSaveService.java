@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
+import io.github.prottayray.guardian.server.exception.DataFailures;
 import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.EditedVersion;
 import io.github.prottayray.guardian.server.model.EditorSession;
@@ -58,7 +59,10 @@ public class EditorSaveService {
         try {
             update.run();
         } catch (DataAccessException exception) {
-            log.warn("The version was saved, but editing session {} could not be updated", id, exception);
+            log.warn(
+                    "The version was saved, but editing session {} could not be updated. {}",
+                    id,
+                    DataFailures.describe(exception));
         }
     }
 }
