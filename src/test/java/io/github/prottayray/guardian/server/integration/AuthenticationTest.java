@@ -241,17 +241,21 @@ class AuthenticationTest extends IntegrationTest {
     }
 
     @Test
-    void whenUserIsUpdated_thenEmailStaysTheSame() {
+    void whenEmailIsChanged_thenRequestIsRefused() {
         ApiClient admin = signedInAs("ADMIN");
         long userId = createUser("member@guardian.test", "MEMBER");
 
-        ApiClient.Response updated = admin.patch(
+        ApiClient.Response refused = admin.patch(
                 "/api/v1/users/" + userId, Map.of("email", "other@guardian.test", "displayName", "Renamed"));
 
-        assertThat(updated.json().path("displayName").asString()).isEqualTo("Renamed");
-        assertThat(updated.json().path("email").asString()).isEqualTo("member@guardian.test");
-        assertThat(admin.get("/api/v1/users/" + userId).json().path("email").asString())
-                .isEqualTo("member@guardian.test");
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.json().path("errors").path(0).path("field").asString())
+                .isEqualTo("email");
+        assertThat(admin.get("/api/v1/users/" + userId)
+                        .json()
+                        .path("displayName")
+                        .asString())
+                .isNotEqualTo("Renamed");
     }
 
     @Test

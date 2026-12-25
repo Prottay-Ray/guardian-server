@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -58,9 +59,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List<Map<String, String>> errors = exception.getBindingResult().getFieldErrors().stream()
                 .map(error -> Map.of("field", error.getField(), "message", messageOf(error)))
                 .toList();
-        ProblemDetail problem = ProblemDetails.of(ErrorCode.INVALID_REQUEST, "The request is invalid");
-        problem.setProperty("errors", errors);
-        return handleExceptionInternal(exception, problem, headers, status, request);
+        return handleExceptionInternal(exception, ProblemDetails.invalidFields(errors), headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<Map<String, String>> errors = ProblemDetails.unknownFields(exception.getCause());
+        return errors.isEmpty()
+                ? super.handleHttpMessageNotReadable(exception, headers, status, request)
+                : handleExceptionInternal(exception, ProblemDetails.invalidFields(errors), headers, status, request);
     }
 
     @Override

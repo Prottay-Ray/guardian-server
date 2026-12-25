@@ -209,6 +209,24 @@ class AgentToolsTest extends FlowIntegrationTest {
                 .contains("\\\"b\\\", which is not in the graph");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {AgentClient.CURRENT, AgentClient.EARLIER})
+    void whenArgumentIsMisspelled_thenNothingIsPublishedAndTheAnswerNamesIt(String protocol) throws IOException {
+        JsonNode version = saveExample();
+        agent = new AgentClient(
+                anonymous(), createToken(admin, Map.of()).path("secret").asString(), protocol);
+
+        AgentClient.Answer refused = publish(version, DEVELOPMENT, Map.of("audienceIDs", List.of("1")));
+
+        assertThat(refused.failed()).isTrue();
+        assertThat(refused.text()).contains("audienceIDs");
+        assertThat(admin.get("/api/v1/flows/" + version.path("flowId") + "/publications")
+                        .json()
+                        .path("items")
+                        .isEmpty())
+                .isTrue();
+    }
+
     @Test
     void whenServiceIsConnected_thenAnswerHasEverythingButSecrets() {
         String secret = admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT)

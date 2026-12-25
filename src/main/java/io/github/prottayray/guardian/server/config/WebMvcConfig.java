@@ -3,12 +3,16 @@ package io.github.prottayray.guardian.server.config;
 import io.github.prottayray.guardian.server.security.CallerArgumentResolver;
 import io.github.prottayray.guardian.server.security.RateLimitInterceptor;
 import io.github.prottayray.guardian.server.security.RecentAuthenticationInterceptor;
+import io.github.prottayray.guardian.server.util.StrictJson;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.converter.HttpMessageConverters;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import tools.jackson.databind.json.JsonMapper;
 
 @Configuration(proxyBeanMethods = false)
 @RequiredArgsConstructor
@@ -16,6 +20,12 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final RateLimitInterceptor rateLimitInterceptor;
     private final RecentAuthenticationInterceptor recentAuthenticationInterceptor;
+    private final JsonMapper jsonMapper;
+
+    @Override
+    public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
+        builder.withJsonConverter(new JacksonJsonHttpMessageConverter(StrictJson.from(jsonMapper)));
+    }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {

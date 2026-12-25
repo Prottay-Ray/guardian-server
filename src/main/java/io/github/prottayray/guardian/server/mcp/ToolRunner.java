@@ -3,8 +3,10 @@ package io.github.prottayray.guardian.server.mcp;
 import io.github.prottayray.guardian.server.constant.LoggingKeys;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
+import io.github.prottayray.guardian.server.exception.ProblemDetails;
 import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.service.MeterService;
+import io.github.prottayray.guardian.server.util.StrictJson;
 import jakarta.validation.Validator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +48,7 @@ public class ToolRunner {
 
     private <T> ToolAnswer answer(AgentTool<T> tool, Map<String, Object> arguments, Caller caller) {
         try {
-            T request = json.convertValue(arguments, tool.argumentsType());
+            T request = StrictJson.from(json).convertValue(arguments, tool.argumentsType());
             requireValid(request);
             Object result = tool.action().apply(request, caller);
             return new ToolAnswer(
@@ -55,9 +57,14 @@ public class ToolRunner {
             log.warn("Rejected {} with {}: {}", tool.name(), exception.getCode(), exception.getMessage());
             return failure(exception.getCode(), exception.getMessage(), exception.getProperties());
         } catch (JacksonException exception) {
-            log.warn("Rejected {} with arguments of a wrong type", tool.name());
-            return failure(
-                    ErrorCode.INVALID_REQUEST, "An argument has a wrong type. See the schema of the tool", Map.of());
+            log.warn("Rejected {} with unknown arguments or a wrong type", tool.name());
+            List<Map<String, String>> errors = ProblemDetails.unknownFields(exception);
+            return errors.isEmpty()
+                    ? failure(
+                            ErrorCode.INVALID_REQUEST,
+                            "An argument has a wrong type. See the schema of the tool",
+                            Map.of())
+                    : failure(ErrorCode.INVALID_REQUEST, "The arguments are invalid", Map.of("errors", errors));
         } catch (DataAccessException | TransactionException exception) {
             return conflictOrOutage(tool.name(), exception);
         }

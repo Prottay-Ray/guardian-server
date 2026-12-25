@@ -39,6 +39,18 @@ class FlowTryTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenFieldInsideOfListIsMisspelled_thenAnswerNamesItsPlace() {
+        Map<String, Object> step = Map.of(
+                "request", Map.of("method", "POST", "target", "/bookings"), "response", Map.of("statusCode", 402));
+
+        ApiClient.Response refused = admin.post(versionUrl(BookingFlow.graph(serviceId)), steps(booking("x"), step));
+
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.json().path("errors").path(0).path("field").asString())
+                .isEqualTo("steps[1].response.statusCode");
+    }
+
+    @Test
     void whenSessionBelongsToAnotherPerson_thenItCannotBeTried() {
         String session = openNewFlow("Booking");
 

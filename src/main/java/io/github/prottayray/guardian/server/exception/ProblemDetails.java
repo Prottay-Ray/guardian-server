@@ -1,7 +1,12 @@
 package io.github.prottayray.guardian.server.exception;
 
 import io.github.prottayray.guardian.server.enums.ErrorCode;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.http.ProblemDetail;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 public final class ProblemDetails {
 
@@ -19,5 +24,26 @@ public final class ProblemDetails {
         if (problem.getProperties() == null || !problem.getProperties().containsKey(CODE)) {
             problem.setProperty(CODE, code.name());
         }
+    }
+
+    static ProblemDetail invalidFields(List<Map<String, String>> errors) {
+        ProblemDetail problem = of(ErrorCode.INVALID_REQUEST, "The request is invalid");
+        problem.setProperty("errors", errors);
+        return problem;
+    }
+
+    // What the answer lists as "errors". Empty when the JSON could not be read for another reason.
+    public static List<Map<String, String>> unknownFields(Throwable failure) {
+        return failure instanceof UnrecognizedPropertyException unknown
+                ? List.of(Map.of("field", pathOf(unknown), "message", "is not a known field"))
+                : List.of();
+    }
+
+    private static String pathOf(JacksonException failure) {
+        String path = failure.getPath().stream()
+                .map(step ->
+                        step.getPropertyName() == null ? "[" + step.getIndex() + "]" : "." + step.getPropertyName())
+                .collect(Collectors.joining());
+        return path.startsWith(".") ? path.substring(1) : path;
     }
 }

@@ -317,7 +317,7 @@ Endpoints are under `/api/v1`.
 2. `POST /api/v1/auth/login` takes form fields `email` and `password` and returns 204. The CSRF token changes at login, so call `/auth/csrf` again.
 3. `POST /api/v1/auth/logout` returns 204.
 
-Errors are `application/problem+json` with a stable `code`, and some codes have additional fields. Lists take `limit` and `cursor` and return `nextCursor`.
+Errors are `application/problem+json` with a stable `code`, and some codes have additional fields. A field that Guardian does not know is an error too, so that a misspelled one is never ignored: the answer is 400 with `INVALID_REQUEST` and its name in `errors`. Lists take `limit` and `cursor` and return `nextCursor`.
 
 `GET /api/v1/flows` can also be searched, filtered and sorted. Filters combine with AND.
 

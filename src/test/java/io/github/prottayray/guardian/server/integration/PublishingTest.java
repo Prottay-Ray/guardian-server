@@ -38,6 +38,18 @@ class PublishingTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenFieldIsMisspelled_thenNothingIsPublishedAndTheAnswerNamesIt() {
+        ApiClient.Response refused =
+                admin.post(settings(flowId, STAGING), Map.of("versionId", id(first), "audienceIDs", List.of(1)));
+
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.code()).isEqualTo("INVALID_REQUEST");
+        assertThat(refused.json().path("errors").toString())
+                .contains("\"field\":\"audienceIDs\"", "\"message\":\"is not a known field\"");
+        assertThat(history("?environmentId=" + STAGING).isEmpty()).isTrue();
+    }
+
+    @Test
     void whenVersionsDifferPerEnvironment_thenEachKeepsItsOwn() {
         ApiClient.Response second = finalizeNextVersion(flowId, BookingFlow.graph(serviceId));
         publish(second, DEVELOPMENT);
