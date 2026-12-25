@@ -107,7 +107,7 @@ Log IDs only, and the address of a client only when its network is not allowed. 
 - Test behaviour, including failures, concurrency and access rights. A fixed bug and a new constraint get a test that fails without the change.
 - Tests use a real PostgreSQL and Redis.
 - The name of a test states a condition and an outcome: `whenAudienceIsTaken_thenSettingIsRejected`.
-- `hmac-vectors.json` is shared with the SDK, which tests against the same file.
+- `hmac-vectors.json` and `expression-examples.json` are shared with the SDK, which tests against the same files. A new rule for expressions gets an example: in `refused` when the SDK has the same rule, and otherwise in `refusedOnlyByServer`.
 
 ## Changes
 

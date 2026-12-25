@@ -10,6 +10,9 @@ import dev.cel.compiler.CelCompiler;
 import dev.cel.compiler.CelCompilerBuilder;
 import dev.cel.compiler.CelCompilerFactory;
 import dev.cel.parser.CelStandardMacro;
+import dev.cel.runtime.CelEvaluationException;
+import dev.cel.runtime.CelRuntime;
+import dev.cel.runtime.CelRuntimeFactory;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ExpressionKind;
 import java.util.Arrays;
@@ -27,6 +30,9 @@ final class ExpressionChecker {
     private static final Map<ExpressionKind, CelCompiler> COMPILERS = Arrays.stream(ExpressionKind.values())
             .collect(Collectors.toMap(Function.identity(), ExpressionChecker::createCompiler));
 
+    private static final CelRuntime RUNTIME =
+            CelRuntimeFactory.plannerRuntimeBuilder().build();
+
     private ExpressionChecker() {}
 
     static ExpressionResult check(ExpressionKind kind, String source) {
@@ -34,8 +40,11 @@ final class ExpressionChecker {
             return ExpressionResult.invalid("The expression exceeds " + Limits.EXPRESSION_LENGTH + " characters");
         }
         try {
-            return check(kind, COMPILERS.get(kind).compile(source).getAst());
-        } catch (CelValidationException exception) {
+            CelAbstractSyntaxTree ast = COMPILERS.get(kind).compile(source).getAst();
+            // The SDK does the same before it uses a version. Only this step finds an invalid regular expression.
+            RUNTIME.createProgram(ast);
+            return check(kind, ast);
+        } catch (CelValidationException | CelEvaluationException exception) {
             return ExpressionResult.invalid(exception.getMessage());
         }
     }
@@ -51,9 +60,12 @@ final class ExpressionChecker {
                 .map(ExpressionNodes::referenceOf)
                 .flatMap(Optional::stream)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        List<String> mistakes = Stream.concat(
-                        UnknownFieldDetector.detect(references).stream(),
-                        ImpossibleComparisonDetector.detect(ast).stream())
+        List<String> mistakes = Stream.of(
+                        UnknownFieldDetector.detect(references),
+                        ImpossibleComparisonDetector.detect(ast),
+                        HeaderNameDetector.detect(ast),
+                        VariablePatternDetector.detect(ast))
+                .flatMap(List::stream)
                 .toList();
         if (!mistakes.isEmpty()) {
             return ExpressionResult.invalid(mistakes);

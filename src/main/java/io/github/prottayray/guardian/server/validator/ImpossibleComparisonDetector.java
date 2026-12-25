@@ -5,6 +5,7 @@ import dev.cel.common.ast.CelExpr;
 import dev.cel.common.ast.CelExpr.ExprKind.Kind;
 import io.github.prottayray.guardian.server.constant.CelVariables;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -30,8 +31,12 @@ final class ImpossibleComparisonDetector {
     private static Optional<String> explain(CelExpr field, CelExpr value) {
         String name = ExpressionNodes.referenceOf(field).orElse("");
         String text = ExpressionNodes.textOf(value).orElse("");
-        if (CelVariables.REQUEST_METHOD.equals(name) && "HEAD".equals(text)) {
+        if (CelVariables.REQUEST_METHOD.equals(name) && "HEAD".equalsIgnoreCase(text)) {
             return Optional.of("request.method is never HEAD, because a HEAD request appears as GET");
+        }
+        if (CelVariables.REQUEST_METHOD.equals(name) && !text.equals(text.toUpperCase(Locale.ROOT))) {
+            return Optional.of(
+                    "request.method is always in upper case, so compare it with " + text.toUpperCase(Locale.ROOT));
         }
         if (CelVariables.REQUEST_PATH.equals(name) && text.endsWith(ROOT) && !ROOT.equals(text)) {
             return Optional.of("request.path never ends with a slash, so compare it with the path without one");

@@ -283,9 +283,13 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 Expressions are in [CEL](https://cel.dev) and are checked when a version is finalized or published. `POST /api/v1/editor-sessions/{id}/validate` returns the same errors and warnings at any time.
 
 - `request` has the fields `method`, `path`, `headers`, `query` and `body`, and `response` has `statusCode`, `headers` and `body`. Any other field is an error.
-- A `HEAD` request appears as `GET`, and a path never ends with a slash. Comparing with `HEAD` or with such a path is an error, because it can never be true.
+- A `HEAD` request appears as `GET`, a method is in upper case, and a path never ends with a slash. Comparing with another one is an error, because it can never be true.
+- Names of headers are in lower case, as in `request.headers["content-type"]`. Reading another one is an error, because it is never there.
+- The pattern of `matches()` is a regular expression of [RE2](https://github.com/google/re2/wiki/Syntax), and a text in the expression itself. One that comes from the request, the context or a calculation is an error, because a caller could send a pattern that takes very long.
 - A matcher that tests neither the method nor the path gets the warning `BROAD_MATCHER`. When it reads a value that a request does not have, it fails and blocks a request that may have nothing to do with the flow.
 - When a version does not propagate context, lookups, index parameters and expressions that read `context` are rejected with `CONTEXT_NOT_PROPAGATED`.
+
+What an SDK refuses, the server has to refuse first. Otherwise a version could be published and then not work. [`expression-examples.json`](src/test/resources/expression-examples.json) contains expressions that the server and every SDK have to accept or refuse in the same way.
 
 #### Storage
 

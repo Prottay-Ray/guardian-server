@@ -1,0 +1,205 @@
+{
+  "description": "Expressions that guardian-server and the SDKs agree on. Both test against this file. What an SDK refuses, the server refuses first, so that a published version always works.",
+  "valid": [
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.method == 'POST' && request.path == '/payments'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/bookings/[0-9]+$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "matches(request.path, r'^/bookings/\\d+$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.headers['content-type'].startsWith('application/json')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "'x-request-id' in request.headers"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.query.page == '1'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.body.tags.exists(tag, tag == 'b') && size(request.body.tags) == 2"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.body.items.map(item, item.id).size() > 0"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "timestamp(request.body.at).getFullYear() == 2026 && duration('5m') < duration('6m')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "!has(request.body.missing)"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.body.id == null"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "{'booking': [request.body.bookingId, request.body.userId]}"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "has(request.body.id) ? {'payment': [request.body.id]} : {}"
+    },
+    {
+      "kind": "INDEX_PARAMS",
+      "expression": "{'payment': [context.paymentId]}"
+    },
+    {
+      "kind": "REQUEST_VALIDATOR",
+      "expression": "request.body.amount == context.price"
+    },
+    {
+      "kind": "RESPONSE_VALIDATOR",
+      "expression": "response.statusCode < 300 && response.body.id == context.id && request.method == 'POST'"
+    }
+  ],
+  "refused": [
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.method =="
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.method = 'POST'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.method"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "unknown == 1"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "context.id == 1"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "response.statusCode == 200"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.lowerAscii() == '/payments'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches(request.body.pattern)"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "matches(request.path, request.body.pattern)"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/' + 'payments$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.body.patterns.exists(pattern, request.path.matches(string(pattern)))"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('(')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('(?=/payments)')"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "true"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "{'payment': request.body.id == 1}"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "{'payment': [context.id]}"
+    },
+    {
+      "kind": "INDEX_PARAMS",
+      "expression": "{'payment': [request.body.id]}"
+    },
+    {
+      "kind": "REQUEST_VALIDATOR",
+      "expression": "response.statusCode == 200"
+    },
+    {
+      "kind": "REQUEST_VALIDATOR",
+      "expression": "request.path.matches(context.pattern)"
+    },
+    {
+      "kind": "RESPONSE_VALIDATOR",
+      "expression": "response.statusCode"
+    }
+  ],
+  "refusedOnlyByServer": [
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.route == '/payments'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.metod == 'POST'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.method == 'HEAD'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.method == 'post'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '/payments/'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.headers['Content-Type'] == 'text/plain'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "has(request.headers.Authorization)"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "'X-Request-ID' in request.headers"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "{}"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "{'payment': []}"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "{'': [request.body.id]}"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "{'payment': [request.body.a], 'payment': [request.body.b]}"
+    },
+    {
+      "kind": "RESPONSE_VALIDATOR",
+      "expression": "response.status == 200"
+    }
+  ]
+}
