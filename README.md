@@ -81,6 +81,21 @@ Several instances can run behind one load balancer, with the same PostgreSQL, Re
 
 One limit is per instance: how many people can have a whole flow checked or tried at the same moment.
 
+### Sizing
+
+Measured with one server with 1 CPU and 768 MB, next to its PostgreSQL and Redis on one computer. 20 services had 5 small flows each. So the numbers show the order of magnitude, and larger flows take longer.
+
+| What instances of applications do | One server | Time to answer |
+|---|---|---|
+| Ask for the settings every 30 seconds, without a change | 12,000 instances, 400 requests a second | Mostly under 10 ms, and 95% within 0.2 seconds. Up to a second right after many instances loaded versions |
+| | 18,000 instances, 600 requests a second | The same, with little left |
+| | 24,000 instances, 800 requests a second | Too much: more than 2 seconds |
+| Load the settings and 5 new versions, all at the same moment | 300 instances | All done after 4 seconds |
+| | 1,000 instances | 11 seconds |
+| | 3,000 instances | 24 seconds |
+
+So one server loads new versions for about 100 instances a second. A new version is used after 60 seconds, and instances notice it within 30. Plan one server for every 3,000 instances that can get a new version at the same time, and at least two so that one can fail. PostgreSQL needs more than a server does: it used up to 2.5 CPUs at 600 requests a second.
+
 ### Updates
 
 Start new instances first and stop the old ones when the new ones are ready. Both releases can run at the same time: a new release only adds to the database what the previous one can ignore. So you can also go back to the previous release, without restoring the database.
