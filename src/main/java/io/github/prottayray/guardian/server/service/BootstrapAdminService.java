@@ -1,13 +1,13 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.constant.AdvisoryLocks;
-import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.properties.BootstrapAdminProperties;
 import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
+import io.github.prottayray.guardian.server.util.Passwords;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,17 +41,10 @@ public class BootstrapAdminService implements ApplicationRunner {
             log.warn("No users exist and no bootstrap administrator is configured, so nobody can sign in");
             return;
         }
-        requireStrongPassword(properties.password());
+        Passwords.requireStrong(properties.password(), "GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD");
         AppUser admin = users.save(AppUser.activeAdmin(
                 properties.email().trim(), properties.displayName(), passwordEncoder.encode(properties.password())));
         audit.recordChange(AuditAction.USER_CREATED, admin.getId(), Map.of(), AuditMapper.describe(admin));
         log.info("Created bootstrap administrator {}", admin.getId());
-    }
-
-    private static void requireStrongPassword(String password) {
-        if (password == null || password.length() < Limits.MIN_PASSWORD_LENGTH) {
-            throw new IllegalStateException("The bootstrap administrator password must have at least "
-                    + Limits.MIN_PASSWORD_LENGTH + " characters");
-        }
     }
 }

@@ -123,6 +123,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_SDK_URL` | empty | Where services reach Guardian, for example `https://guardian.example.com`. The console shows it to people who connect a service |
 | `GUARDIAN_METRICS_PORT` | off | The port for [metrics](#metrics), for example `9090` |
 | `GUARDIAN_AUDIT_RETENTION` | `365d` | How long the [audit log](#audit-log) keeps its entries. More than 30 days |
+| `GUARDIAN_SSO_ENABLED` | `false` | Turns on [single sign-on](#single-sign-on) |
 | `GUARDIAN_CONSOLE_NETWORKS` | empty | Limits the console to these addresses and ranges. See [Allowed networks](#allowed-networks) |
 | `GUARDIAN_MCP_ENABLED` | `false` | Lets [coding agents](#coding-agents) connect |
 | `GUARDIAN_MCP_URL` | `/mcp` below the console | Where coding agents reach Guardian, when that is another address |
@@ -157,6 +158,53 @@ Two lists limit from where Guardian can be used. Both are optional, take single 
 - The networks of a service stay when its credential is rotated.
 - A range has to start at its first address. `10.1.2.3/8` is rejected, because it could mean `10.0.0.0/8` or `10.1.2.3`. So are ranges of one service that overlap.
 
+### Single sign-on
+
+People can sign in with the account of their company. Guardian works with every provider of OpenID Connect that lists its addresses at `/.well-known/openid-configuration`, such as Keycloak, Microsoft Entra ID, Okta or Google. The tests use Keycloak.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GUARDIAN_SSO_ENABLED` | `false` | Turns it on |
+| `GUARDIAN_SSO_ISSUER` | required | The address of the provider, exactly as it calls itself, for example `https://login.example.com/realms/company` |
+| `GUARDIAN_SSO_CLIENT_ID`, `GUARDIAN_SSO_CLIENT_SECRET` | required | From the registration of Guardian at the provider |
+| `GUARDIAN_SSO_NAME` | `Company account` | What the console calls it |
+| `GUARDIAN_SSO_SCOPES` | `openid,email,profile` | What Guardian asks for, separated by commas. Some providers need another one for groups |
+| `GUARDIAN_SSO_TRUST_EMAILS` | `false` | Set to `true` when the provider does not say that it verified addresses, as Entra ID, and only administrators can change them there |
+| `GUARDIAN_SSO_CREATE_ACCOUNTS` | `false` | Gives everybody whom the provider lets in an account, as a member without projects. Not possible with Google |
+| `GUARDIAN_SSO_ADMIN_GROUP` | empty | Whoever is in this group is an administrator, and nobody else. It is checked at every sign-in |
+| `GUARDIAN_SSO_GROUPS_CLAIM` | `groups` | Where the provider lists the groups |
+
+To set it up:
+
+1. Mark one administrator as emergency account in the console and keep its password in a safe place. It is the only account with a password later, for the time when the provider is down.
+2. Register Guardian at the provider as a confidential web application with the redirect address `<console>/api/v1/auth/sso/callback`. If the provider supports back-channel logout, give it `<console>/api/v1/auth/sso/backchannel-logout`.
+3. Set the variables and restart Guardian.
+
+| Provider | What to look out for |
+|---|---|
+| Microsoft Entra ID | Use the issuer of your own tenant, `https://login.microsoftonline.com/<tenant>/v2.0`. Add the optional claim `auth_time` to the ID token. Groups have to be turned on in the registration, and are IDs, not names. Beyond 200 groups, a person's groups are left out. Addresses are not marked as verified, see `GUARDIAN_SSO_TRUST_EMAILS` |
+| Google | Limit the registration to your organisation. Otherwise everybody with a Google account gets as far as Guardian. Google does not offer to ask for the password again, so sensitive changes need the emergency account |
+| Keycloak | Add a mapper for groups, and turn off "Full group path" or use the whole path in `GUARDIAN_SSO_ADMIN_GROUP` |
+
+Only Keycloak is tested. The hints for the others follow their documentation.
+
+What happens then:
+
+- Whoever signs in for the first time gets the account with the same verified email address. From then on the ID at the provider counts, not the address. When the address changes there, it changes in Guardian too.
+- The password of an account ends with its first sign-in through the provider. Without an emergency account, administrators keep their passwords, and cannot use single sign-on yet.
+- People without an account are refused, unless `GUARDIAN_SSO_CREATE_ACCOUNTS` is on. So invite them first. No email is sent, because they do not need a password.
+- A new colleague who gets the address of somebody who left does not get their account. They are refused until the person who had it signs in with a new address, or somebody uses another address for the new colleague.
+- Before sensitive changes, the provider asks for the password again. It has to send `auth_time`, as OpenID Connect demands. With a provider that does not, only an emergency account can make these changes.
+- With `GUARDIAN_SSO_ADMIN_GROUP`, roles cannot be changed in Guardian. A provider that leaves out the groups of people who have many of them makes these people members, so let it send only the groups that Guardian needs.
+
+When somebody leaves, deactivate them at the provider. They cannot sign in any more, and:
+
+- With back-channel logout, their sessions end at once. `GUARDIAN_CONSOLE_NETWORKS` has to contain the address of the provider. Without back-channel logout, a session lasts up to 24 hours, or 30 minutes without a request.
+- Their coding agents stop 7 days after their last sign-in.
+- To end everything at once, deactivate the account in Guardian too.
+
+If nobody can sign in any more, set `GUARDIAN_EMERGENCY_ADMIN_EMAIL` to an address without an account and `GUARDIAN_EMERGENCY_ADMIN_PASSWORD` to at least 12 characters, and restart. This creates another emergency account. Remove both variables afterwards.
+
 ### Audit log
 
 The audit log answers who did what, when, and from where. It covers sign-ins, also failed ones, accounts, access, credentials, allowed networks, environments, services, projects, flows, finalizing and publishing. Administrators read it with `GET /api/v1/audit-events` and filter by person, action, object, environment and time.
@@ -164,6 +212,7 @@ The audit log answers who did what, when, and from where. It covers sign-ins, al
 - An entry is written in the same transaction as the change, so neither exists without the other.
 - Entries can only be added. Once a day, Guardian removes those that are older than `GUARDIAN_AUDIT_RETENTION`, and records that it did. The history of publications is separate and stays.
 - It contains no password, token or secret, and no email address. For descriptions and the names of people it says that they changed, but not what they were. The address of the client is kept, because it says from where something was done. Check with your rules on personal data how long that is allowed.
+- When single sign-on is on, a sign-in with an emergency account is recorded as `EMERGENCY_SIGNED_IN`. What the provider decides, such as a role, has the `actorType` `SYSTEM`.
 - Up to 500 failed sign-ins to existing accounts are recorded per hour, and up to 100 with an address that does not exist. After that, one entry says that others are missing. The address that somebody entered is not kept, because it could be a password in the wrong field.
 - `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`, with the `agentTokenId`) and from what Guardian did itself (`SYSTEM`).
 - Whoever has the password of the database can still switch off its checks. To rule that out, copy the entries regularly to a system that database administrators cannot change.
@@ -290,6 +339,12 @@ Errors are `application/problem+json` with a stable `code`, and some codes have 
 - A cursor belongs to the `sort` and `direction` it came from. Using it with others returns 400 `INVALID_CURSOR`. Start without a cursor when a filter changes.
 
 Some lists are short and returned at once, without `limit` and `cursor`: environments, projects, their services, members, and the caller's open editing sessions.
+
+#### Single sign-on
+
+`GET /api/v1/auth/options` has the name of the provider in `ssoName`, or null. The console links to `/api/v1/auth/sso?returnTo=/flows/7`; this is an address for the browser, not for a request of a program. Afterwards the browser is at `returnTo`, or at `/sign-in?error=<reason>&to=/flows/7`. The reasons are listed at `startSso` in the OpenAPI document.
+
+After `REAUTHENTICATION_REQUIRED`, somebody whose account is `linked` goes to `/api/v1/auth/sso?confirm=true&returnTo=…`. Everybody else confirms the password as before.
 
 #### Passwords
 

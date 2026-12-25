@@ -61,6 +61,7 @@ public class ConsoleSecurityConfig {
                                 ApiPaths.FORGOT_PASSWORD,
                                 ApiPaths.SET_PASSWORD,
                                 ApiPaths.SET_PASSWORD_CHECK,
+                                ApiPaths.SSO_LOGOUT,
                                 ApiPaths.HEALTH_PATTERN)
                         .permitAll()
                         .anyRequest()

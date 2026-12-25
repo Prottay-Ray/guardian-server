@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.mapper.PasswordLinkMapper;
 import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.model.AuditOrigin;
 import io.github.prottayray.guardian.server.model.PasswordLink;
+import io.github.prottayray.guardian.server.properties.SsoProperties;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import io.github.prottayray.guardian.server.requestdto.CreateUserRequest;
 import io.github.prottayray.guardian.server.responsedto.InvitedUserResponse;
@@ -34,12 +35,14 @@ public class PasswordLinkDeliveryService {
     private final PasswordLinkService links;
     private final PasswordEmailService passwordEmails;
     private final EmailService emails;
+    private final SignInPolicyService policy;
+    private final SsoProperties sso;
     private final AuditService audit;
 
     // Adding an administrator needs a recent sign-in. So does adding anyone with email, because that sends out a
-    // working link.
+    // working link. With single sign-on nobody needs one, except for an emergency account.
     public InvitedUserResponse invite(CreateUserRequest request, HttpSession session) {
-        boolean sendsLink = emails.isEnabled();
+        boolean sendsLink = emails.isEnabled() && (!sso.enabled() || request.emergency());
         if (sendsLink || request.role() == UserRole.ADMIN) {
             sessionService.requireRecentAuthentication(session);
         }
@@ -52,6 +55,7 @@ public class PasswordLinkDeliveryService {
         if (user.getStatus() == UserStatus.INACTIVE) {
             throw new ApiException(ErrorCode.CONFLICT, "An inactive user cannot receive a password link");
         }
+        policy.requirePasswordChange(user);
         audit.recordSeparately(AuditEntry.of(AuditAction.PASSWORD_LINK_CREATED, userId), AuditOrigin.current());
         if (!emails.isEnabled()) {
             return PasswordLinkMapper.toResponse(links.issue(user), PasswordLinkDelivery.EMAIL_DISABLED);

@@ -34,7 +34,7 @@ public class RateLimitService {
 
     private int limitOf(RateLimitedAction action, RateLimitScope scope) {
         if (scope == RateLimitScope.IP) {
-            return properties.attemptsPerIp();
+            return action == RateLimitedAction.SSO ? properties.ssoAttemptsPerIp() : properties.attemptsPerIp();
         }
         if (scope == RateLimitScope.AGENT_TOKEN) {
             return properties.requestsPerAgent();

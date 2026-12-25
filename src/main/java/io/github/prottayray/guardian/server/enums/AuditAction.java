@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum AuditAction {
     SIGNED_IN(AuditObject.USER),
+    EMERGENCY_SIGNED_IN(AuditObject.USER),
     SIGN_IN_FAILED(AuditObject.USER),
     SIGNED_OUT(AuditObject.USER),
     PASSWORD_CHECK_FAILED(AuditObject.USER),
@@ -19,6 +20,7 @@ public enum AuditAction {
     PASSWORD_SET(AuditObject.USER),
     USER_CREATED(AuditObject.USER),
     USER_UPDATED(AuditObject.USER),
+    USER_LINKED(AuditObject.USER),
     PROJECT_CREATED(AuditObject.PROJECT),
     PROJECT_UPDATED(AuditObject.PROJECT),
     PROJECT_DELETED(AuditObject.PROJECT),

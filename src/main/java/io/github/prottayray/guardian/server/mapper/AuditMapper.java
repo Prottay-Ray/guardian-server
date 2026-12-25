@@ -28,7 +28,15 @@ public final class AuditMapper {
     private AuditMapper() {}
 
     public static Map<String, String> describe(AppUser user) {
-        return toMap(AuditChange.DISPLAY_NAME, user.getDisplayName(), "role", user.getRole(), STATUS, user.getStatus());
+        return toMap(
+                AuditChange.DISPLAY_NAME,
+                user.getDisplayName(),
+                "role",
+                user.getRole(),
+                STATUS,
+                user.getStatus(),
+                "emergency",
+                user.isEmergency() ? true : null);
     }
 
     public static Map<String, String> describe(Environment environment) {

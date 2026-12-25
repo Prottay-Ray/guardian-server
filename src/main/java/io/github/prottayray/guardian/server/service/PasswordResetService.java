@@ -18,6 +18,7 @@ public class PasswordResetService {
     private final AppUserRepository users;
     private final PasswordLinkService links;
     private final PasswordEmailService passwordEmails;
+    private final SignInPolicyService policy;
     private final AuditService audit;
 
     // Runs in the background, because the response time would otherwise reveal whether the account exists.
@@ -25,6 +26,7 @@ public class PasswordResetService {
     public void sendLink(String email, AuditOrigin origin) {
         users.findByEmail(email)
                 .filter(user -> user.getStatus() != UserStatus.INACTIVE)
+                .filter(policy::canSetPassword)
                 .ifPresentOrElse(
                         user -> {
                             audit.recordSeparately(

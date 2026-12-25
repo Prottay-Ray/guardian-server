@@ -12,9 +12,10 @@ public record AuditChange(
         String field, @Nullable String before, @Nullable String after) {
 
     public static final String DISPLAY_NAME = "displayName";
+    public static final String EMAIL = "email";
     public static final String DESCRIPTION = "description";
 
-    private static final Set<String> WITHOUT_VALUES = Set.of(DISPLAY_NAME, DESCRIPTION);
+    private static final Set<String> WITHOUT_VALUES = Set.of(DISPLAY_NAME, EMAIL, DESCRIPTION);
 
     public static List<AuditChange> between(Map<String, String> before, Map<String, String> after) {
         return Stream.concat(before.keySet().stream(), after.keySet().stream())

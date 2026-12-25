@@ -50,7 +50,8 @@ class AuthorizationTest extends FlowIntegrationTest {
             "POST /api/v1/auth/reauthenticate",
             "POST /api/v1/auth/change-password",
             "POST " + ApiPaths.SET_PASSWORD,
-            "POST " + ApiPaths.SET_PASSWORD_CHECK);
+            "POST " + ApiPaths.SET_PASSWORD_CHECK,
+            "POST " + ApiPaths.SSO_LOGOUT);
 
     private record Endpoint(String method, String template, String query, Object body) {
 

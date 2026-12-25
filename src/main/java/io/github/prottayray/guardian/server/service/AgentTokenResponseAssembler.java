@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.AgentToken;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.entity.Project;
+import io.github.prottayray.guardian.server.enums.AgentTokenStatus;
 import io.github.prottayray.guardian.server.mapper.AgentTokenMapper;
 import io.github.prottayray.guardian.server.mapper.ProjectMapper;
 import io.github.prottayray.guardian.server.model.ActorNames;
@@ -30,6 +31,7 @@ public class AgentTokenResponseAssembler {
     private final AppUserRepository users;
     private final ProjectRepository projects;
     private final ActorNameService actorNames;
+    private final SignInPolicyService policy;
     private final Clock clock;
 
     public AgentTokenResponse toResponse(AgentToken token) {
@@ -47,6 +49,22 @@ public class AgentTokenResponseAssembler {
         ActorNames names = actorNames.find(rows, row -> Stream.of(row.getRevokedBy()));
         log.debug("Loaded what belongs to {} agent tokens", rows.size());
         Instant now = clock.instant();
-        return token -> AgentTokenMapper.toResponse(token, owners.get(token.getUserId()), projectsById, names, now);
+        return token -> {
+            AppUser owner = owners.get(token.getUserId());
+            return AgentTokenMapper.toResponse(token, owner, statusOf(token, owner, now), projectsById, names);
+        };
+    }
+
+    private AgentTokenStatus statusOf(AgentToken token, AppUser owner, Instant now) {
+        if (token.isRevoked()) {
+            return AgentTokenStatus.REVOKED;
+        }
+        if (token.isExpiredAt(now)) {
+            return AgentTokenStatus.EXPIRED;
+        }
+        if (!token.belongsTo(owner)) {
+            return AgentTokenStatus.ACCOUNT_CHANGED;
+        }
+        return policy.mustSignInAgain(owner) ? AgentTokenStatus.SIGN_IN_NEEDED : AgentTokenStatus.ACTIVE;
     }
 }

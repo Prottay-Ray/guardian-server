@@ -24,6 +24,23 @@ class AuthenticationTest extends IntegrationTest {
     private BootstrapAdminService bootstrap;
 
     @Test
+    void whenSingleSignOnIsOff_thenNobodyIsSentToProvider() {
+        ApiClient client = anonymous();
+
+        assertThat(client.get("/api/v1/auth/options").json().path("ssoName").isNull())
+                .isTrue();
+        assertThat(client.get("/api/v1/auth/sso").status()).isEqualTo(401);
+        assertThat(client.send(
+                                "POST",
+                                "/api/v1/auth/sso/backchannel-logout",
+                                "logout_token=x",
+                                "application/x-www-form-urlencoded",
+                                Map.of())
+                        .code())
+                .isEqualTo("NOT_FOUND");
+    }
+
+    @Test
     void whenCredentialsAreValid_thenSessionIsCreated() {
         createUser("admin@guardian.test", "ADMIN");
         ApiClient client = anonymous();

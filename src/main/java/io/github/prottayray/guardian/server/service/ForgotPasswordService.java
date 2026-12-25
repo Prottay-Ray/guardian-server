@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.model.AuditOrigin;
+import io.github.prottayray.guardian.server.properties.SsoProperties;
 import io.github.prottayray.guardian.server.requestdto.ForgotPasswordRequest;
 import io.github.prottayray.guardian.server.responsedto.AuthOptionsResponse;
 import java.util.Locale;
@@ -19,10 +20,11 @@ public class ForgotPasswordService {
 
     private final EmailService emails;
     private final RateLimitService rateLimits;
+    private final SsoProperties sso;
     private final PasswordResetService resets;
 
     public AuthOptionsResponse options() {
-        return new AuthOptionsResponse(emails.isEnabled());
+        return new AuthOptionsResponse(emails.isEnabled(), sso.enabled() ? sso.name() : null, sso.managesRoles());
     }
 
     // The answer never says whether the account exists. The limit counts unknown addresses for the same reason.

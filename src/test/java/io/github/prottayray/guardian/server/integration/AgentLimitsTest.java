@@ -102,7 +102,8 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "GET " + ApiPaths.AUTH_OPTIONS,
             "POST " + ApiPaths.FORGOT_PASSWORD,
             "POST " + ApiPaths.SET_PASSWORD,
-            "POST " + ApiPaths.SET_PASSWORD_CHECK);
+            "POST " + ApiPaths.SET_PASSWORD_CHECK,
+            "POST " + ApiPaths.SSO_LOGOUT);
 
     // What agents may change, or what these two methods consist of. AgentToolsTest covers them.
     private static final Set<String> OPEN_TO_AGENTS = Set.of(
@@ -125,6 +126,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "ConfigurationAssembler.assemble",
             "EmailService.isEnabled",
             "EmailService.send",
+            "EmergencyAdminService.run",
             "FlowGraphReader.read",
             "FlowResponseAssembler.forFlows",
             "FlowResponseAssembler.toResponse",
@@ -169,7 +171,20 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "SessionService.isValid",
             "SessionService.markAuthenticated",
             "SessionService.requireRecentAuthentication",
+            "SessionService.startSso",
             "SignInAuditService.recordFailure",
+            "SignInPolicyService.canSetPassword",
+            "SignInPolicyService.canUsePassword",
+            "SignInPolicyService.isOnlyWayIn",
+            "SignInPolicyService.mustSignInAgain",
+            "SignInPolicyService.requirePasswordChange",
+            "SignInPolicyService.requirePasswordUse",
+            "SsoAccountService.signIn",
+            "SsoLogoutService.end",
+            "SsoSignInService.signIn",
+            "UserAccessService.requireAllowed",
+            "UserAccessService.requireCreatable",
+            "UserAccessService.resolve",
             "VersionResponseAssembler.forVersions",
             "VersionResponseAssembler.toResponse");
 
@@ -338,15 +353,16 @@ class AgentLimitsTest extends FlowIntegrationTest {
     private void describeAccounts() {
         refused.put(
                 "UserService.create",
-                () -> userService.create(new CreateUserRequest("x@guardian.test", "x", UserRole.MEMBER)));
+                () -> userService.create(new CreateUserRequest("x@guardian.test", "x", UserRole.MEMBER, false)));
         refused.put(
                 "UserService.update",
-                () -> userService.update(memberId, new UpdateUserRequest("x", null, UserStatus.INACTIVE), session));
+                () -> userService.update(
+                        memberId, new UpdateUserRequest("x", null, UserStatus.INACTIVE, null), session));
         refused.put("UserService.recordLogin", () -> userService.recordLogin(memberId));
         refused.put(
                 "PasswordLinkDeliveryService.invite",
                 () -> passwordLinkDeliveryService.invite(
-                        new CreateUserRequest("x@guardian.test", "x", UserRole.ADMIN), session));
+                        new CreateUserRequest("x@guardian.test", "x", UserRole.ADMIN, false), session));
         refused.put("PasswordLinkDeliveryService.sendLink", () -> passwordLinkDeliveryService.sendLink(memberId));
         refused.put(
                 "PasswordService.change",

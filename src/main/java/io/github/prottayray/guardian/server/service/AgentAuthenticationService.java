@@ -28,6 +28,7 @@ public class AgentAuthenticationService {
 
     private final AgentTokenRepository tokens;
     private final AppUserRepository users;
+    private final SignInPolicyService policy;
     private final RateLimitService rateLimits;
     private final Clock clock;
 
@@ -38,6 +39,7 @@ public class AgentAuthenticationService {
                 .filter(token -> !token.isRevoked() && !token.isExpiredAt(now))
                 .flatMap(token -> users.findById(token.getUserId())
                         .filter(token::belongsTo)
+                        .filter(person -> !policy.mustSignInAgain(person))
                         .map(person -> accept(token, person, address, now)));
     }
 

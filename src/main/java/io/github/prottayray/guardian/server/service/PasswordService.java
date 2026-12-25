@@ -25,11 +25,13 @@ public class PasswordService {
     private final PasswordTokenRepository tokens;
     private final PasswordEncoder passwordEncoder;
     private final SessionService sessionService;
+    private final SignInPolicyService policy;
     private final AuditService audit;
 
     @Transactional(noRollbackFor = WrongPasswordException.class)
     public void change(long userId, ChangePasswordRequest request, HttpSession session) {
         AppUser user = users.findByIdForUpdate(userId).orElseThrow(() -> new ResourceNotFoundException("User"));
+        policy.requirePasswordUse(user);
         requireMatch(request.currentPassword(), user, "The current password is incorrect");
         user.changePassword(passwordEncoder.encode(request.newPassword()));
         audit.record(AuditEntry.of(AuditAction.PASSWORD_CHANGED, userId));
@@ -41,6 +43,7 @@ public class PasswordService {
     @Transactional(noRollbackFor = WrongPasswordException.class)
     public void reauthenticate(long userId, ReauthenticateRequest request, HttpSession session) {
         AppUser user = users.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User"));
+        policy.requirePasswordUse(user);
         requireMatch(request.password(), user, "The password is incorrect");
         sessionService.markAuthenticated(session);
         log.info("User {} confirmed their password", userId);

@@ -2,7 +2,9 @@ package io.github.prottayray.guardian.server.entity;
 
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
+import io.github.prottayray.guardian.server.model.UserAccess;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -15,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Getter
@@ -42,6 +45,11 @@ public class AppUser extends AuditableEntity {
     private long authenticationVersion;
     private Instant lastLoginAt;
 
+    @Embedded
+    private ProviderLink link;
+
+    private boolean emergency;
+
     protected AppUser(String email, String displayName, UserRole role, UserStatus status) {
         super();
         this.email = email;
@@ -60,6 +68,12 @@ public class AppUser extends AuditableEntity {
         return admin;
     }
 
+    public static AppUser linked(String email, String displayName, ProviderLink link) {
+        AppUser user = new AppUser(email, displayName, UserRole.MEMBER, UserStatus.ACTIVE);
+        user.link = link;
+        return user;
+    }
+
     public boolean isActive() {
         return status == UserStatus.ACTIVE;
     }
@@ -72,30 +86,51 @@ public class AppUser extends AuditableEntity {
         return passwordHash != null;
     }
 
+    public boolean isLinked() {
+        return link != null;
+    }
+
+    // Can sign in when the identity provider is down.
+    public boolean isUsableInEmergency() {
+        return emergency && isActive() && hasPassword();
+    }
+
+    // The password goes, because the provider decides from now on whether the person can sign in.
+    public void linkTo(ProviderLink newLink) {
+        activate(newLink, null);
+    }
+
     public void rename(String newDisplayName) {
         displayName = newDisplayName;
     }
 
-    // Every change to the permissions ends the user's existing sessions.
-    public void changeAccess(UserRole newRole, UserStatus newStatus) {
-        if (newRole != role || newStatus != status) {
-            role = newRole;
-            status = newStatus;
-            invalidateSessions();
+    public UserAccess getAccess() {
+        return new UserAccess(role, status, emergency);
+    }
+
+    // Every change to the permissions ends the user's existing sessions. Only a new emergency account keeps them.
+    public void changeAccess(UserAccess access) {
+        if (access.role() != role || access.status() != status || emergency && !access.emergency()) {
+            authenticationVersion++;
         }
+        role = access.role();
+        status = access.status();
+        emergency = access.emergency();
     }
 
     public void changePassword(String newPasswordHash) {
         passwordHash = newPasswordHash;
-        invalidateSessions();
+        authenticationVersion++;
     }
 
     public void activateWithPassword(String newPasswordHash) {
-        status = UserStatus.ACTIVE;
-        changePassword(newPasswordHash);
+        activate(null, newPasswordHash);
     }
 
-    private void invalidateSessions() {
+    private void activate(@Nullable ProviderLink newLink, @Nullable String newPasswordHash) {
+        status = UserStatus.ACTIVE;
+        link = newLink;
+        passwordHash = newPasswordHash;
         authenticationVersion++;
     }
 }

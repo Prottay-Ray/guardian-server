@@ -14,6 +14,8 @@ public final class UserMapper {
                 user.getDisplayName(),
                 user.getRole(),
                 user.getStatus(),
+                user.isLinked(),
+                user.isEmergency(),
                 user.getLastLoginAt(),
                 user.getCreatedAt(),
                 user.getModifiedAt());

@@ -162,7 +162,9 @@ class OpenApiTest extends FlowIntegrationTest {
                         "getSignInOptions",
                         "requestPasswordLink",
                         "setPassword",
-                        "checkPasswordLink");
+                        "checkPasswordLink",
+                        "startSso",
+                        "endSsoSession");
     }
 
     @Test

@@ -11,7 +11,8 @@ public enum RateLimitedAction {
     FORGOT_PASSWORD("forgot-password"),
     RECORD_FAILED_LOGIN("record-failed-login"),
     AGENT_REQUEST("agent-request"),
-    TRY_FLOW("try-flow");
+    TRY_FLOW("try-flow"),
+    SSO("sso");
 
     private final String key;
 

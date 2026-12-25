@@ -19,5 +19,6 @@ The first release will be 1.0.0.
 - Metrics in the Prometheus format, on a port of their own
 - An audit log of who did what, when and from where
 - A server for coding agents such as Claude Code, which can explain, write and publish flows, but never change what runs in Production. It is off unless an administrator turns it on, and everything an agent did is marked
+- Single sign-on with OpenID Connect, with administrators from a group of the provider, and emergency accounts for when it is down
 - Accounts, access levels for projects and flows, and password links by email
 - A container image that runs without root and with a read-only file system, with probes for liveness and readiness

@@ -45,6 +45,9 @@ erDiagram
         user_role role
         user_status status
         bigint authentication_version
+        text issuer
+        text subject
+        boolean emergency
     }
     agent_token {
         text name
@@ -148,7 +151,7 @@ erDiagram
 
 | Table | Meaning |
 |---|---|
-| `app_user` | An account. It is never deleted, only made inactive, so that the history keeps its names. `authentication_version` rises when the password, role or status changes, which ends all sessions |
+| `app_user` | An account. It is never deleted, only made inactive, so that the history keeps its names. `authentication_version` rises when the password, role or status changes, which ends all sessions. `issuer` and `subject` identify the person at the identity provider; such an account has no password. `emergency` marks an administrator who keeps a password while single sign-on is on |
 | `project` | A group of flows |
 | `project_member` | Someone's level in a project, which covers all of its flows |
 | `flow_member` | Someone's level in a single flow. When there is also one for the project, the higher level counts |
@@ -200,6 +203,7 @@ The times are stored, not calculated from the history, because a delivery has to
 
 The server checks these rules first and explains what is wrong. The database enforces them as well, so that neither a bug nor a manual change can break them.
 
+- An active account has a password or belongs to a person at the identity provider, but never both. An emergency account is an administrator with a password.
 - A finalized version, its stages and its connectors do not change.
 - Entries of the history are neither changed nor deleted.
 - A setting only refers to a finalized version of its own flow.

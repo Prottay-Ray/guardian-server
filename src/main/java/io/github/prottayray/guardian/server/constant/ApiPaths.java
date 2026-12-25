@@ -10,6 +10,9 @@ public final class ApiPaths {
     public static final String FORGOT_PASSWORD = AUTH + "/forgot-password";
     public static final String SET_PASSWORD = AUTH + "/set-password";
     public static final String SET_PASSWORD_CHECK = SET_PASSWORD + "/check";
+    public static final String SSO = AUTH + "/sso";
+    public static final String SSO_CALLBACK = SSO + "/callback";
+    public static final String SSO_LOGOUT = SSO + "/backchannel-logout";
     public static final String USERS = "/api/v1/users";
     public static final String SERVICES = "/api/v1/services";
     public static final String CREDENTIALS = SERVICES + "/{serviceId}/credentials";

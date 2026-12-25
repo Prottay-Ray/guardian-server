@@ -100,6 +100,19 @@ guardian:
     requests-per-agent: 600
     # The console tries a flow again after each change. This allows one try per second.
     tries-per-person: 900
+    # A whole office can have one address, and everybody signs in in the morning.
+    sso-attempts-per-ip: 1000
+  sso:
+    enabled: ${GUARDIAN_SSO_ENABLED:false}
+    issuer: ${GUARDIAN_SSO_ISSUER:}
+    client-id: ${GUARDIAN_SSO_CLIENT_ID:}
+    client-secret: ${GUARDIAN_SSO_CLIENT_SECRET:}
+    name: ${GUARDIAN_SSO_NAME:}
+    scopes: ${GUARDIAN_SSO_SCOPES:}
+    trust-emails: ${GUARDIAN_SSO_TRUST_EMAILS:false}
+    create-accounts: ${GUARDIAN_SSO_CREATE_ACCOUNTS:false}
+    groups-claim: ${GUARDIAN_SSO_GROUPS_CLAIM:}
+    admin-group: ${GUARDIAN_SSO_ADMIN_GROUP:}
   network:
     trusted-proxies: ${GUARDIAN_TRUSTED_PROXIES:}
     console-networks: ${GUARDIAN_CONSOLE_NETWORKS:}
@@ -125,6 +138,9 @@ guardian:
     email: ${GUARDIAN_BOOTSTRAP_ADMIN_EMAIL:}
     display-name: ${GUARDIAN_BOOTSTRAP_ADMIN_NAME:Administrator}
     password: ${GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD:}
+  emergency-admin:
+    email: ${GUARDIAN_EMERGENCY_ADMIN_EMAIL:}
+    password: ${GUARDIAN_EMERGENCY_ADMIN_PASSWORD:}
   secrets:
     active-key-id: ${GUARDIAN_MASTER_KEY_ID:k1}
     keys:

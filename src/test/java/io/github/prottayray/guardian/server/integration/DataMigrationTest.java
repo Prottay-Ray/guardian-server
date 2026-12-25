@@ -80,6 +80,14 @@ class DataMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenDataIsMigrated_thenEverybodyKeepsThePassword() {
+        assertThat(rows("""
+                        select count(*) from app_user
+                        where password_hash = 'x' and issuer is null and subject is null and not emergency
+                        """)).containsExactly(Map.of("count", 3L));
+    }
+
+    @Test
     void whenDataIsMigrated_thenSettingsAreInDevelopment() {
         assertThat(rows("""
                         select e.flow_id, n.type::text, e.flow_version_id, e.enforcement_mode::text, e.enabled

@@ -31,6 +31,11 @@ public record AuditOrigin(
                 MDC.get(LoggingKeys.REQUEST_ID));
     }
 
+    // For what the identity provider decides about somebody.
+    public AuditOrigin bySystem() {
+        return new AuditOrigin(AuditActor.SYSTEM, null, null, address, requestId);
+    }
+
     // For someone who proved who they are in another way than with a session.
     public AuditOrigin by(long userId) {
         return new AuditOrigin(AuditActor.PERSON, userId, null, address, requestId);

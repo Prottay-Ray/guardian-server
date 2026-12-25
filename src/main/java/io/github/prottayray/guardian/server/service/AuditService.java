@@ -36,6 +36,14 @@ public class AuditService {
         log.debug("Recorded {}", entry.action());
     }
 
+    // For what the identity provider decides, not the person who signs in.
+    public void recordBySystem(AuditAction action, long userId, Map<String, String> before, Map<String, String> after) {
+        AuditEntry change = AuditEntry.of(action, userId).changing(before, after);
+        if (!change.changes().isEmpty()) {
+            record(change, AuditOrigin.current().bySystem());
+        }
+    }
+
     // A field that something else has, such as a service of a project.
     public void record(
             AuditAction action, long objectId, String field, @Nullable Object before, @Nullable Object after) {

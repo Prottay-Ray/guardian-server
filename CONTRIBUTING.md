@@ -78,6 +78,12 @@ What does none of these, because it is not in the audit log or belongs to one pe
 
 A tool is a request record, a method of a service whose name starts with `Agent`, a file in `src/main/resources/mcp` with its schema, and an entry in `AgentTools`. Few tools that match a task work better than one for each endpoint. A tool never returns a secret or an email address, and its errors say what the agent can do next.
 
+## Single sign-on
+
+Spring Security talks to the provider. `SsoAccountService` alone decides which account somebody gets, before anything is stored in the session. After that, a session is the same as one with a password. `SsoTest` signs in at a real Keycloak in a container; `keycloak/guardian-realm.json` describes it, and its secrets are for tests only.
+
+`SignInPolicyService` says who can use a password. Everything that checks, sets or sends one asks it.
+
 ## Trying out a flow
 
 `trial` repeats the rules of the SDK, and has to give the same answers. `flow-examples.json` comes from guardian-java-sdk, where a changed rule changes the file first. Do not edit it here: copy it, and then make `FlowExamplesTest` pass.

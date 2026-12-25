@@ -58,9 +58,10 @@ public class UserController {
     @Operation(
             operationId = "inviteUser",
             summary = "Add a user",
-            description = "When email is set up, the user gets a link to set the password. "
+            description = "When email is set up, the user gets a link to set the password. With single sign-on, "
+                    + "only an emergency account gets one. "
                     + "Then, or to add an administrator, the caller must have confirmed the password recently.")
-    @ApiErrors(ErrorCode.REAUTHENTICATION_REQUIRED)
+    @ApiErrors({ErrorCode.REAUTHENTICATION_REQUIRED, ErrorCode.ROLES_MANAGED})
     InvitedUserResponse create(HttpSession session, @Valid @RequestBody CreateUserRequest request) {
         return deliveryService.invite(request, session);
     }
@@ -71,7 +72,13 @@ public class UserController {
             summary = "Change the name, role or status of a user",
             description =
                     "A change of role or status needs a recently confirmed password and ends the sessions of the user.")
-    @ApiErrors({ErrorCode.REAUTHENTICATION_REQUIRED, ErrorCode.LAST_ADMIN})
+    @ApiErrors({
+        ErrorCode.REAUTHENTICATION_REQUIRED,
+        ErrorCode.LAST_ADMIN,
+        ErrorCode.LAST_EMERGENCY_ACCOUNT,
+        ErrorCode.ROLES_MANAGED,
+        ErrorCode.CONFLICT
+    })
     UserResponse update(@PathVariable long id, HttpSession session, @Valid @RequestBody UpdateUserRequest request) {
         return userService.update(id, request, session);
     }
@@ -83,6 +90,7 @@ public class UserController {
             summary = "Create a link with which a user sets a password",
             description =
                     "Earlier links of the user stop working. The link is sent by email, or returned when email is not set up.")
+    @ApiErrors(ErrorCode.SSO_ENABLED)
     PasswordLinkResponse createPasswordLink(@PathVariable long id) {
         return deliveryService.sendLink(id);
     }

@@ -6,7 +6,6 @@ import io.github.prottayray.guardian.server.enums.AgentTokenStatus;
 import io.github.prottayray.guardian.server.model.ActorNames;
 import io.github.prottayray.guardian.server.responsedto.AgentTokenResponse;
 import io.github.prottayray.guardian.server.responsedto.ProjectSummaryResponse;
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Objects;
@@ -18,15 +17,15 @@ public final class AgentTokenMapper {
     public static AgentTokenResponse toResponse(
             AgentToken token,
             AppUser owner,
+            AgentTokenStatus status,
             Map<Long, ProjectSummaryResponse> projects,
-            ActorNames names,
-            Instant now) {
+            ActorNames names) {
         return new AgentTokenResponse(
                 token.getId(),
                 token.getName(),
                 owner.getId(),
                 owner.getDisplayName(),
-                statusOf(token, owner, now),
+                status,
                 token.isReadOnly(),
                 token.isAllProjects(),
                 token.getProjectIds().stream()
@@ -43,15 +42,5 @@ public final class AgentTokenMapper {
                 token.getRevokedAt(),
                 token.getRevokedBy(),
                 names.of(token.getRevokedBy()));
-    }
-
-    private static AgentTokenStatus statusOf(AgentToken token, AppUser owner, Instant now) {
-        if (token.isRevoked()) {
-            return AgentTokenStatus.REVOKED;
-        }
-        if (token.isExpiredAt(now)) {
-            return AgentTokenStatus.EXPIRED;
-        }
-        return token.belongsTo(owner) ? AgentTokenStatus.ACTIVE : AgentTokenStatus.ACCOUNT_CHANGED;
     }
 }

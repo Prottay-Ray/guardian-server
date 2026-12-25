@@ -13,6 +13,8 @@ import java.util.concurrent.CompletableFuture;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -41,6 +43,27 @@ class SchemaMigrationTest extends IntegrationTest {
         flowB = insert("insert into flow (project_id, name) values (1, 'B') returning id");
         versionA = insert("insert into flow_version (flow_id, version) values (%d, 1) returning id".formatted(flowA));
         versionB = insert("insert into flow_version (flow_id, version) values (%d, 1) returning id".formatted(flowB));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "password_hash = null",
+                "subject = 'a', issuer = 'https://id.test'",
+                "subject = 'a', password_hash = null",
+                "subject = 'a', issuer = 'https://id.test', password_hash = null, status = 'INVITED'",
+                "subject = 'a', issuer = 'https://id.test', password_hash = null, emergency = true",
+                "role = 'MEMBER', emergency = true"
+            })
+    void whenAccountCouldSignInInTwoWaysOrNone_thenItIsRejected(String change) {
+        assertRejected("update app_user set " + change);
+    }
+
+    @Test
+    void whenTwoAccountsBelongToOnePerson_thenTheSecondIsRejected() {
+        createUser("other@guardian.test", "MEMBER");
+
+        assertRejected("update app_user set subject = 'a', issuer = 'https://id.test', password_hash = null");
     }
 
     @Test

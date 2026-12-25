@@ -28,6 +28,7 @@ public class PasswordRedemptionService {
     private final AppUserRepository users;
     private final PasswordTokenRepository tokens;
     private final PasswordEncoder passwordEncoder;
+    private final SignInPolicyService policy;
     private final AuditService audit;
 
     public TokenCheckResponse check(TokenCheckRequest request) {
@@ -64,8 +65,10 @@ public class PasswordRedemptionService {
     }
 
     // A link ends when the password, role or status of the account changes.
-    private static boolean accepts(AppUser user, long authenticationVersion) {
-        return user.getAuthenticationVersion() == authenticationVersion && user.getStatus() != UserStatus.INACTIVE;
+    private boolean accepts(AppUser user, long authenticationVersion) {
+        return user.getAuthenticationVersion() == authenticationVersion
+                && user.getStatus() != UserStatus.INACTIVE
+                && policy.canSetPassword(user);
     }
 
     private static ApiException invalidLink() {

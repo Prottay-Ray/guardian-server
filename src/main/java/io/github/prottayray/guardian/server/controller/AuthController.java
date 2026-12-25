@@ -70,8 +70,9 @@ public class AuthController {
     @Operation(
             operationId = "confirmPassword",
             summary = "Confirm the password again",
-            description = "Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`.")
-    @ApiErrors(ErrorCode.INVALID_CREDENTIALS)
+            description = "Needed before sensitive changes, which otherwise answer with `REAUTHENTICATION_REQUIRED`. "
+                    + "Somebody with single sign-on goes to `/auth/sso?confirm=true` instead.")
+    @ApiErrors({ErrorCode.INVALID_CREDENTIALS, ErrorCode.SSO_ENABLED})
     void reauthenticate(Caller caller, HttpSession session, @Valid @RequestBody ReauthenticateRequest request) {
         passwordService.reauthenticate(caller.userId(), request, session);
     }
