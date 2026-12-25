@@ -15,6 +15,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
@@ -32,14 +34,18 @@ public abstract class IntegrationTest {
     @Autowired
     protected JdbcClient jdbc;
 
-    @Autowired
-    protected StringRedisTemplate redis;
+    protected final StringRedisTemplate redis = RedisServer.unlimited();
 
     @LocalServerPort
     private int port;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @DynamicPropertySource
+    static void useRedis(DynamicPropertyRegistry properties) {
+        RedisServer.addProperties(properties);
+    }
 
     @BeforeEach
     void resetState() {

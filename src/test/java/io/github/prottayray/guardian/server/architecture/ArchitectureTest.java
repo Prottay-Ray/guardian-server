@@ -239,6 +239,8 @@ class ArchitectureTest {
         classes()
                 .that()
                 .resideInAPackage(packageOf("config"))
+                .and()
+                .areTopLevelClasses()
                 .should()
                 .beAnnotatedWith(Configuration.class)
                 .check(PRODUCTION_CODE);
@@ -249,6 +251,8 @@ class ArchitectureTest {
         classes()
                 .that()
                 .resideInAPackage(packageOf("properties"))
+                .and()
+                .areTopLevelClasses()
                 .should()
                 .beAnnotatedWith(ConfigurationProperties.class)
                 .check(PRODUCTION_CODE);

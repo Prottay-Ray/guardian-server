@@ -130,6 +130,45 @@ An account is an administrator or a member. Members only see projects and flows 
 
 While PostgreSQL or Redis does not answer, Guardian answers 503 within a few seconds and works again by itself afterwards. Nothing has to be restarted. A parameter in `GUARDIAN_DB_URL`, such as `?socketTimeout=10`, replaces the timeout that Guardian sets. It then also applies to migrations.
 
+### PostgreSQL
+
+Outside of a private network, let Guardian check the certificate of PostgreSQL. `verify-full` encrypts the connection, and refuses a server with another name or a certificate from somebody else:
+
+```bash
+GUARDIAN_DB_URL='jdbc:postgresql://db.example.com:5432/guardian?sslmode=verify-full&sslrootcert=/certificates/ca.pem'
+```
+
+- `sslrootcert` is a PEM file with the certificate authority. In a container, mount it, for example with `--volume ./certificates:/certificates:ro`. The user 10001 has to be able to read it.
+- For a certificate from a public authority, use `sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` instead of `sslrootcert`.
+- `sslmode=require` only encrypts. Somebody in between could still pretend to be PostgreSQL.
+
+### Redis
+
+Redis keeps sessions, unsaved work and rate limits. It needs version 7.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GUARDIAN_REDIS_HOST`, `GUARDIAN_REDIS_PORT` | `localhost`, `6379` | Where Redis is. Not used with Sentinel |
+| `GUARDIAN_REDIS_DATABASE` | `0` | The number of the database |
+| `GUARDIAN_REDIS_USERNAME`, `GUARDIAN_REDIS_PASSWORD` | empty | A user with [few rights](#rights-in-redis), or only the password |
+| `GUARDIAN_REDIS_SSL_ENABLED` | `false`, `true` with a certificate below | Uses TLS, and checks the certificate and the name of Redis |
+| `GUARDIAN_REDIS_SSL_CERTIFICATE_AUTHORITY` | those that Java knows | A PEM file with your own certificate authority |
+| `GUARDIAN_REDIS_SSL_CERTIFICATE`, `GUARDIAN_REDIS_SSL_PRIVATE_KEY` | empty | PEM files, when Redis asks its clients for a certificate |
+| `GUARDIAN_REDIS_SENTINEL_MASTER`, `GUARDIAN_REDIS_SENTINEL_NODES` | empty | The name of the master, and the Sentinels as `host:port`, separated by commas |
+| `GUARDIAN_REDIS_SENTINEL_USERNAME`, `GUARDIAN_REDIS_SENTINEL_PASSWORD` | empty | When the Sentinels need them. They are not those of Redis |
+
+With TLS, the Sentinels have to use it too. Redis Cluster is not supported.
+
+#### Rights in Redis
+
+This user can do what Guardian needs and nothing else. All tests of Guardian run with it.
+
+```text
+user guardian on ><password> resetchannels ~AUTH:* ~GUARDIAN:* ~SDK:* ~spring:session:* -@all +ping +info +get +set +incr +del +exists +rename +time +hget +hgetall +hvals +hset +hmset +hdel +pexpire +pexpireat +pttl +zadd +zrem +zcard +zrange +zrevrange +zrangebyscore +zremrangebyscore +eval +evalsha +client|setinfo +client|setname
+```
+
+The user of the Sentinels only needs `-@all +ping +sentinel|get-master-addr-by-name +client|setinfo +client|setname`.
+
 ### Behind a proxy
 
 Behind a proxy, every request comes from the address of the proxy. The proxy names the real one in `X-Forwarded-For`, but everyone can send this header. Guardian therefore only believes the proxies in `GUARDIAN_TRUSTED_PROXIES`, for example `10.0.3.7, 10.0.4.0/24, 2001:db8:1::/64`. Rate limits and allowed networks depend on it.

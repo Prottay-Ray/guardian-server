@@ -7,6 +7,8 @@ import io.github.prottayray.guardian.server.support.AgentClient;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import io.github.prottayray.guardian.server.support.Outage;
+import io.github.prottayray.guardian.server.support.RedisServer;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.io.EOFException;
 import java.sql.SQLException;
@@ -29,17 +31,12 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
-import org.testcontainers.DockerClientFactory;
-import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @ExtendWith(OutputCaptureExtension.class)
 class OutageTest extends FlowIntegrationTest {
 
     private static final int ROUNDS = 4;
-
-    @Autowired
-    @Qualifier("redis") private GenericContainer<?> redisContainer;
 
     @Autowired
     private PostgreSQLContainer postgresContainer;
@@ -58,8 +55,8 @@ class OutageTest extends FlowIntegrationTest {
         ApiClient visitor = anonymous();
         int before = output.getAll().length();
 
-        List<ApiClient.Response> responses = without(
-                redisContainer,
+        List<ApiClient.Response> responses = Outage.of(
+                RedisServer.container(),
                 () -> List.of(
                         admin.get("/api/v1/flows"),
                         admin.post(session(session) + "/validate", null),
@@ -83,8 +80,9 @@ class OutageTest extends FlowIntegrationTest {
     void whenProbeFails_thenItIsOneLineInTheLog(CapturedOutput output) {
         ApiClient platform = anonymous();
 
-        int status = without(
-                redisContainer, () -> platform.get("/actuator/health/readiness").status());
+        int status = Outage.of(
+                RedisServer.container(),
+                () -> platform.get("/actuator/health/readiness").status());
 
         assertThat(status).isEqualTo(503);
         assertThat(output)
@@ -106,7 +104,7 @@ class OutageTest extends FlowIntegrationTest {
                 () -> platform.get("/actuator/health/readiness"));
 
         Instant start = Instant.now();
-        List<Integer> statuses = without(postgresContainer, () -> atOnce(calls));
+        List<Integer> statuses = Outage.of(postgresContainer, () -> atOnce(calls));
 
         assertThat(statuses).hasSize(calls.size() * ROUNDS).containsOnly(503);
         assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(12));
@@ -134,16 +132,6 @@ class OutageTest extends FlowIntegrationTest {
             return answers.stream().map(CompletableFuture::join).toList();
         } finally {
             threads.shutdown();
-        }
-    }
-
-    private static <T> T without(GenericContainer<?> container, Supplier<T> calls) {
-        var docker = DockerClientFactory.instance().client();
-        docker.pauseContainerCmd(container.getContainerId()).exec();
-        try {
-            return calls.get();
-        } finally {
-            docker.unpauseContainerCmd(container.getContainerId()).exec();
         }
     }
 }

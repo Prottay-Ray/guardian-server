@@ -16,10 +16,8 @@ spring:
         loginTimeout: 3
         socketTimeout: 5
   data:
+    # guardian.redis says which one.
     redis:
-      host: ${GUARDIAN_REDIS_HOST:localhost}
-      port: ${GUARDIAN_REDIS_PORT:6379}
-      password: ${GUARDIAN_REDIS_PASSWORD:}
       timeout: 2s
       connect-timeout: 2s
   jpa:
@@ -113,6 +111,22 @@ springdoc:
       enabled: true
 
 guardian:
+  redis:
+    host: ${GUARDIAN_REDIS_HOST:localhost}
+    port: ${GUARDIAN_REDIS_PORT:6379}
+    database: ${GUARDIAN_REDIS_DATABASE:0}
+    username: ${GUARDIAN_REDIS_USERNAME:}
+    password: ${GUARDIAN_REDIS_PASSWORD:}
+    sentinel:
+      master: ${GUARDIAN_REDIS_SENTINEL_MASTER:}
+      nodes: ${GUARDIAN_REDIS_SENTINEL_NODES:}
+      username: ${GUARDIAN_REDIS_SENTINEL_USERNAME:}
+      password: ${GUARDIAN_REDIS_SENTINEL_PASSWORD:}
+    ssl:
+      enabled: ${GUARDIAN_REDIS_SSL_ENABLED:}
+      certificate-authority: ${GUARDIAN_REDIS_SSL_CERTIFICATE_AUTHORITY:}
+      certificate: ${GUARDIAN_REDIS_SSL_CERTIFICATE:}
+      private-key: ${GUARDIAN_REDIS_SSL_PRIVATE_KEY:}
   console-url: ${GUARDIAN_CONSOLE_URL:https://localhost:3000}
   auth:
     session-absolute-timeout: 24h
@@ -172,6 +186,7 @@ guardian:
     password: ${GUARDIAN_EMERGENCY_ADMIN_PASSWORD:}
   secrets:
     active-key-id: ${GUARDIAN_MASTER_KEY_ID:k1}
+    # More keys come from variables such as GUARDIAN_SECRETS_KEYS_K2. MasterKeyRing ignores an empty one.
     keys:
       k1: ${GUARDIAN_MASTER_KEY}
   editor:

@@ -73,6 +73,10 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("com.icegreen:greenmail:2.1.18")
+    testImplementation("io.netty:netty-pkitesting") {
+        // Only for kinds of keys that the tests do not use.
+        exclude(group = "org.bouncycastle")
+    }
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")

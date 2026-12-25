@@ -4,6 +4,11 @@ logging:
     # The test mail server logs addresses and passwords.
     com.icegreen.greenmail: WARN
 
+# A test that forgets its container must not reach what a developer runs on the usual ports.
+spring:
+  datasource:
+    url: jdbc:postgresql://no-container.invalid/guardian
+
 server:
   # On macOS, a program that listens on this address can take the requests of a server that listens on all addresses.
   address: 127.0.0.1
@@ -13,6 +18,8 @@ server:
         secure: false
 
 guardian:
+  redis:
+    host: no-container.invalid
   mcp:
     enabled: true
   console-url: https://console.test
