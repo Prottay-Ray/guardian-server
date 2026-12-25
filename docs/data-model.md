@@ -159,6 +159,7 @@ The server checks these rules first and explains what is wrong. The database enf
 - Entries of the history are neither changed nor deleted.
 - A setting only refers to a finalized version of its own flow.
 - A flow has one setting for the whole environment at most, and an audience belongs to one of its settings at most.
+- A setting is always for somebody: the whole environment or at least one audience.
 - Production is not divided into audiences.
 - The allowed networks of a service in an environment do not overlap, and none has bits set after its prefix.
 - Connectors only join stages of the same version.

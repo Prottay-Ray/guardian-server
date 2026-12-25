@@ -207,6 +207,18 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenSettingIsForNobody_thenItIsRejected() {
+        finish(versionA);
+
+        assertRejected(setting(versionA, "{}"), "is for nobody");
+        jdbc.sql(setting(versionA, "{team-a,team-b}")).update();
+        jdbc.sql("delete from flow_setting_audience where audience_id = 'team-a'")
+                .update();
+        assertRejected("delete from flow_setting_audience", "is for nobody");
+        jdbc.sql("delete from flow_setting").update();
+    }
+
+    @Test
     void whenProductionIsSplitIntoAudiences_thenItIsRejected() {
         finish(versionA);
 
