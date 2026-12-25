@@ -32,6 +32,8 @@ class AuthorizationTest extends FlowIntegrationTest {
     // Their rules depend on more than a level, so they have tests of their own.
     private static final Set<String> TESTED_SEPARATELY = Set.of(
             "POST /api/v1/projects",
+            "POST /api/v1/agent-tokens",
+            "POST /api/v1/agent-tokens/{tokenId}/revoke",
             "POST /api/v1/editor-sessions",
             "GET " + SESSION,
             "DELETE " + SESSION,
@@ -60,6 +62,8 @@ class AuthorizationTest extends FlowIntegrationTest {
 
     private static final List<Endpoint> FOR_EVERYONE = List.of(
             new Endpoint("GET", "/api/v1/auth/me"),
+            new Endpoint("GET", "/api/v1/agent-tokens"),
+            new Endpoint("GET", "/api/v1/agent-tokens/options"),
             new Endpoint("GET", "/api/v1/services"),
             new Endpoint("GET", "/api/v1/services/{id}"),
             new Endpoint("GET", "/api/v1/services/{serviceId}/connections"),
@@ -71,6 +75,7 @@ class AuthorizationTest extends FlowIntegrationTest {
             new Endpoint("GET", "/api/v1/editor-sessions"));
 
     private static final List<Endpoint> FOR_ADMINS = List.of(
+            new Endpoint("GET", "/api/v1/agent-tokens/all"),
             new Endpoint("GET", "/api/v1/audit-events"),
             new Endpoint("GET", "/api/v1/users"),
             new Endpoint(

@@ -98,7 +98,7 @@ public class FlowPublicationService {
     }
 
     private PublicationNote note(Caller caller, @Nullable String comment) {
-        return new PublicationNote(caller.userId(), databaseClock.now(), comment);
+        return new PublicationNote(caller.userId(), caller.agentTokenId(), databaseClock.now(), comment);
     }
 
     private void record(

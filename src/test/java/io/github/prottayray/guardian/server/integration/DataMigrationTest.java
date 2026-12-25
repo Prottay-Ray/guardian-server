@@ -37,6 +37,8 @@ class DataMigrationTest extends IntegrationTest {
         insertData();
         migrate("5");
         insertSettings();
+        migrate("15");
+        insertAuditEvents();
         migrate("latest");
     }
 
@@ -50,6 +52,18 @@ class DataMigrationTest extends IntegrationTest {
         assertThat(rows("select name from project")).containsExactly(Map.of("name", "Main"));
         assertThat(rows("select distinct project_id from flow")).containsExactly(Map.of("project_id", 1L));
         assertThat(rows("select service_id from project_service")).containsExactly(Map.of("service_id", 1L));
+    }
+
+    @Test
+    void whenDataIsMigrated_thenNothingWasDoneByAnAgent() {
+        assertThat(rows("select count(*) from audit_event where agent_token_id is null"))
+                .containsExactly(Map.of("count", 2L));
+        assertThat(rows("select count(*) from flow_version where last_agent_id is not null"))
+                .containsExactly(Map.of("count", 0L));
+        assertThatThrownBy(() -> old.sql("""
+                        insert into audit_event (action, actor_type, actor_id, object_type, changes)
+                        values ('DRAFT_SAVED', 'AGENT', 1, 'FLOW', '[]')
+                        """).update()).hasMessageContaining("ck_audit_event_agent");
     }
 
     @Test
@@ -181,6 +195,13 @@ class DataMigrationTest extends IntegrationTest {
         assertThatThrownBy(() ->
                         old.sql("delete from stage where flow_version_id = 1").update())
                 .hasMessageContaining("is finalized");
+    }
+
+    private void insertAuditEvents() {
+        old.sql("""
+                        insert into audit_event (action, actor_type, actor_id, object_type, changes) values
+                          ('SIGNED_IN', 'PERSON', 1, 'USER', '[]'), ('AUDIT_EVENTS_REMOVED', 'SYSTEM', null, 'AUDIT_LOG', '[]')
+                        """).update();
     }
 
     private void insertSettings() {

@@ -32,7 +32,8 @@ public class PublicationResponseAssembler {
     private final ActorNameService actorNames;
 
     public Function<FlowPublication, PublicationResponse> forPublications(List<FlowPublication> rows) {
-        ActorNames names = actorNames.find(rows, row -> Stream.of(row.getPublishedBy()));
+        ActorNames names = actorNames.find(
+                rows, row -> Stream.of(row.getPublishedBy()), row -> Stream.of(row.getPublishedByAgentId()));
         Map<Long, Integer> versionNumbers =
                 versionNumbers(rows.stream().flatMap(row -> Stream.of(row.getPreviousState(), row.getNewState())));
         return publication -> PublicationMapper.toResponse(publication, versionNumbers, names);
@@ -41,7 +42,10 @@ public class PublicationResponseAssembler {
     public Map<Long, List<FlowSettingResponse>> settingsByFlow(List<Long> flowIds) {
         List<FlowSetting> rows = settings.findByFlowIdInOrderByEnvironmentIdAscIdAsc(flowIds);
         log.debug("Loaded {} settings of {} flows", rows.size(), flowIds.size());
-        ActorNames names = actorNames.find(rows, row -> Stream.of(row.getPublishedBy(), row.getModifiedBy()));
+        ActorNames names = actorNames.find(
+                rows,
+                row -> Stream.of(row.getPublishedBy(), row.getModifiedBy()),
+                row -> Stream.of(row.getPublishedByAgentId(), row.getModifiedByAgentId()));
         Map<Long, Integer> versionNumbers = versionNumbers(rows.stream().map(FlowSetting::getState));
         return rows.stream()
                 .collect(Collectors.groupingBy(

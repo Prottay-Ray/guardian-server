@@ -23,7 +23,10 @@ public class VersionResponseAssembler {
     }
 
     public Function<FlowVersion, VersionResponse> forVersions(List<FlowVersion> rows) {
-        ActorNames names = actorNames.find(rows, row -> Stream.of(row.getCreatedBy(), row.getModifiedBy()));
+        ActorNames names = actorNames.find(
+                rows,
+                row -> Stream.of(row.getCreatedBy(), row.getModifiedBy()),
+                row -> Stream.of(row.getLastAgentId()));
         log.debug("Loaded the actors of {} flow versions", rows.size());
         return version -> FlowMapper.toResponse(version, names);
     }

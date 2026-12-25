@@ -6,5 +6,6 @@ public enum AuditObject {
     FLOW,
     SERVICE,
     ENVIRONMENT,
+    AGENT_TOKEN,
     AUDIT_LOG
 }

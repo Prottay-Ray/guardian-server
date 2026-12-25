@@ -9,7 +9,8 @@ public enum RateLimitedAction {
     CHANGE_PASSWORD("change-password"),
     SET_PASSWORD("set-password"),
     FORGOT_PASSWORD("forgot-password"),
-    RECORD_FAILED_LOGIN("record-failed-login");
+    RECORD_FAILED_LOGIN("record-failed-login"),
+    AGENT_REQUEST("agent-request");
 
     private final String key;
 

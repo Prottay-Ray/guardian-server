@@ -55,10 +55,12 @@ public class FlowSetting {
     private long revision;
 
     private Long publishedBy;
+    private Long publishedByAgentId;
 
     private Instant publishedAt;
 
     private Long modifiedBy;
+    private Long modifiedByAgentId;
 
     private Instant modifiedAt;
 
@@ -98,6 +100,7 @@ public class FlowSetting {
     private void apply(PublicationState state, Collection<SettingAudience> newAudiences, PublicationNote note) {
         if (!state.flowVersionId().equals(flowVersionId)) {
             publishedBy = note.actorId();
+            publishedByAgentId = note.agentTokenId();
             publishedAt = note.at();
         }
         flowVersionId = state.flowVersionId();
@@ -106,6 +109,7 @@ public class FlowSetting {
         audiences.retainAll(newAudiences);
         audiences.addAll(newAudiences);
         modifiedBy = note.actorId();
+        modifiedByAgentId = note.agentTokenId();
         modifiedAt = note.at();
     }
 }

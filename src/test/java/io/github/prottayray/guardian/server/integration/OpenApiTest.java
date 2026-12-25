@@ -49,7 +49,7 @@ class OpenApiTest extends FlowIntegrationTest {
     void whenFieldCanBeNull_thenOnlyThatFieldIsNullable() {
         assertThat(nullableFields("FlowResponse")).containsExactly("description");
         assertThat(nullableFields("FlowSettingResponse"))
-                .containsExactlyInAnyOrder("publishedByName", "modifiedByName");
+                .containsExactlyInAnyOrder("publishedByName", "publishedByAgent", "modifiedByName", "modifiedByAgent");
         assertThat(nullableFields("PasswordLinkResponse")).containsExactly("url");
         assertThat(nullableFields("StageNode"))
                 .containsExactlyInAnyOrder(

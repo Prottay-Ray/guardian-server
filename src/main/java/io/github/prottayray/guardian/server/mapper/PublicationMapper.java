@@ -41,9 +41,11 @@ public final class PublicationMapper {
                 setting.getEffectiveAt(),
                 setting.getPublishedBy(),
                 names.of(setting.getPublishedBy()),
+                AgentMapper.toResponse(setting.getPublishedByAgentId(), names),
                 setting.getPublishedAt(),
                 setting.getModifiedBy(),
                 names.of(setting.getModifiedBy()),
+                AgentMapper.toResponse(setting.getModifiedByAgentId(), names),
                 setting.getModifiedAt());
     }
 
@@ -58,6 +60,7 @@ public final class PublicationMapper {
                 publication.getComment(),
                 publication.getPublishedBy(),
                 names.of(publication.getPublishedBy()),
+                AgentMapper.toResponse(publication.getPublishedByAgentId(), names),
                 publication.getPublishedAt());
     }
 

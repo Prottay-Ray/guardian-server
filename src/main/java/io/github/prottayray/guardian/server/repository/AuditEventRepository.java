@@ -34,6 +34,7 @@ public class AuditEventRepository {
 
     private static final String EVENTS_WITH_NAMES = """
             select e.id, e.at, e.action, e.actor_type, e.actor_id, actor.display_name actor_name,
+              e.agent_token_id, agent.name agent_name,
               host(e.address) address, e.request_id, e.object_type, e.object_id,
               case e.object_type
                 when 'USER' then affected.display_name
@@ -41,11 +42,13 @@ public class AuditEventRepository {
                 when 'FLOW' then (select name from flow where id = e.object_id)
                 when 'SERVICE' then (select name from service where id = e.object_id)
                 when 'ENVIRONMENT' then (select name from environment where id = e.object_id)
+                when 'AGENT_TOKEN' then (select name from agent_token where id = e.object_id)
               end object_name,
               e.affected_user_id, affected.display_name affected_user_name,
               e.environment_id, environment.name environment_name, e.changes::text, e.publication_id
             from audit_event e
               left join app_user actor on actor.id = e.actor_id
+              left join agent_token agent on agent.id = e.agent_token_id
               left join app_user affected on affected.id = e.affected_user_id
               left join environment on environment.id = e.environment_id
             """;
@@ -57,14 +60,15 @@ public class AuditEventRepository {
     public void add(AuditEntry entry, AuditOrigin origin) {
         jdbc.sql("""
                         insert into audit_event (
-                          action, actor_type, actor_id, address, request_id, object_type, object_id,
+                          action, actor_type, actor_id, agent_token_id, address, request_id, object_type, object_id,
                           affected_user_id, environment_id, changes, publication_id)
-                        values (?, ?::audit_actor, ?, ?::inet, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                        values (?, ?::audit_actor, ?, ?, ?::inet, ?, ?, ?, ?, ?, ?::jsonb, ?)
                         """)
                 .params(
                         entry.action().name(),
                         origin.actor().name(),
                         origin.actorId(),
+                        origin.agentTokenId(),
                         origin.address(),
                         origin.requestId(),
                         entry.action().getObject().name(),
@@ -88,6 +92,7 @@ public class AuditEventRepository {
         }
         equalTo("e.actor_type::text", nameOf(filter.actorType()), conditions, parameters);
         equalTo("e.actor_id", filter.actorId(), conditions, parameters);
+        equalTo("e.agent_token_id", filter.agentTokenId(), conditions, parameters);
         equalTo("e.affected_user_id", filter.affectedUserId(), conditions, parameters);
         equalTo("e.object_type", nameOf(filter.objectType()), conditions, parameters);
         equalTo("e.object_id", filter.objectId(), conditions, parameters);
@@ -138,6 +143,8 @@ public class AuditEventRepository {
                 AuditActor.valueOf(row.getString("actor_type")),
                 row.getObject("actor_id", Long.class),
                 row.getString("actor_name"),
+                row.getObject("agent_token_id", Long.class),
+                row.getString("agent_name"),
                 row.getString("address"),
                 row.getString("request_id"),
                 AuditObject.valueOf(row.getString("object_type")),

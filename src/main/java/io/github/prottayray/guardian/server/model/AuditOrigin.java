@@ -12,23 +12,27 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 public record AuditOrigin(
         AuditActor actor,
         @Nullable Long actorId,
+        @Nullable Long agentTokenId,
         @Nullable String address,
         @Nullable String requestId) {
 
     public static AuditOrigin current() {
         if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
-            return new AuditOrigin(AuditActor.SYSTEM, null, null, null);
+            return new AuditOrigin(AuditActor.SYSTEM, null, null, null, null);
         }
-        Optional<Long> userId = Caller.current().map(Caller::userId);
+        Optional<Caller> caller = Caller.current();
+        Long agentTokenId = caller.map(Caller::agentTokenId).orElse(null);
+        AuditActor known = agentTokenId == null ? AuditActor.PERSON : AuditActor.AGENT;
         return new AuditOrigin(
-                userId.isPresent() ? AuditActor.PERSON : AuditActor.UNKNOWN,
-                userId.orElse(null),
+                caller.isPresent() ? known : AuditActor.UNKNOWN,
+                caller.map(Caller::userId).orElse(null),
+                agentTokenId,
                 attributes.getRequest().getRemoteAddr(),
                 MDC.get(LoggingKeys.REQUEST_ID));
     }
 
     // For someone who proved who they are in another way than with a session.
     public AuditOrigin by(long userId) {
-        return new AuditOrigin(AuditActor.PERSON, userId, address, requestId);
+        return new AuditOrigin(AuditActor.PERSON, userId, null, address, requestId);
     }
 }

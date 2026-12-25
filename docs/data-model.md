@@ -30,6 +30,13 @@ erDiagram
     flow_setting ||--|{ flow_setting_audience : "is for"
     flow_version ||--o{ flow_version_delivery : "is delivered by"
     flow ||--o{ flow_publication : "has history"
+    app_user ||--o{ agent_token : "lets an agent act with"
+    agent_token ||--o{ agent_token_project : "is limited to"
+    project ||--o{ agent_token_project : "is open to"
+    agent_token |o--o{ flow_version : "last saved"
+    agent_token |o--o{ flow_setting : "last changed"
+    agent_token |o--o{ flow_publication : "acted in"
+    agent_token |o--o{ audit_event : "acted in"
     app_user |o--o{ audit_event : "acted in"
     flow_publication |o--o{ audit_event : "is recorded in"
 
@@ -38,6 +45,15 @@ erDiagram
         user_role role
         user_status status
         bigint authentication_version
+    }
+    agent_token {
+        text name
+        text token_hash UK
+        bigint authentication_version
+        boolean read_only
+        boolean all_projects
+        timestamptz expires_at
+        timestamptz revoked_at
     }
     environment {
         text name UK
@@ -136,6 +152,8 @@ erDiagram
 | `project` | A group of flows |
 | `project_member` | Someone's level in a project, which covers all of its flows |
 | `flow_member` | Someone's level in a single flow. When there is also one for the project, the higher level counts |
+| `agent_token` | Lets a coding agent act for a person, for at most 90 days. It is never deleted, because the history names it. It ends when the `authentication_version` of the person changes |
+| `agent_token_project` | The projects that a token is limited to. `all_projects` says that there is no limit, so a token whose only project was deleted reaches nothing |
 
 ## Services and environments
 
@@ -152,7 +170,7 @@ erDiagram
 | Table | Meaning |
 |---|---|
 | `flow` | A business process |
-| `flow_version` | A saved state of a flow. A draft can change, a finalized version never does. `revision` detects conflicting edits. `saved_by_session_id` and `saved_edit_revision` name the save that wrote it last, so that a repeated save is recognised |
+| `flow_version` | A saved state of a flow. A draft can change, a finalized version never does. `revision` detects conflicting edits. `saved_by_session_id` and `saved_edit_revision` name the save that wrote it last, so that a repeated save is recognised. `modified_by_agent_id` is set when an agent saved it last, and `last_agent_id` stays when a person saves it afterwards |
 | `stage` | A step, which is a request to one service. `stage_key` stays the same from version to version, so versions can be compared. `storage_policy`, `ttl_ms` and `context_whitelist` describe the run after the step: whether it is only in its cookie (`CLIENT`) or in the Redis of the SDK (`SERVER`), for how long, and which values it keeps. A run ends at the latest 30 days after it started. A finalized version from before this rule can have a longer `ttl_ms`. It stays as it is, and the SDK ends its runs in time |
 | `stage_identifier` | How a request is recognised as this step, and how its run is found |
 | `stage_validator` | When and how often the step may happen, and what its request and response must look like |
@@ -162,16 +180,16 @@ erDiagram
 
 | Table | Meaning |
 |---|---|
-| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. |
+| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. `published_by_agent_id` and `modified_by_agent_id` name the token when an agent did it |
 | `flow_setting_audience` | Who the setting is for: audiences, or the empty ID for the whole environment. `effective_at` says from when they start new runs with the version, and `previous_version_id` what they use until then |
 | `flow_version_delivery` | The versions that services can load in an environment, for the whole of it or for an audience. `last_used_at` is when new runs used the version last, as of the latest change. A row is needed while the setting uses the version, and for 31 days after that, because a run ends after 30. `delivered_since` decides whether going back to the version works at once |
-| `flow_publication` | The history. Each entry has the state of a setting before and after a change. The first entry of a setting has no state before, and the entry of its removal has none after. `setting_id` is not a foreign key, because the entries stay when the setting is removed |
+| `flow_publication` | The history. `published_by_agent_id` names the token when an agent did it. Each entry has the state of a setting before and after a change. The first entry of a setting has no state before, and the entry of its removal has none after. `setting_id` is not a foreign key, because the entries stay when the setting is removed |
 
 ## Audit log
 
 | Table | Meaning |
 |---|---|
-| `audit_event` | Who did what, when and from where. `actor_id` is the person, and `actor_type` says whether a coding agent acted for them. `affected_user_id` is whose account or access changed. `object_id` and `environment_id` are not foreign keys, because the entry stays when the object is deleted. For publications, `publication_id` refers to `flow_publication`, which has the details, so they are not stored twice |
+| `audit_event` | Who did what, when and from where. `actor_id` is the person, and `actor_type` says whether a coding agent acted for them, with `agent_token_id`. `affected_user_id` is whose account or access changed. `object_id` and `environment_id` are not foreign keys, because the entry stays when the object is deleted. For publications, `publication_id` refers to `flow_publication`, which has the details, so they are not stored twice |
 
 - Entries are never changed. `remove_audit_events(before)` is the only way to remove them, and never the last 30 days.
 - `changes` never has values for descriptions and names of people, and secrets do not appear at all. The owner of the tables can disable the triggers, so they protect against mistakes and not against the owner.
@@ -190,5 +208,6 @@ The server checks these rules first and explains what is wrong. The database enf
 - Production is not divided into audiences.
 - The allowed networks of a service in an environment do not overlap, and none has bits set after its prefix.
 - Connectors only join stages of the same version.
+- A token of an agent has an end, and an entry of the audit log names a token exactly when an agent acted.
 
 Triggers enforce the rules that a constraint cannot express.

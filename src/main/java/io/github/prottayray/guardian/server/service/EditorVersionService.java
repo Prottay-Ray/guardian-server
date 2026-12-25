@@ -39,7 +39,7 @@ public class EditorVersionService {
     public FlowVersion persist(EditorSession session, FlowVersionStatus status, Caller caller) {
         advisoryLocks.lockUntilCommit(session.id().toString());
         FlowVersion written = versions.findBySavedBySessionId(session.id()).orElse(null);
-        VersionContent content = session.toContent(status);
+        VersionContent content = session.toContent(status, caller.agentTokenId());
         if (written != null) {
             if (isAlreadyApplied(written, content)) {
                 return written;

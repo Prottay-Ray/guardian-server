@@ -1,5 +1,7 @@
 package io.github.prottayray.guardian.server.enums;
 
+import java.util.EnumSet;
+import java.util.Set;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -44,8 +46,18 @@ public enum AuditAction {
     ENVIRONMENT_CREATED(AuditObject.ENVIRONMENT),
     ENVIRONMENT_UPDATED(AuditObject.ENVIRONMENT),
     ENVIRONMENT_DELETED(AuditObject.ENVIRONMENT),
+    AGENT_TOKEN_CREATED(AuditObject.AGENT_TOKEN),
+    AGENT_TOKEN_REVOKED(AuditObject.AGENT_TOKEN),
     SIGN_IN_FAILURES_OMITTED(AuditObject.AUDIT_LOG),
     AUDIT_EVENTS_REMOVED(AuditObject.AUDIT_LOG);
 
+    private static final Set<AuditAction> OPEN_TO_AGENTS =
+            EnumSet.of(FLOW_CREATED, DRAFT_SAVED, VERSION_FINALIZED, SETTING_CREATED, SETTING_UPDATED);
+
     private final AuditObject object;
+
+    // Everything else needs a person, also when it is new.
+    public boolean isOpenToAgents() {
+        return OPEN_TO_AGENTS.contains(this);
+    }
 }

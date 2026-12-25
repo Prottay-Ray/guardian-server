@@ -33,6 +33,7 @@ public class EditorSessionService {
     private final FlowValidationService validationService;
 
     public EditorSessionResponse open(OpenSessionRequest request, Caller caller) {
+        caller.requirePerson();
         EditorSession session = sessionFactory.create(request, caller);
         sessions.create(session);
         log.info("User {} opened editing session {} for flow {}", caller.userId(), session.id(), request.flowId());
@@ -40,6 +41,7 @@ public class EditorSessionService {
     }
 
     public EditorSessionListResponse list(Caller caller) {
+        caller.requirePerson();
         List<EditorSessionSummary> own = editorAccess.retainEditable(sessions.findByOwner(caller.userId()), caller);
         return EditorSessionMapper.toListResponse(own, stalenessService.findStale(own));
     }
@@ -86,7 +88,9 @@ public class EditorSessionService {
         return editorAccess.requireEditable(requireOwned(id, caller), caller);
     }
 
+    // An agent saves its work at once, so it never touches the unsaved work of the person.
     private EditorSession requireOwned(UUID id, Caller caller) {
+        caller.requirePerson();
         return sessions.find(id)
                 .filter(session -> session.ownerId() == caller.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Editing session"));

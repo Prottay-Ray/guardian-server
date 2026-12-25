@@ -13,6 +13,8 @@ server:
         secure: false
 
 guardian:
+  mcp:
+    enabled: true
   console-url: https://console.test
   secrets:
     active-key-id: k1

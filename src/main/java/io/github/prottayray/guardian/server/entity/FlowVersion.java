@@ -42,6 +42,12 @@ public class FlowVersion extends AuditableEntity {
     private UUID savedBySessionId;
     private Long savedEditRevision;
 
+    // The coding agent that saved this version last, also when a person did so afterwards.
+    private Long lastAgentId;
+
+    // Set only when the last save was the one of the agent.
+    private Long modifiedByAgentId;
+
     public FlowVersion(long flowId, int version, VersionContent content) {
         super();
         this.flowId = flowId;
@@ -67,5 +73,9 @@ public class FlowVersion extends AuditableEntity {
         status = FlowVersionStatus.DRAFT;
         savedBySessionId = content.sessionId();
         savedEditRevision = content.editRevision();
+        modifiedByAgentId = content.agentTokenId();
+        if (modifiedByAgentId != null) {
+            lastAgentId = modifiedByAgentId;
+        }
     }
 }

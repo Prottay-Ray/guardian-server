@@ -1,0 +1,495 @@
+package io.github.prottayray.guardian.server.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
+import io.github.prottayray.guardian.server.GuardianServerApplication;
+import io.github.prottayray.guardian.server.constant.ApiPaths;
+import io.github.prottayray.guardian.server.enums.AccessLevel;
+import io.github.prottayray.guardian.server.enums.AuditAction;
+import io.github.prottayray.guardian.server.enums.EnforcementMode;
+import io.github.prottayray.guardian.server.enums.EntityStatus;
+import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.enums.FlowStatus;
+import io.github.prottayray.guardian.server.enums.UserRole;
+import io.github.prottayray.guardian.server.enums.UserStatus;
+import io.github.prottayray.guardian.server.exception.ApiException;
+import io.github.prottayray.guardian.server.model.AgentAccess;
+import io.github.prottayray.guardian.server.model.AuditEntry;
+import io.github.prottayray.guardian.server.model.AuditOrigin;
+import io.github.prottayray.guardian.server.model.Caller;
+import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.model.SettingReference;
+import io.github.prottayray.guardian.server.requestdto.AllowedNetworkRequest;
+import io.github.prottayray.guardian.server.requestdto.ChangePasswordRequest;
+import io.github.prottayray.guardian.server.requestdto.CreateAgentTokenRequest;
+import io.github.prottayray.guardian.server.requestdto.CreateEnvironmentRequest;
+import io.github.prottayray.guardian.server.requestdto.CreateProjectRequest;
+import io.github.prottayray.guardian.server.requestdto.CreateServiceRequest;
+import io.github.prottayray.guardian.server.requestdto.CreateUserRequest;
+import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
+import io.github.prottayray.guardian.server.requestdto.PublishRequest;
+import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
+import io.github.prottayray.guardian.server.requestdto.ReplaceGraphRequest;
+import io.github.prottayray.guardian.server.requestdto.ReplaceNetworksRequest;
+import io.github.prottayray.guardian.server.requestdto.SaveRequest;
+import io.github.prottayray.guardian.server.requestdto.UpdateEnvironmentRequest;
+import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
+import io.github.prottayray.guardian.server.requestdto.UpdateProjectRequest;
+import io.github.prottayray.guardian.server.requestdto.UpdateServiceRequest;
+import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
+import io.github.prottayray.guardian.server.requestdto.UpdateUserRequest;
+import io.github.prottayray.guardian.server.service.AgentTokenService;
+import io.github.prottayray.guardian.server.service.AllowedNetworkService;
+import io.github.prottayray.guardian.server.service.AuditService;
+import io.github.prottayray.guardian.server.service.CredentialService;
+import io.github.prottayray.guardian.server.service.EditorSaveService;
+import io.github.prottayray.guardian.server.service.EditorSessionService;
+import io.github.prottayray.guardian.server.service.EnvironmentService;
+import io.github.prottayray.guardian.server.service.FlowMemberService;
+import io.github.prottayray.guardian.server.service.FlowPublicationService;
+import io.github.prottayray.guardian.server.service.FlowService;
+import io.github.prottayray.guardian.server.service.ManagedServiceService;
+import io.github.prottayray.guardian.server.service.PasswordLinkDeliveryService;
+import io.github.prottayray.guardian.server.service.PasswordService;
+import io.github.prottayray.guardian.server.service.ProjectAssignmentService;
+import io.github.prottayray.guardian.server.service.ProjectMemberService;
+import io.github.prottayray.guardian.server.service.ProjectService;
+import io.github.prottayray.guardian.server.service.SessionService;
+import io.github.prottayray.guardian.server.service.SignInAuditService;
+import io.github.prottayray.guardian.server.service.UserService;
+import io.github.prottayray.guardian.server.support.ApiClient;
+import io.github.prottayray.guardian.server.support.BookingFlow;
+import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+/*
+ * The token of a coding agent does nothing outside its scope, also when somebody adds an endpoint or a service and does
+ * not think of agents. These tests fail then, and ask for a decision.
+ */
+class AgentLimitsTest extends FlowIntegrationTest {
+
+    // Open to everyone, also without a token.
+    private static final Set<String> WITHOUT_SIGN_IN = Set.of(
+            "GET " + ApiPaths.CSRF,
+            "GET " + ApiPaths.AUTH_OPTIONS,
+            "POST " + ApiPaths.FORGOT_PASSWORD,
+            "POST " + ApiPaths.SET_PASSWORD,
+            "POST " + ApiPaths.SET_PASSWORD_CHECK);
+
+    // What agents may change, or what these two methods consist of.
+    private static final Set<String> OPEN_TO_AGENTS = Set.of(
+            "EditorVersionService.persist",
+            "EditorSessionFactory.nextExpiry",
+            "FlowPublicationService.publish",
+            "FlowPublicationService.update");
+
+    // They change nothing that lasts, or only work for somebody who is not signed in, an SDK or the server itself. No
+    // tool uses them, which ArchitectureTest checks.
+    private static final Set<String> NOT_FOR_SOMEBODY_SIGNED_IN = Set.of(
+            "ActorNameService.find",
+            "AgentTokenResponseAssembler.forTokens",
+            "AgentTokenResponseAssembler.toResponse",
+            "AuditRetentionService.removeOldEvents",
+            "BootstrapAdminService.run",
+            "ConfigurationAssembler.assemble",
+            "EmailService.isEnabled",
+            "EmailService.send",
+            "FlowGraphReader.read",
+            "FlowResponseAssembler.forFlows",
+            "FlowResponseAssembler.toResponse",
+            "FlowValidationService.requireFinalizable",
+            "FlowValidationService.requireStorable",
+            "FlowValidationService.validate",
+            "ForgotPasswordService.options",
+            "ForgotPasswordService.request",
+            "MasterKeyRing.activeKey",
+            "MasterKeyRing.find",
+            "MasterKeyRing.getActiveKeyId",
+            "MeterService.countEmail",
+            "MeterService.countSdkRejection",
+            "MeterService.countSignIn",
+            "MetricsEndpointService.isRunning",
+            "MetricsEndpointService.start",
+            "MetricsEndpointService.stop",
+            "PasswordEmailService.send",
+            "PasswordLinkService.issue",
+            "PasswordLinkService.issueOnRequest",
+            "PasswordLinkService.issueWithCode",
+            "PasswordRedemptionService.check",
+            "PasswordRedemptionService.redeem",
+            "PasswordResetService.sendLink",
+            "PasswordService.reauthenticate",
+            "PublicationResponseAssembler.forPublications",
+            "PublicationResponseAssembler.settingsByFlow",
+            "RateLimitService.check",
+            "RateLimitService.reset",
+            "SdkAuthenticationService.authenticate",
+            "SdkInstanceService.findConnected",
+            "SdkInstanceService.list",
+            "SdkInstanceService.recordRequest",
+            "SdkInstanceService.summarize",
+            "SecretEncryptionService.decrypt",
+            "SecretEncryptionService.encrypt",
+            "ServiceUsageService.requireUnused",
+            "SessionService.end",
+            "SessionService.isValid",
+            "SessionService.markAuthenticated",
+            "SessionService.requireRecentAuthentication",
+            "SignInAuditService.recordFailure",
+            "VersionResponseAssembler.forVersions",
+            "VersionResponseAssembler.toResponse");
+
+    @Autowired
+    private ApplicationContext context;
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping") private RequestMappingHandlerMapping mappings;
+
+    @Autowired
+    private AgentTokenService agentTokenService;
+
+    @Autowired
+    private AllowedNetworkService allowedNetworkService;
+
+    @Autowired
+    private AuditService auditService;
+
+    @Autowired
+    private CredentialService credentialService;
+
+    @Autowired
+    private EditorSaveService editorSaveService;
+
+    @Autowired
+    private EditorSessionService editorSessionService;
+
+    @Autowired
+    private EnvironmentService environmentService;
+
+    @Autowired
+    private FlowMemberService flowMemberService;
+
+    @Autowired
+    private FlowPublicationService flowPublicationService;
+
+    @Autowired
+    private FlowService flowService;
+
+    @Autowired
+    private ManagedServiceService managedServiceService;
+
+    @Autowired
+    private PasswordLinkDeliveryService passwordLinkDeliveryService;
+
+    @Autowired
+    private PasswordService passwordService;
+
+    @Autowired
+    private ProjectAssignmentService projectAssignmentService;
+
+    @Autowired
+    private ProjectMemberService projectMemberService;
+
+    @Autowired
+    private ProjectService projectService;
+
+    @Autowired
+    private SessionService sessionService;
+
+    @Autowired
+    private SignInAuditService signInAuditService;
+
+    @Autowired
+    private UserService userService;
+
+    private final MockHttpSession session = new MockHttpSession();
+    private final Map<String, ThrowingCallable> refused = new LinkedHashMap<>();
+    private Caller agent;
+    private long flowId;
+    private long versionId;
+    private long settingId;
+    private long draftFlowId;
+    private long draftId;
+    private long credentialId;
+    private long memberId;
+    private long tokenId;
+
+    @BeforeEach
+    void createEverything() {
+        ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        flowId = version.json().path("flowId").asLong();
+        versionId = version.json().path("id").asLong();
+        publish(version);
+        settingId = setting(flowId, DEVELOPMENT).path("id").asLong();
+        ApiClient.Response draft = save(openNewFlow("Draft"), 0);
+        draftFlowId = draft.json().path("flowId").asLong();
+        draftId = draft.json().path("id").asLong();
+        memberId = createUser("member@guardian.test", "MEMBER");
+        addToProject(MAIN, memberId, "VIEWER");
+        admin.put("/api/v1/flows/" + flowId + "/members/" + memberId, Map.of("accessLevel", "VIEWER"));
+        credentialId = admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT)
+                .json()
+                .path("credentialId")
+                .asLong();
+        tokenId = createToken(admin, Map.of()).path("token").path("id").asLong();
+        long adminId = jdbc.sql("select id from app_user where role = 'ADMIN'")
+                .query(Long.class)
+                .single();
+        agent = new Caller(adminId, 0, true, new AgentAccess(tokenId, false, null));
+        sessionService.markAuthenticated(session);
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void whenTokenIsUsedOutsideOfTheTools_thenEveryEndpointRefusesIt() {
+        String secret = createToken(admin, Map.of()).path("secret").asString();
+        ApiClient client = anonymous();
+        Set<String> accepted = endpoints()
+                .filter(endpoint -> {
+                    String[] parts = endpoint.split(" ");
+                    String path = parts[1].replaceAll("\\{[^}]+}", "1");
+                    return client.send(
+                                            parts[0],
+                                            path,
+                                            "GET".equals(parts[0]) ? null : "{}",
+                                            "application/json",
+                                            Map.of("Authorization", "Bearer " + secret))
+                                    .status()
+                            != 401;
+                })
+                .collect(Collectors.toCollection(TreeSet::new));
+
+        assertThat(accepted).containsExactlyInAnyOrderElementsOf(WITHOUT_SIGN_IN);
+    }
+
+    @Test
+    void whenServiceCanChangeSomething_thenSomebodyDecidedAboutAgents() {
+        describeRefused();
+        List<String> decided = Stream.of(refused.keySet(), OPEN_TO_AGENTS, NOT_FOR_SOMEBODY_SIGNED_IN)
+                .flatMap(Set::stream)
+                .map(name -> name.replaceFirst(" .*", ""))
+                .distinct()
+                .toList();
+
+        assertThat(decided).containsExactlyInAnyOrderElementsOf(changingMethods());
+    }
+
+    @Test
+    void whenAgentOfAdministratorCallsAnyOtherService_thenNothingChanges() {
+        describeRefused();
+        SecurityContextHolder.getContext()
+                .setAuthentication(new PreAuthenticatedAuthenticationToken(agent, null, List.of()));
+        String before = everythingStored();
+
+        refused.forEach((name, call) -> {
+            Throwable thrown = catchThrowable(call);
+            assertThat(thrown).as(name).isInstanceOf(ApiException.class);
+            assertThat(((ApiException) thrown).getCode()).as(name).isEqualTo(ErrorCode.ACCESS_DENIED);
+            assertThat(everythingStored()).as(name).isEqualTo(before);
+        });
+    }
+
+    private void describeRefused() {
+        describeAccounts();
+        describeServicesAndEnvironments();
+        describeProjects();
+        describeFlows();
+        describeEditorSessions();
+    }
+
+    private void describeAccounts() {
+        refused.put(
+                "UserService.create",
+                () -> userService.create(new CreateUserRequest("x@guardian.test", "x", UserRole.MEMBER)));
+        refused.put(
+                "UserService.update",
+                () -> userService.update(memberId, new UpdateUserRequest("x", null, UserStatus.INACTIVE), session));
+        refused.put("UserService.recordLogin", () -> userService.recordLogin(memberId));
+        refused.put(
+                "PasswordLinkDeliveryService.invite",
+                () -> passwordLinkDeliveryService.invite(
+                        new CreateUserRequest("x@guardian.test", "x", UserRole.ADMIN), session));
+        refused.put("PasswordLinkDeliveryService.sendLink", () -> passwordLinkDeliveryService.sendLink(memberId));
+        refused.put(
+                "PasswordService.change",
+                () -> passwordService.change(
+                        agent.userId(), new ChangePasswordRequest(PASSWORD, "another-password"), session));
+        refused.put("SignInAuditService.recordSignOut", () -> signInAuditService.recordSignOut(agent));
+        refused.put(
+                "AgentTokenService.create",
+                () -> agentTokenService.create(new CreateAgentTokenRequest("x", null, null, null), agent));
+        refused.put("AgentTokenService.revoke", () -> agentTokenService.revoke(tokenId, agent));
+        refused.put(
+                "AuditService.recordSeparately",
+                () -> auditService.recordSeparately(
+                        AuditEntry.of(AuditAction.SIGNED_IN, memberId), AuditOrigin.current()));
+    }
+
+    private void describeServicesAndEnvironments() {
+        refused.put(
+                "ManagedServiceService.create",
+                () -> managedServiceService.create(new CreateServiceRequest("x", null, null)));
+        refused.put(
+                "ManagedServiceService.update",
+                () -> managedServiceService.update(serviceId, new UpdateServiceRequest("x", null, null)));
+        refused.put("CredentialService.generate", () -> credentialService.generate(serviceId, STAGING));
+        refused.put("CredentialService.rotate", () -> credentialService.rotate(serviceId, DEVELOPMENT, agent.userId()));
+        refused.put(
+                "CredentialService.revoke", () -> credentialService.revoke(serviceId, credentialId, agent.userId()));
+        ServiceEnvironment target = new ServiceEnvironment(serviceId, DEVELOPMENT);
+        refused.put(
+                "AllowedNetworkService.replace",
+                () -> allowedNetworkService.replace(
+                        target,
+                        new ReplaceNetworksRequest(
+                                allowedNetworkService.list(target).revision(),
+                                List.of(new AllowedNetworkRequest("10.0.0.0/8", null))),
+                        agent.userId()));
+        refused.put(
+                "EnvironmentService.create", () -> environmentService.create(new CreateEnvironmentRequest("x", null)));
+        refused.put(
+                "EnvironmentService.update",
+                () -> environmentService.update(
+                        STAGING, new UpdateEnvironmentRequest(null, null, EntityStatus.INACTIVE)));
+        refused.put("EnvironmentService.delete", () -> environmentService.delete(STAGING));
+    }
+
+    private void describeProjects() {
+        refused.put("ProjectService.create", () -> projectService.create(new CreateProjectRequest("x", null), agent));
+        refused.put(
+                "ProjectService.update", () -> projectService.update(MAIN, new UpdateProjectRequest("x", null), agent));
+        refused.put("ProjectService.delete", () -> projectService.delete(MAIN, agent));
+        refused.put(
+                "ProjectMemberService.grant",
+                () -> projectMemberService.grant(MAIN, memberId, AccessLevel.MANAGER, agent));
+        refused.put("ProjectMemberService.revoke", () -> projectMemberService.revoke(MAIN, memberId, agent));
+        refused.put("ProjectAssignmentService.assign", () -> projectAssignmentService.assign(MAIN, serviceId, agent));
+        refused.put("ProjectAssignmentService.remove", () -> projectAssignmentService.remove(MAIN, serviceId, agent));
+    }
+
+    private void describeFlows() {
+        refused.put(
+                "FlowService.update",
+                () -> flowService.update(flowId, new UpdateFlowRequest("x", null, null, null), agent));
+        refused.put(
+                "FlowService.update (archive)",
+                () -> flowService.update(flowId, new UpdateFlowRequest(null, null, FlowStatus.ARCHIVED, null), agent));
+        refused.put("FlowService.deleteDraft", () -> flowService.deleteDraft(draftFlowId, draftId, agent));
+        refused.put(
+                "FlowMemberService.grant", () -> flowMemberService.grant(flowId, memberId, AccessLevel.MANAGER, agent));
+        refused.put("FlowMemberService.revoke", () -> flowMemberService.revoke(flowId, memberId, agent));
+        refused.put(
+                "FlowPublicationService.remove",
+                () -> flowPublicationService.remove(
+                        new SettingReference(flowId, DEVELOPMENT, settingId),
+                        new RemoveSettingRequest(0L, null),
+                        agent));
+        refused.put(
+                "FlowPublicationService.publish (Production)",
+                () -> flowPublicationService.publish(
+                        flowId, PRODUCTION, new PublishRequest(versionId, null, null, null, null), agent));
+        refused.put(
+                "FlowPublicationService.update (Production)",
+                () -> flowPublicationService.update(
+                        new SettingReference(flowId, PRODUCTION, settingId),
+                        new UpdateSettingRequest(0L, versionId, List.of(), EnforcementMode.ENFORCE, true, null),
+                        agent));
+    }
+
+    private void describeEditorSessions() {
+        UUID own = UUID.fromString(openFlow(draftFlowId));
+        SaveRequest request = new SaveRequest(0L);
+        refused.put(
+                "EditorSessionService.open",
+                () -> editorSessionService.open(new OpenSessionRequest(flowId, null, null, null, null), agent));
+        refused.put("EditorSessionService.list", () -> editorSessionService.list(agent));
+        refused.put("EditorSessionService.get", () -> editorSessionService.get(own, agent));
+        refused.put(
+                "EditorSessionService.replaceGraph",
+                () -> editorSessionService.replaceGraph(own, new ReplaceGraphRequest(0L, FlowGraph.empty()), agent));
+        refused.put("EditorSessionService.validate", () -> editorSessionService.validate(own, agent));
+        refused.put("EditorSessionService.discard", () -> editorSessionService.discard(own, agent));
+        refused.put("EditorSessionService.requireCurrent", () -> editorSessionService.requireCurrent(own, 0, agent));
+        refused.put("EditorSaveService.save", () -> editorSaveService.save(own, request, agent));
+        refused.put("EditorSaveService.finalizeVersion", () -> editorSaveService.finalizeVersion(own, request, agent));
+    }
+
+    private Stream<String> endpoints() {
+        return mappings.getHandlerMethods().entrySet().stream()
+                .filter(entry -> entry.getValue()
+                        .getBeanType()
+                        .getPackageName()
+                        .startsWith(GuardianServerApplication.class.getPackageName()))
+                .flatMap(entry -> entry.getKey().getMethodsCondition().getMethods().stream()
+                        .flatMap(method ->
+                                entry.getKey().getPatternValues().stream().map(path -> method + " " + path)));
+    }
+
+    // Read-only methods change nothing, and the others that are left out only work inside a method that is included.
+    private Set<String> changingMethods() {
+        return context.getBeansWithAnnotation(Service.class).values().stream()
+                .map(AopUtils::getTargetClass)
+                .flatMap(type -> Arrays.stream(type.getDeclaredMethods())
+                        .filter(AgentLimitsTest::canChangeSomething)
+                        .map(method -> type.getSimpleName() + "." + method.getName()))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static boolean canChangeSomething(Method method) {
+        if (!Modifier.isPublic(method.getModifiers()) || method.isSynthetic()) {
+            return false;
+        }
+        Transactional own = AnnotatedElementUtils.findMergedAnnotation(method, Transactional.class);
+        Transactional transaction = own == null
+                ? AnnotatedElementUtils.findMergedAnnotation(method.getDeclaringClass(), Transactional.class)
+                : own;
+        return transaction == null || !transaction.readOnly() && transaction.propagation() != Propagation.MANDATORY;
+    }
+
+    private String everythingStored() {
+        String tables = jdbc
+                .sql("select table_name from information_schema.tables where table_schema = 'public' order by 1")
+                .query(String.class)
+                .list()
+                .stream()
+                .map(table -> table
+                        + jdbc.sql("select md5(coalesce(string_agg(t::text, '' order by t::text), '')) from " + table
+                                        + " t")
+                                .query(String.class)
+                                .single())
+                .collect(Collectors.joining(" "));
+        return tables + new TreeSet<>(redis.keys("*"));
+    }
+}

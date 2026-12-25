@@ -30,6 +30,10 @@ public final class Limits {
     public static final int EDITOR_SESSION_CHARACTERS = 1_000_000;
     public static final int INSTANCES_PER_SERVICE = 5000;
     public static final int VERSIONS_PER_REQUEST = 100;
+    public static final int DEFAULT_AGENT_TOKEN_DAYS = 30;
+    public static final int MAX_AGENT_TOKEN_DAYS = 90;
+    public static final int PROJECTS_PER_AGENT_TOKEN = 100;
+    public static final int MCP_BODY_BYTES = 1024 * 1024;
     public static final int SDK_BODY_BYTES = 64 * 1024;
 
     private Limits() {}

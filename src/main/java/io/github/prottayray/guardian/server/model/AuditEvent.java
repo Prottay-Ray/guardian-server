@@ -15,6 +15,8 @@ public record AuditEvent(
         AuditActor actorType,
         @Nullable Long actorId,
         @Nullable String actorName,
+        @Nullable Long agentTokenId,
+        @Nullable String agentName,
         @Nullable String address,
         @Nullable String requestId,
         AuditObject objectType,

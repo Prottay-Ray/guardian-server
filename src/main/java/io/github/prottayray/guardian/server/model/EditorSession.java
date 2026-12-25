@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 // The base is null until a new flow is saved for the first time.
 public record EditorSession(
@@ -41,7 +42,7 @@ public record EditorSession(
         return new EditorSessionSummary(id, flow, base, editRevision != savedRevision, createdAt, expiresAt);
     }
 
-    public VersionContent toContent(FlowVersionStatus status) {
-        return new VersionContent(graph, status, id, editRevision);
+    public VersionContent toContent(FlowVersionStatus status, @Nullable Long agentTokenId) {
+        return new VersionContent(graph, status, id, editRevision, agentTokenId);
     }
 }

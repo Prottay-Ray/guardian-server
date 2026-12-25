@@ -45,6 +45,7 @@ public class FlowPublication {
     private String comment;
 
     private Long publishedBy;
+    private Long publishedByAgentId;
 
     private Instant publishedAt;
 
@@ -57,6 +58,7 @@ public class FlowPublication {
         this.newState = newState;
         comment = note.comment();
         publishedBy = note.actorId();
+        publishedByAgentId = note.agentTokenId();
         publishedAt = note.at();
     }
 }

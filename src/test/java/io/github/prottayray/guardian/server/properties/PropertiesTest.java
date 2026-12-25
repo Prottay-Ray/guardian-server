@@ -11,7 +11,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class PropertiesTest {
 
-    @EnableConfigurationProperties({AuditProperties.class, SdkProperties.class})
+    @EnableConfigurationProperties({AuditProperties.class, McpProperties.class, SdkProperties.class})
     static class Configuration {}
 
     @ParameterizedTest
@@ -46,6 +46,7 @@ class PropertiesTest {
                 .withPropertyValues(Map.of(
                                 "guardian.sdk.timestamp-skew", "5m",
                                 "guardian.sdk.url", url,
+                                "guardian.mcp.url", url,
                                 "guardian.audit.retention", retention)
                         .entrySet()
                         .stream()

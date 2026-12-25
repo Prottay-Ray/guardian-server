@@ -15,6 +15,9 @@ public record AuditFilterRequest(
 
         @Schema(description = "Who did it") Long actorId,
 
+        @Schema(description = "What the agent with this token did")
+        Long agentTokenId,
+
         @Schema(description = "Whose account or access changed")
         Long affectedUserId,
 
@@ -34,6 +37,7 @@ public record AuditFilterRequest(
                 Objects.requireNonNullElse(action, List.of()),
                 actorType,
                 actorId,
+                agentTokenId,
                 affectedUserId,
                 objectType,
                 objectId,

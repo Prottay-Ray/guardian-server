@@ -19,7 +19,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Looks up the caller's own levels. Access to a project covers its flows, and the higher level counts.
+/*
+ * Looks up the caller's own levels. Access to a project covers its flows, and the higher level counts.
+ * A coding agent has at most the levels and projects of its token.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -31,13 +34,15 @@ public class AccessLevelService {
 
     // Contains only the projects that the caller can see.
     public Map<Long, AccessLevel> onProjects(Collection<Long> projectIds, Caller caller) {
+        List<Long> covered =
+                projectIds.stream().distinct().filter(caller::covers).toList();
         if (caller.admin()) {
-            return projectIds.stream()
-                    .distinct()
-                    .collect(Collectors.toMap(Function.identity(), id -> AccessLevel.MANAGER));
+            return covered.stream()
+                    .collect(Collectors.toMap(Function.identity(), id -> caller.limit(AccessLevel.MANAGER)));
         }
-        return projectMembers.findByUserIdAndProjectIdIn(caller.userId(), projectIds).stream()
-                .collect(Collectors.toMap(ProjectMember::getProjectId, ProjectMember::getAccessLevel));
+        return projectMembers.findByUserIdAndProjectIdIn(caller.userId(), covered).stream()
+                .collect(
+                        Collectors.toMap(ProjectMember::getProjectId, member -> caller.limit(member.getAccessLevel())));
     }
 
     // Contains only the flows that the caller can see.
@@ -48,9 +53,15 @@ public class AccessLevelService {
         rows.stream()
                 .filter(flow -> levelsOnProjects.containsKey(flow.getProjectId()))
                 .forEach(flow -> levels.put(flow.getId(), levelsOnProjects.get(flow.getProjectId())));
-        List<Long> flowIds = rows.stream().map(Flow::getId).toList();
+        List<Long> flowIds = rows.stream()
+                .filter(flow -> caller.covers(flow.getProjectId()))
+                .map(Flow::getId)
+                .toList();
         for (FlowMember member : flowMembers.findByUserIdAndFlowIdIn(caller.userId(), flowIds)) {
-            levels.merge(member.getFlowId(), member.getAccessLevel(), BinaryOperator.maxBy(AccessLevel::compareTo));
+            levels.merge(
+                    member.getFlowId(),
+                    caller.limit(member.getAccessLevel()),
+                    BinaryOperator.maxBy(AccessLevel::compareTo));
         }
         log.debug("User {} can see {} of {} flows", caller.userId(), levels.size(), rows.size());
         return levels;

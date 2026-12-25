@@ -5,4 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 // Who changed a setting, when, and optionally why.
 public record PublicationNote(
-        long actorId, Instant at, @Nullable String comment) {}
+        long actorId,
+        @Nullable Long agentTokenId,
+        Instant at,
+        @Nullable String comment) {}

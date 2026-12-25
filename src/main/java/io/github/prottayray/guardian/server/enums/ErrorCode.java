@@ -20,6 +20,7 @@ public enum ErrorCode {
     NOT_FOUND(HttpStatus.NOT_FOUND),
     CONFLICT(HttpStatus.CONFLICT),
     EMAIL_DISABLED(HttpStatus.CONFLICT),
+    AGENTS_DISABLED(HttpStatus.CONFLICT),
     LAST_ADMIN(HttpStatus.CONFLICT),
     SERVICE_IN_USE(HttpStatus.CONFLICT),
     ENVIRONMENT_FIXED(HttpStatus.CONFLICT),

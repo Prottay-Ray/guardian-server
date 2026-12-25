@@ -72,12 +72,13 @@ public class AccessService {
 
     // Someone who only has access to a flow needs to know which services its project may use.
     public void requireServicesOfProject(long projectId, Caller caller) {
-        if (!flowMembers.existsInProject(caller.userId(), projectId)) {
+        if (!caller.covers(projectId) || !flowMembers.existsInProject(caller.userId(), projectId)) {
             requireProject(projectId, AccessLevel.VIEWER, caller);
         }
     }
 
     public void requireProjectCreation(Caller caller) {
+        caller.requirePerson();
         if (!caller.admin() && !projectMembers.existsByUserIdAndAccessLevel(caller.userId(), AccessLevel.MANAGER)) {
             throw denied(AccessLevel.MANAGER, caller);
         }

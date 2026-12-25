@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.mapper;
 
+import io.github.prottayray.guardian.server.entity.AgentToken;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.entity.Environment;
 import io.github.prottayray.guardian.server.entity.Flow;
@@ -68,6 +69,23 @@ public final class AuditMapper {
                 flow.getProjectId());
     }
 
+    public static Map<String, String> describe(AgentToken token) {
+        return toMap(
+                NAME,
+                token.getName(),
+                "expiresAt",
+                token.getExpiresAt(),
+                "readOnly",
+                token.isReadOnly(),
+                "projectIds",
+                token.isAllProjects()
+                        ? "all"
+                        : token.getProjectIds().stream()
+                                .sorted()
+                                .map(String::valueOf)
+                                .collect(Collectors.joining(", ")));
+    }
+
     public static Map<String, String> describe(Collection<AllowedNetwork> networks) {
         return toMap(
                 "networks",
@@ -88,6 +106,8 @@ public final class AuditMapper {
                 event.actorType(),
                 event.actorId(),
                 event.actorName(),
+                event.agentTokenId(),
+                event.agentName(),
                 event.address(),
                 event.requestId(),
                 event.objectType(),

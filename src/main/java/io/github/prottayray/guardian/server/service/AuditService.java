@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.entity.FlowPublication;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.model.AuditOrigin;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.AuditEventRepository;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +27,11 @@ public class AuditService {
         record(entry, AuditOrigin.current());
     }
 
+    // Every change that lasts comes through here. So this stops an agent also where nobody thought of it.
     public void record(AuditEntry entry, AuditOrigin origin) {
+        if (!entry.action().isOpenToAgents()) {
+            Caller.current().ifPresent(Caller::requirePerson);
+        }
         events.add(entry, origin);
         log.debug("Recorded {}", entry.action());
     }

@@ -50,6 +50,8 @@ class AuditLogTest extends FlowIntegrationTest {
             "saveDraft",
             "finalizeVersion",
             "deleteDraft",
+            "createAgentToken",
+            "revokeAgentToken",
             "createEnvironment",
             "updateEnvironment",
             "deleteEnvironment",
@@ -91,6 +93,7 @@ class AuditLogTest extends FlowIntegrationTest {
     @Test
     void whenThingsHappen_thenEachLeavesItsEntry() {
         changeAccounts();
+        changeAgentTokens();
         changeServicesAndEnvironments();
         changeProjectsAndFlows();
 
@@ -304,6 +307,14 @@ class AuditLogTest extends FlowIntegrationTest {
         signIn("asha@guardian.test").post("/api/v1/auth/logout", null);
         assertThat(String.join(" ", actions("actorId=" + userId)))
                 .isEqualTo("SIGNED_OUT SIGNED_IN PASSWORD_CHANGED PASSWORD_CHECK_FAILED SIGNED_IN PASSWORD_SET");
+    }
+
+    private void changeAgentTokens() {
+        long tokenId = createToken(admin, Map.of("name", "Claude Code"))
+                .path("token")
+                .path("id")
+                .asLong();
+        admin.post("/api/v1/agent-tokens/" + tokenId + "/revoke", null);
     }
 
     private void changeServicesAndEnvironments() {

@@ -20,6 +20,11 @@ public record AuditEventResponse(
 
         @Nullable Long actorId,
         @Nullable String actorName,
+
+        @Schema(description = "The token of the agent. Null for everyone else") @Nullable Long agentTokenId,
+
+        @Schema(description = "The name that the actor gave the agent") @Nullable String agentName,
+
         @Nullable String address,
 
         @Schema(description = "Finds the lines of this request in the log of the server") @Nullable String requestId,

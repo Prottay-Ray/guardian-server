@@ -156,6 +156,14 @@ public abstract class FlowIntegrationTest extends IntegrationTest {
         return version;
     }
 
+    protected JsonNode createToken(ApiClient person, Map<String, Object> request) {
+        Map<String, Object> body = new HashMap<>(request);
+        body.putIfAbsent("name", "Laptop");
+        ApiClient.Response issued = person.post("/api/v1/agent-tokens", body);
+        assertThat(issued.status()).as(issued.json().toString()).isEqualTo(201);
+        return issued.json();
+    }
+
     protected long count(String table) {
         return jdbc.sql("select count(*) from " + table).query(Long.class).single();
     }

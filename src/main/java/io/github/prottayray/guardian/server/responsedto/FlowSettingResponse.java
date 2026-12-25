@@ -22,7 +22,13 @@ public record FlowSettingResponse(
 
         long publishedBy,
         @Nullable String publishedByName,
+
+        @Schema(description = "The agent that did it for the person. Null when the person did it") @Nullable AgentResponse publishedByAgent,
+
         Instant publishedAt,
         long modifiedBy,
         @Nullable String modifiedByName,
+
+        @Schema(description = "The agent that did it for the person. Null when the person did it") @Nullable AgentResponse modifiedByAgent,
+
         Instant modifiedAt) {}

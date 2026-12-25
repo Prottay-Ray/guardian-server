@@ -96,9 +96,14 @@ guardian:
     # Anyone who knows an address can have links sent to it. The window is shorter than the validity of a link, so
     # whoever reaches this limit has a link that works.
     requested-emails-per-account: 3
+    # A coding agent sends a request for each step. This is far above that, and stops one that runs in circles.
+    requests-per-agent: 600
   network:
     trusted-proxies: ${GUARDIAN_TRUSTED_PROXIES:}
     console-networks: ${GUARDIAN_CONSOLE_NETWORKS:}
+  mcp:
+    enabled: ${GUARDIAN_MCP_ENABLED:false}
+    url: ${GUARDIAN_MCP_URL:}
   metrics:
     port: ${GUARDIAN_METRICS_PORT:0}
   audit:
