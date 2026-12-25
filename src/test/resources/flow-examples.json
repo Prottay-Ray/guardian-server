@@ -1,0 +1,1214 @@
+{
+  "description": [
+    "What Guardian does with requests. guardian-server and the SDKs test against this file, so that trying out a flow in the console shows what an SDK does.",
+    "requests: what expressions see as request. Values that are left out of 'sees' do not matter. For headers, only the ones named count. UNREADABLE means that an expression has an error as soon as it reads the body.",
+    "cases: each one has a flow, and steps that one user sends one after another. All of it is enforced. Fields that are left out have the value in 'defaults'. A stage without a connector to another stage is a last one: storagePolicy and ttlMs do not apply to it.",
+    "All requests go to booking-service. Stages of another service cannot match there.",
+    "startAfter: the run is after this stage, which was done once, a moment ago, and stored this context.",
+    "afterMs: time since the step before. response and stores: what the application answers and puts into the context, when the request reaches it. It is not reached when the outcome is BLOCKED.",
+    "expected.runAfter: the run after the step. null means that there is none, and it does not matter when it is left out. expiresAfterMs counts from this step.",
+    "Clocks can differ, so times are tolerated 5 seconds in favour of the user."
+  ],
+  "defaults": {
+    "flow": {"contextPropagationEnabled": true},
+    "stage": {"service": "booking-service", "resolutionPolicy": "COOKIE_ONLY", "lookupParams": null, "indexParams": null, "storagePolicy": "CLIENT", "ttlMs": 1800000, "contextWhitelist": null, "delayMinMs": 0, "delayMaxMs": null, "repeatMin": 1, "repeatMax": 1, "requestValidator": null, "responseValidator": null},
+    "step": {"afterMs": 0, "sendsCookie": true, "response": {"status": 200, "headers": [], "body": ""}, "stores": {}},
+    "request": {"headers": [], "body": ""},
+    "expected": {"stageKey": null, "blockedReason": null, "rule": null}
+  },
+  "requests": [
+    {"name": "a plain path", "request": {"method": "POST", "target": "/payments"}, "sees": {"method": "POST", "path": "/payments", "query": {}, "body": {}}},
+    {"name": "the query is not part of the path", "request": {"method": "POST", "target": "/payments?x=1"}, "sees": {"path": "/payments", "query": {"x": "1"}}},
+    {"name": "a slash at the end is removed", "request": {"method": "POST", "target": "/payments/"}, "sees": {"path": "/payments"}},
+    {"name": "the root keeps its slash", "request": {"method": "POST", "target": "/"}, "sees": {"path": "/"}},
+    {"name": "encoded letters are decoded", "request": {"method": "POST", "target": "/%70ayments"}, "sees": {"path": "/payments"}},
+    {"name": "encoded UTF-8 is decoded", "request": {"method": "POST", "target": "/pay/gr%C3%BC%C3%9Fe"}, "sees": {"path": "/pay/grüße"}},
+    {"name": "a plus sign in a path is no space", "request": {"method": "POST", "target": "/pay/a+b%20c"}, "sees": {"path": "/pay/a+b c"}},
+    {"name": "path parameters are removed", "request": {"method": "POST", "target": "/payments;a=b"}, "sees": {"path": "/payments"}},
+    {"name": "path parameters are removed from each segment", "request": {"method": "POST", "target": "/pay/7;a=b/x;c"}, "sees": {"path": "/pay/7/x"}},
+    {"name": "two slashes stay two", "request": {"method": "POST", "target": "//payments"}, "sees": {"path": "//payments"}},
+    {"name": "capital letters stay", "request": {"method": "POST", "target": "/PAYMENTS"}, "sees": {"path": "/PAYMENTS"}},
+    {"name": "HEAD appears as GET", "request": {"method": "HEAD", "target": "/payments"}, "sees": {"method": "GET"}},
+    {"name": "other methods stay", "request": {"method": "PATCH", "target": "/payments"}, "sees": {"method": "PATCH"}},
+    {"name": "names of headers are in lower case and values stay", "request": {"method": "POST", "target": "/x", "headers": [{"name": "X-Tag", "value": "Ab"}]}, "sees": {"headers": {"x-tag": "Ab"}}},
+    {"name": "repeated headers are joined with a comma and a space", "request": {"method": "POST", "target": "/x", "headers": [{"name": "X-Tag", "value": "a"}, {"name": "x-tag", "value": "b"}]}, "sees": {"headers": {"x-tag": "a, b"}}},
+    {"name": "repeated query parameters are joined with a comma", "request": {"method": "POST", "target": "/x?a=1&a=2"}, "sees": {"query": {"a": "1,2"}}},
+    {"name": "query parameters are decoded", "request": {"method": "POST", "target": "/x?name=%C3%BC+b%2Bc"}, "sees": {"query": {"name": "ü b+c"}}},
+    {"name": "a query parameter without a value is empty", "request": {"method": "POST", "target": "/x?a&b="}, "sees": {"query": {"a": "", "b": ""}}},
+    {"name": "fields of a form are in the query, after those of the address, and in the body", "request": {"method": "POST", "target": "/x?a=1&b=3", "headers": [{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}], "body": "a=2&c=x+y"}, "sees": {"query": {"a": "1,2", "b": "3", "c": "x y"}, "body": {"a": "1,2", "b": "3", "c": "x y"}}},
+    {"name": "no body is an empty map", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "application/json"}]}, "sees": {"body": {}}},
+    {"name": "no body and no content type is an empty map", "request": {"method": "POST", "target": "/x"}, "sees": {"body": {}}},
+    {"name": "JSON keeps its types", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 5, \"price\": 5.5, \"text\": \"5\", \"ok\": true, \"list\": [1, null], \"none\": null}"}, "sees": {"body": {"id": 5, "price": 5.5, "text": "5", "ok": true, "list": [1, null], "none": null}}},
+    {"name": "JSON that is no object", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "[1, 2]"}, "sees": {"body": [1, 2]}},
+    {"name": "other types of JSON", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "application/vnd.shop+json;charset=UTF-8"}], "body": "{\"id\": 1}"}, "sees": {"body": {"id": 1}}},
+    {"name": "a name that is there twice makes JSON unreadable", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 1, \"id\": 2}"}, "sees": {"body": "UNREADABLE"}},
+    {"name": "also in an inner object", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"a\": {\"id\": 1, \"id\": 2}}"}, "sees": {"body": "UNREADABLE"}},
+    {"name": "two JSON values are unreadable", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 1}{\"id\": 2}"}, "sees": {"body": "UNREADABLE"}},
+    {"name": "broken JSON is unreadable", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": "}, "sees": {"body": "UNREADABLE"}},
+    {"name": "text is unreadable", "request": {"method": "POST", "target": "/x", "headers": [{"name": "Content-Type", "value": "text/plain"}], "body": "{\"id\": 1}"}, "sees": {"body": "UNREADABLE"}},
+    {"name": "a body without a content type is unreadable", "request": {"method": "POST", "target": "/x", "body": "{\"id\": 1}"}, "sees": {"body": "UNREADABLE"}},
+    {"name": "fields of a multipart body are in the query, but the body is unreadable", "request": {"method": "POST", "target": "/x?a=1", "headers": [{"name": "Content-Type", "value": "multipart/form-data; boundary=b"}], "body": "--b\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n3\r\n--b--\r\n"}, "sees": {"query": {"a": "3,1"}, "body": "UNREADABLE"}}
+  ],
+  "cases": [
+    {
+      "name": "a request that is no stage passes unchecked",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/other"}, "expected": {"outcome": "NO_STAGE", "runAfter": null}},
+        {"request": {"method": "GET", "target": "/book"}, "expected": {"outcome": "NO_STAGE", "runAfter": null}},
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"afterMs": 60000, "request": {"method": "POST", "target": "/other"}, "expected": {"outcome": "NO_STAGE", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1740000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "ways to write a path do not avoid a stage",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/%70ay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"request": {"method": "POST", "target": "/pay;x=1"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"request": {"method": "POST", "target": "/pay/"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"request": {"method": "POST", "target": "//pay"}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/PAY"}, "expected": {"outcome": "NO_STAGE"}}
+      ]
+    },
+    {
+      "name": "HEAD is a stage that expects GET",
+      "flow": {
+        "stages": [
+          {"stageKey": "show", "requestMatcher": "request.method == 'GET' && request.path == '/show'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "show", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "HEAD", "target": "/show"}, "expected": {"outcome": "DONE", "stageKey": "show"}},
+        {"request": {"method": "GET", "target": "/show"}, "expected": {"outcome": "DONE", "stageKey": "show"}}
+      ]
+    },
+    {
+      "name": "a matcher reads a header, also a repeated one",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.path == '/book' && 'x-shop' in request.headers && request.headers['x-shop'] == 'a, b'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book", "headers": [{"name": "X-Shop", "value": "a"}, {"name": "X-SHOP", "value": "b"}]}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/book", "headers": [{"name": "X-Shop", "value": "a"}]}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "NO_STAGE"}}
+      ]
+    },
+    {
+      "name": "a matcher reads a field of a form and of the query in the same way",
+      "flow": {
+        "stages": [
+          {"stageKey": "card", "requestMatcher": "request.path == '/start' && 'type' in request.query && request.query.type == 'card'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "card", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}], "body": "type=card"}, "expected": {"outcome": "DONE", "stageKey": "card"}},
+        {"request": {"method": "POST", "target": "/start?type=card"}, "expected": {"outcome": "DONE", "stageKey": "card"}},
+        {"request": {"method": "POST", "target": "/start?type=card", "headers": [{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}], "body": "type=cash"}, "expected": {"outcome": "NO_STAGE"}}
+      ]
+    },
+    {
+      "name": "text and numbers are different, and whole numbers equal doubles",
+      "flow": {
+        "stages": [
+          {"stageKey": "five", "requestMatcher": "request.path == '/n' && has(request.body.n) && request.body.n == 5", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "five", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/n", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"n\": 5}"}, "expected": {"outcome": "DONE", "stageKey": "five"}},
+        {"request": {"method": "POST", "target": "/n", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"n\": 5.0}"}, "expected": {"outcome": "DONE", "stageKey": "five"}},
+        {"request": {"method": "POST", "target": "/n", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"n\": \"5\"}"}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/n", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"n\": 6}"}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/n"}, "expected": {"outcome": "NO_STAGE"}}
+      ]
+    },
+    {
+      "name": "a matcher that fails blocks the request, and nobody knows its stage",
+      "flow": {
+        "stages": [
+          {"stageKey": "card", "requestMatcher": "request.path == '/start' && request.body.type == 'card'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "card", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"kind\": \"card\"}"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER", "runAfter": null}},
+        {"request": {"method": "POST", "target": "/start"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER"}},
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": \"card\", \"type\": \"cash\"}"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER"}},
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "text/plain"}], "body": "type: card"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER"}},
+        {"request": {"method": "POST", "target": "/other", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": "}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": \"card\"}"}, "expected": {"outcome": "DONE", "stageKey": "card"}}
+      ]
+    },
+    {
+      "name": "has() is false without a body, and fails for a body that is no object",
+      "flow": {
+        "stages": [
+          {"stageKey": "card", "requestMatcher": "request.path == '/start' && has(request.body.type)", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "card", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/start"}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{}"}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": null}"}, "expected": {"outcome": "DONE", "stageKey": "card"}},
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "[1]"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER"}}
+      ]
+    },
+    {
+      "name": "one matcher that fails blocks the request although another one matches",
+      "flow": {
+        "stages": [
+          {"stageKey": "any", "requestMatcher": "request.path == '/start'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "card", "requestMatcher": "request.path == '/start' && request.body.type == 'card'"}
+        ],
+        "connectors": [
+          {"from": "any", "to": "card"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{}"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER", "runAfter": null}},
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": \"x\"}"}, "expected": {"outcome": "DONE", "stageKey": "any"}}
+      ]
+    },
+    {
+      "name": "a whole number beyond 64 bits cannot be used",
+      "flow": {
+        "stages": [
+          {"stageKey": "card", "requestMatcher": "request.path == '/start' && request.body.n > 1", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "card", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"n\": 9223372036854775808}"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER"}},
+        {"request": {"method": "POST", "target": "/start", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"n\": 9223372036854775807}"}, "expected": {"outcome": "DONE", "stageKey": "card"}}
+      ]
+    },
+    {
+      "name": "a stage of another service is not looked at",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "service": "payment-service"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "NO_STAGE", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER"}}
+      ]
+    },
+    {
+      "name": "a run continues after a stage of another service",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "service": "payment-service"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'", "requestValidator": "request.body.id == context.id"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "confirm"}
+        ]
+      },
+      "startAfter": {"stageKey": "book", "context": {"id": 1}},
+      "steps": [
+        {"request": {"method": "POST", "target": "/confirm", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 2}"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK"}},
+        {"request": {"method": "POST", "target": "/confirm", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 1}"}, "expected": {"outcome": "DONE", "stageKey": "confirm", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "stages follow the connectors, and the run ends after the last one",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm", "runAfter": null}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "a stage without a run is blocked",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "without the cookie there is no run, and the run stays",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "a stage that is skipped blocks the request, and the run stays where it was",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "only one branch can be taken",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "card", "requestMatcher": "request.method == 'POST' && request.path == '/card'"},
+          {"stageKey": "cash", "requestMatcher": "request.method == 'POST' && request.path == '/cash'"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "card"},
+          {"from": "book", "to": "cash"},
+          {"from": "card", "to": "confirm"},
+          {"from": "cash", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/card"}, "expected": {"outcome": "DONE", "stageKey": "card"}},
+        {"request": {"method": "POST", "target": "/cash"}, "expected": {"outcome": "BLOCKED", "stageKey": "cash", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER"}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm"}}
+      ]
+    },
+    {
+      "name": "when two stages match, the one that can follow wins",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "first-pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "second-pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "end", "requestMatcher": "request.method == 'POST' && request.path == '/end'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "first-pay"},
+          {"from": "first-pay", "to": "second-pay"},
+          {"from": "second-pay", "to": "end"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "first-pay"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "second-pay"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "first-pay", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER", "runAfter": {"stageKey": "second-pay", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "when two stages can follow, the first one whose checks pass wins",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "card", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "request.body.type == 'card'"},
+          {"stageKey": "cash", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "request.body.type == 'cash'"},
+          {"stageKey": "end", "requestMatcher": "request.method == 'POST' && request.path == '/end'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "card"},
+          {"from": "book", "to": "cash"},
+          {"from": "card", "to": "end"},
+          {"from": "cash", "to": "end"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": \"x\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "card", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK"}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": \"cash\"}"}, "expected": {"outcome": "DONE", "stageKey": "cash"}}
+      ]
+    },
+    {
+      "name": "when both can follow and pass, the one that comes first in the flow wins",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "card", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "true"},
+          {"stageKey": "cash", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "true"},
+          {"stageKey": "end", "requestMatcher": "request.method == 'POST' && request.path == '/end'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "card"},
+          {"from": "book", "to": "cash"},
+          {"from": "card", "to": "end"},
+          {"from": "cash", "to": "end"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "card"}}
+      ]
+    },
+    {
+      "name": "a stage whose check has an error does not stop another one from winning",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "card", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "request.body.missing == 1"},
+          {"stageKey": "cash", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "true"},
+          {"stageKey": "end", "requestMatcher": "request.method == 'POST' && request.path == '/end'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "card"},
+          {"from": "book", "to": "cash"},
+          {"from": "card", "to": "end"},
+          {"from": "cash", "to": "end"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "cash"}}
+      ]
+    },
+    {
+      "name": "a stage that can follow is reported before one that cannot",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "late", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "early", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "false"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "early"},
+          {"from": "early", "to": "late"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "early", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK"}}
+      ]
+    },
+    {
+      "name": "a first stage starts again at any time, and the old run is gone",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": 1}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER"}}
+      ]
+    },
+    {
+      "name": "a first stage that is blocked or does not count leaves the old run",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "requestValidator": "request.body.ok == true", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"ok\": true}"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/book", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"ok\": false}"}, "expected": {"outcome": "BLOCKED", "stageKey": "book", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/book", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"ok\": true}"}, "response": {"status": 500, "headers": [], "body": ""}, "expected": {"outcome": "NOT_DONE", "stageKey": "book", "rule": "RESPONSE_STATUS", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm"}}
+      ]
+    },
+    {
+      "name": "a first stage with a way back continues the run, and starts again when it may not continue",
+      "flow": {
+        "stages": [
+          {"stageKey": "upload", "requestMatcher": "request.method == 'POST' && request.path == '/upload'", "resolutionPolicy": "INITIALIZE", "repeatMax": 2},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "upload", "to": "confirm"},
+          {"from": "upload", "to": "upload"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/upload"}, "stores": {"a": 1}, "expected": {"outcome": "DONE", "stageKey": "upload"}},
+        {"request": {"method": "POST", "target": "/upload"}, "expected": {"outcome": "DONE", "stageKey": "upload", "runAfter": {"stageKey": "upload", "stageCount": 2, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {"a": 1}}}},
+        {"request": {"method": "POST", "target": "/upload"}, "expected": {"outcome": "DONE", "stageKey": "upload", "runAfter": {"stageKey": "upload", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm"}}
+      ]
+    },
+    {
+      "name": "a request check of a first stage has an empty context",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "requestValidator": "size(context) == 0", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": 1}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "a first stage with the same request as a later one is only used when the later one is not possible",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "request.body.ok == true"},
+          {"stageKey": "end", "requestMatcher": "request.method == 'POST' && request.path == '/end'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "end"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"ok\": false}"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"ok\": false}"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"ok\": true}"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"ok\": true}"}, "expected": {"outcome": "DONE", "stageKey": "book"}}
+      ]
+    },
+    {
+      "name": "a stage cannot repeat without a connector to itself",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "repeatMax": 3},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER"}}
+      ]
+    },
+    {
+      "name": "repetitions are counted up to the maximum",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "repeatMax": 2},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"},
+          {"from": "edit", "to": "edit"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 2, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "BLOCKED", "stageKey": "edit", "blockedReason": "FLOW_VIOLATION", "rule": "REPETITION", "runAfter": {"stageKey": "edit", "stageCount": 2, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "without a maximum, a stage repeats without limit",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "repeatMax": null},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"},
+          {"from": "edit", "to": "edit"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 5, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "a stage cannot be left before its minimum",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "upload", "requestMatcher": "request.method == 'POST' && request.path == '/upload'", "repeatMin": 2, "repeatMax": null},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "upload"},
+          {"from": "upload", "to": "pay"},
+          {"from": "upload", "to": "upload"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/upload"}, "expected": {"outcome": "DONE", "stageKey": "upload"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "REPETITION"}},
+        {"request": {"method": "POST", "target": "/upload"}, "expected": {"outcome": "DONE", "stageKey": "upload"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "coming back to a stage counts from one again",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "repeatMax": 2},
+          {"stageKey": "review", "requestMatcher": "request.method == 'POST' && request.path == '/review'"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "review"},
+          {"from": "review", "to": "edit"},
+          {"from": "review", "to": "pay"},
+          {"from": "edit", "to": "edit"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/review"}, "expected": {"outcome": "DONE", "stageKey": "review"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "BLOCKED", "stageKey": "edit", "blockedReason": "FLOW_VIOLATION", "rule": "REPETITION"}}
+      ]
+    },
+    {
+      "name": "only a repetition that counts is counted",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "repeatMax": 2},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"},
+          {"from": "edit", "to": "edit"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"request": {"method": "POST", "target": "/edit"}, "response": {"status": 422, "headers": [], "body": ""}, "expected": {"outcome": "NOT_DONE", "stageKey": "edit", "rule": "RESPONSE_STATUS"}},
+        {"request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 2, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "a minimum delay is tolerated 5 seconds earlier, and not more",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "delayMinMs": 60000, "delayMaxMs": 120000}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 54999, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_EARLY"}},
+        {"afterMs": 1, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "a maximum delay is tolerated 5 seconds later",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "delayMinMs": 60000, "delayMaxMs": 120000}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 125000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "and not more than 5 seconds later",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "delayMinMs": 60000, "delayMaxMs": 120000}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 125001, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_LATE"}}
+      ]
+    },
+    {
+      "name": "a delay counts from the last stage that is done",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "delayMinMs": 60000}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 60000, "request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit"}},
+        {"afterMs": 30000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_EARLY"}},
+        {"afterMs": 30000, "request": {"method": "POST", "target": "/pay"}, "response": {"status": 500, "headers": [], "body": ""}, "expected": {"outcome": "NOT_DONE", "stageKey": "pay", "rule": "RESPONSE_STATUS"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "a delay also counts between two repetitions",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "send", "requestMatcher": "request.method == 'POST' && request.path == '/send'", "delayMinMs": 60000, "repeatMax": null},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "send"},
+          {"from": "send", "to": "pay"},
+          {"from": "send", "to": "send"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 60000, "request": {"method": "POST", "target": "/send"}, "expected": {"outcome": "DONE", "stageKey": "send"}},
+        {"afterMs": 10000, "request": {"method": "POST", "target": "/send"}, "expected": {"outcome": "BLOCKED", "stageKey": "send", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_EARLY"}},
+        {"afterMs": 50000, "request": {"method": "POST", "target": "/send"}, "expected": {"outcome": "DONE", "stageKey": "send"}}
+      ]
+    },
+    {
+      "name": "an order that is wrong is reported before a wrong time and a failed check",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'", "requestValidator": "false", "delayMinMs": 60000}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_EARLY"}},
+        {"afterMs": 60000, "request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK"}}
+      ]
+    },
+    {
+      "name": "a run is accepted until 5 seconds after its end",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "ttlMs": 60000},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 60000, "context": {}}}},
+        {"afterMs": 65000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "and not longer",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "ttlMs": 60000},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 65001, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "each stage starts its own time",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "ttlMs": 60000},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "ttlMs": 300000},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 50000, "request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 300000, "context": {}}}},
+        {"afterMs": 300000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "a loop cannot keep a run in the cookie for more than 24 hours",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "ttlMs": 86400000},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "ttlMs": 86400000, "repeatMax": null},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"},
+          {"from": "edit", "to": "edit"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 86400000, "context": {}}}},
+        {"afterMs": 72000000, "request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 14400000, "context": {}}}},
+        {"afterMs": 10800000, "request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 2, "storagePolicy": "CLIENT", "expiresAfterMs": 3600000, "context": {}}}},
+        {"afterMs": 7200000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
+      ]
+    },
+    {
+      "name": "checks read what the application stored",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "request.body.id == context.id && request.body.amount == context.price"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": "b1", "price": 450}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {"id": "b1", "price": 450}}}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"b1\", \"amount\": 500}"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {"id": "b1", "price": 450}}}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"b1\", \"amount\": 450}"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "values stay until another one replaces them",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": "b1", "price": 1}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/edit"}, "stores": {"price": 2.5, "tags": ["a"], "extra": {"x": true}}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {"id": "b1", "price": 2.5, "tags": ["a"], "extra": {"x": true}}}}}
+      ]
+    },
+    {
+      "name": "the whitelist removes everything else, also values of earlier stages",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "contextWhitelist": ["price", "unused"]},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": "b1"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/edit"}, "stores": {"price": 2, "note": "x"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {"price": 2}}}}
+      ]
+    },
+    {
+      "name": "an empty whitelist keeps nothing",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "contextWhitelist": []},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": "b1"}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "without a value in the context, a check has an error and blocks",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "request.body.id == context.id"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 1}"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK"}}
+      ]
+    },
+    {
+      "name": "without context propagation nothing is kept",
+      "flow": {
+        "contextPropagationEnabled": false,
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": 1}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "a check that has an error blocks, and one that does not need the value does not",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "requestValidator": "request.body.kind == 'free' || request.body.amount > 0"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK"}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"kind\": \"x\", \"kind\": \"free\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK"}},
+        {"request": {"method": "POST", "target": "/pay", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"kind\": \"free\"}"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "an error on one side of && and || does not matter when the other side decides",
+      "flow": {
+        "stages": [
+          {"stageKey": "a", "requestMatcher": "request.path == '/a' && !(request.body.missing == 1 && false)", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "b", "requestMatcher": "request.method == 'POST' && request.path == '/b'", "requestValidator": "request.body.missing == 1 || true"}
+        ],
+        "connectors": [
+          {"from": "a", "to": "b"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/a"}, "expected": {"outcome": "DONE", "stageKey": "a"}},
+        {"request": {"method": "POST", "target": "/b"}, "expected": {"outcome": "DONE", "stageKey": "b"}}
+      ]
+    },
+    {
+      "name": "a status from 400 on does not count, and the run stays",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": 1}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "response": {"status": 400, "headers": [], "body": ""}, "stores": {"id": 2}, "expected": {"outcome": "NOT_DONE", "stageKey": "pay", "rule": "RESPONSE_STATUS", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {"id": 1}}}},
+        {"request": {"method": "POST", "target": "/pay"}, "response": {"status": 503, "headers": [], "body": ""}, "expected": {"outcome": "NOT_DONE", "stageKey": "pay", "rule": "RESPONSE_STATUS"}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER"}},
+        {"request": {"method": "POST", "target": "/pay"}, "response": {"status": 399, "headers": [], "body": ""}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "a redirect counts",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "response": {"status": 302, "headers": [{"name": "Location", "value": "/shop"}], "body": ""}, "expected": {"outcome": "DONE", "stageKey": "book"}}
+      ]
+    },
+    {
+      "name": "a response check decides alone, also about the status",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "responseValidator": "response.statusCode == 402", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "response": {"status": 200, "headers": [], "body": ""}, "expected": {"outcome": "NOT_DONE", "stageKey": "book", "rule": "RESPONSE_CHECK", "runAfter": null}},
+        {"request": {"method": "POST", "target": "/book"}, "response": {"status": 402, "headers": [], "body": ""}, "expected": {"outcome": "DONE", "stageKey": "book"}}
+      ]
+    },
+    {
+      "name": "a response check reads the answer, the request and what was just stored",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "responseValidator": "response.body.state == 'PAID' && request.body.id == context.id && response.headers['content-type'].startsWith('application/json')", "resolutionPolicy": "INITIALIZE", "contextWhitelist": []},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 1}"}, "response": {"status": 200, "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"state\": \"DECLINED\"}"}, "stores": {"id": 1}, "expected": {"outcome": "NOT_DONE", "stageKey": "book", "rule": "RESPONSE_CHECK"}},
+        {"request": {"method": "POST", "target": "/book", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 1}"}, "response": {"status": 200, "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"state\": \"PAID\"}"}, "stores": {"id": 2}, "expected": {"outcome": "NOT_DONE", "stageKey": "book", "rule": "RESPONSE_CHECK"}},
+        {"request": {"method": "POST", "target": "/book", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": 1}"}, "response": {"status": 200, "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"state\": \"PAID\"}"}, "stores": {"id": 1}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "a response check that has an error does not count",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "responseValidator": "response.body.state == 'PAID'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "NOT_DONE", "stageKey": "book", "rule": "RESPONSE_CHECK"}},
+        {"request": {"method": "POST", "target": "/book"}, "response": {"status": 200, "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"state\": \"PAID\", \"state\": \"PAID\"}"}, "expected": {"outcome": "NOT_DONE", "stageKey": "book", "rule": "RESPONSE_CHECK"}},
+        {"request": {"method": "POST", "target": "/book"}, "response": {"status": 200, "headers": [{"name": "Content-Type", "value": "text/plain"}], "body": "state=PAID"}, "expected": {"outcome": "NOT_DONE", "stageKey": "book", "rule": "RESPONSE_CHECK"}},
+        {"request": {"method": "POST", "target": "/book"}, "response": {"status": 200, "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"state\": \"PAID\"}"}, "expected": {"outcome": "DONE", "stageKey": "book"}}
+      ]
+    },
+    {
+      "name": "a last stage that does not count keeps the run",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "response": {"status": 500, "headers": [], "body": ""}, "expected": {"outcome": "NOT_DONE", "stageKey": "pay", "rule": "RESPONSE_STATUS", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "a run moves to Redis and back, and the rules stay the same",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "storagePolicy": "SERVER"},
+          {"stageKey": "review", "requestMatcher": "request.method == 'POST' && request.path == '/review'"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "review"},
+          {"from": "review", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "stores": {"id": 1}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": 1}}}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_VIOLATION", "rule": "ORDER", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": 1}}}},
+        {"request": {"method": "POST", "target": "/review"}, "expected": {"outcome": "DONE", "stageKey": "review", "runAfter": {"stageKey": "review", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {"id": 1}}}},
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "a run in Redis ends 30 days after its start at the latest",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "ttlMs": 1728000000, "storagePolicy": "SERVER"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "ttlMs": 1728000000, "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1728000000, "context": {}}}},
+        {"afterMs": 1641600000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 950400000, "context": {}}}},
+        {"afterMs": 1036800000, "request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "BLOCKED", "stageKey": "confirm", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN", "runAfter": null}}
+      ]
+    },
+    {
+      "name": "a loop in Redis can be longer than 24 hours",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "ttlMs": 86400000, "storagePolicy": "SERVER"},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "ttlMs": 86400000, "repeatMax": null, "storagePolicy": "SERVER"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "edit"},
+          {"from": "edit", "to": "pay"},
+          {"from": "edit", "to": "edit"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 72000000, "request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 86400000, "context": {}}}},
+        {"afterMs": 72000000, "request": {"method": "POST", "target": "/edit"}, "expected": {"outcome": "DONE", "stageKey": "edit", "runAfter": {"stageKey": "edit", "stageCount": 2, "storagePolicy": "SERVER", "expiresAfterMs": 86400000, "context": {}}}}
+      ]
+    },
+    {
+      "name": "delays are the same in Redis",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "storagePolicy": "SERVER"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "delayMinMs": 60000}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 50000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_EARLY"}},
+        {"afterMs": 8000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "a list can begin after a stage in Redis",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "storagePolicy": "SERVER"},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'", "requestValidator": "context.id == 'b1'"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "confirm"}
+        ]
+      },
+      "startAfter": {"stageKey": "pay", "context": {"id": "b1"}},
+      "steps": [
+        {"request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm", "runAfter": null}}
+      ]
+    }
+  ]
+}

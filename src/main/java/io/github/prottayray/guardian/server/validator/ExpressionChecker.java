@@ -25,7 +25,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-final class ExpressionChecker {
+public final class ExpressionChecker {
 
     private static final Map<ExpressionKind, CelCompiler> COMPILERS = Arrays.stream(ExpressionKind.values())
             .collect(Collectors.toMap(Function.identity(), ExpressionChecker::createCompiler));
@@ -34,6 +34,15 @@ final class ExpressionChecker {
             CelRuntimeFactory.plannerRuntimeBuilder().build();
 
     private ExpressionChecker() {}
+
+    // Without the rules of Guardian, for an expression that has passed them.
+    public static CelAbstractSyntaxTree compile(ExpressionKind kind, String source) throws CelValidationException {
+        return COMPILERS.get(kind).compile(source).getAst();
+    }
+
+    public static boolean isValid(ExpressionKind kind, String source) {
+        return check(kind, source).isValid();
+    }
 
     static ExpressionResult check(ExpressionKind kind, String source) {
         if (source.length() > Limits.EXPRESSION_LENGTH) {

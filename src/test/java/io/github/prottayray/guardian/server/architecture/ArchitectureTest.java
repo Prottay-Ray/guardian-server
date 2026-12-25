@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -61,6 +62,7 @@ class ArchitectureTest {
         "responsedto",
         "security",
         "service",
+        "trial",
         "util",
         "validator"
     };
@@ -324,6 +326,18 @@ class ArchitectureTest {
                         "security",
                         "service",
                         "validator"))
+                .check(PRODUCTION_CODE);
+    }
+
+    // Requests that somebody tries can contain personal data and secrets, so nothing there may store or log them.
+    @Test
+    void whenRequestIsTried_thenNothingCanKeepIt() {
+        noClasses()
+                .that()
+                .resideInAPackage(packageOf("trial"))
+                .should()
+                .dependOnClassesThat(resideInAnyPackage(packagesOf("entity", "repository", "service"))
+                        .or(assignableTo(Logger.class)))
                 .check(PRODUCTION_CODE);
     }
 

@@ -17,4 +17,5 @@ public record AuthProperties(
         @Min(1) int attemptsPerAccount,
         @Min(1) int attemptsPerIp,
         @Min(1) int requestedEmailsPerAccount,
-        @Min(1) int requestsPerAgent) {}
+        @Min(1) int requestsPerAgent,
+        @Min(1) int triesPerPerson) {}

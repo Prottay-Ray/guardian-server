@@ -84,7 +84,7 @@ public class EditorSessionService {
         return session;
     }
 
-    private EditorSession requireEditable(UUID id, Caller caller) {
+    public EditorSession requireEditable(UUID id, Caller caller) {
         return editorAccess.requireEditable(requireOwned(id, caller), caller);
     }
 

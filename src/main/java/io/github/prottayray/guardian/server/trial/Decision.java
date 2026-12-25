@@ -1,0 +1,32 @@
+package io.github.prottayray.guardian.server.trial;
+
+import io.github.prottayray.guardian.server.enums.TrialRule;
+import io.github.prottayray.guardian.server.model.Evaluation;
+import io.github.prottayray.guardian.server.model.StageNode;
+import org.jspecify.annotations.Nullable;
+
+/*
+ * What Guardian says before the application gets a request. Without a stage or a problem, the request is no stage.
+ * When a setting of the stage is missing or has a mistake, the rule names it.
+ */
+record Decision(
+        @Nullable StageNode stage,
+        @Nullable RunState before,
+        @Nullable TrialRule rule,
+        boolean cannotBeTried,
+        @Nullable Evaluation requestCheck) {
+
+    static final Decision NO_STAGE = new Decision(null, null, null, false, null);
+
+    static Decision blocked(@Nullable StageNode stage, TrialRule rule) {
+        return new Decision(stage, null, rule, false, null);
+    }
+
+    static Decision impossible(StageNode stage, TrialRule rule) {
+        return new Decision(stage, null, rule, true, null);
+    }
+
+    boolean isAllowed() {
+        return stage != null && rule == null;
+    }
+}

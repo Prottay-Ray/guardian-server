@@ -10,6 +10,7 @@ The first release will be 1.0.0.
 
 - Projects, flows and versions, with an editor that keeps unsaved work and reports conflicts
 - Checks of a flow before it is published, with messages that say what to change
+- Trying out a flow, saved or not: requests that a person writes are played against it, and the answer says what Guardian would do and why
 - Publishing to environments and audiences, with a history
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Allowed networks for the console and for each service in an environment

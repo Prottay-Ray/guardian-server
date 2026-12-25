@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.media.UUIDSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,6 +32,7 @@ public final class ProblemSchemas {
     private static final String FLOWS = "flows";
     private static final String FLOW_COUNT = "flowCount";
     private static final String ERRORS = "errors";
+    private static final String STAGE_KEY = "stageKey";
     private static final Map<ErrorCode, List<String>> ADDITIONAL_FIELDS = Map.of(
             ErrorCode.INVALID_REQUEST, List.of(ERRORS),
             ErrorCode.ACCESS_DENIED, List.of("requiredLevel"),
@@ -38,7 +40,8 @@ public final class ProblemSchemas {
             ErrorCode.SERVICE_IN_USE, List.of(FLOWS, FLOW_COUNT),
             ErrorCode.ENVIRONMENT_IN_USE, List.of(FLOWS, FLOW_COUNT),
             ErrorCode.SERVICE_NOT_IN_PROJECT, List.of("services"),
-            ErrorCode.FLOW_INVALID, List.of(ERRORS, "warnings"));
+            ErrorCode.FLOW_INVALID, List.of(ERRORS, "warnings"),
+            ErrorCode.TOO_MUCH_WORK, List.of(STAGE_KEY));
     // These codes also have cases without their additional fields.
     private static final Set<ErrorCode> WITH_OPTIONAL_FIELDS = Set.of(
             ErrorCode.INVALID_REQUEST, ErrorCode.ACCESS_DENIED, ErrorCode.SETTING_EXISTS, ErrorCode.ENVIRONMENT_IN_USE);
@@ -103,6 +106,8 @@ public final class ProblemSchemas {
             case "audienceIds" ->
                 listOf(new StringSchema()).description("The audiences that another setting already covers");
             case "services" -> listOf(new StringSchema()).description("Names of the services that are not assigned");
+            case STAGE_KEY ->
+                new UUIDSchema().description("The stage whose expression was evaluated when the limit was reached");
             case FLOWS -> listOf(record("name").addProperty("id", id())).description("Some of the flows");
             case FLOW_COUNT -> id().description("How many flows there are in total");
             default ->

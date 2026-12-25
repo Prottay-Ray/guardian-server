@@ -39,6 +39,9 @@ public class RateLimitService {
         if (scope == RateLimitScope.AGENT_TOKEN) {
             return properties.requestsPerAgent();
         }
+        if (scope == RateLimitScope.PERSON) {
+            return properties.triesPerPerson();
+        }
         return action == RateLimitedAction.FORGOT_PASSWORD
                 ? properties.requestedEmailsPerAccount()
                 : properties.attemptsPerAccount();

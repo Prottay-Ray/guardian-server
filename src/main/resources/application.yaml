@@ -98,6 +98,8 @@ guardian:
     requested-emails-per-account: 3
     # A coding agent sends a request for each step. This is far above that, and stops one that runs in circles.
     requests-per-agent: 600
+    # The console tries a flow again after each change. This allows one try per second.
+    tries-per-person: 900
   network:
     trusted-proxies: ${GUARDIAN_TRUSTED_PROXIES:}
     console-networks: ${GUARDIAN_CONSOLE_NETWORKS:}

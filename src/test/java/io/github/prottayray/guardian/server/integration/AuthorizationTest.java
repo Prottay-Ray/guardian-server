@@ -27,6 +27,8 @@ class AuthorizationTest extends FlowIntegrationTest {
     private static final String CREDENTIALS = "/api/v1/services/{serviceId}/credentials";
     private static final String NETWORKS = "/api/v1/services/{serviceId}/environments/{environmentId}/allowed-networks";
     private static final String SESSION = "/api/v1/editor-sessions/{id}";
+    private static final Map<String, Object> TRIAL =
+            Map.of("steps", List.of(Map.of("request", Map.of("method", "GET", "target", "/"))));
     private static final Map<String, Object> NEW_LEVEL = Map.of("accessLevel", "VIEWER");
 
     // Their rules depend on more than a level, so they have tests of their own.
@@ -39,6 +41,7 @@ class AuthorizationTest extends FlowIntegrationTest {
             "DELETE " + SESSION,
             "PUT " + SESSION + "/graph",
             "POST " + SESSION + "/validate",
+            "POST " + SESSION + "/try",
             "POST " + SESSION + "/save",
             "POST " + SESSION + "/finalize",
             "GET /api/v1/auth/csrf",
@@ -105,7 +108,8 @@ class AuthorizationTest extends FlowIntegrationTest {
                     new Endpoint("GET", FLOW + "/environments/{environmentId}/rollout"),
                     new Endpoint("GET", VERSIONS),
                     new Endpoint("GET", VERSIONS + "/{versionId}"),
-                    new Endpoint("GET", VERSIONS + "/diff", "?from=1&to=1", null)),
+                    new Endpoint("GET", VERSIONS + "/diff", "?from=1&to=1", null),
+                    new Endpoint("POST", VERSIONS + "/{versionId}/try", TRIAL)),
             "EDITOR",
             List.of(
                     new Endpoint("PATCH", FLOW, Map.of("description", "x")),

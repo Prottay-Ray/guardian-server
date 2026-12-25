@@ -195,6 +195,20 @@ class OpenApiTest extends FlowIntegrationTest {
                 responseSchema("/api/v1/editor-sessions/{id}/validate", "post"),
                 admin.post(session(session) + "/validate", null).json(),
                 "validate");
+        assertMatches(
+                responseSchema("/api/v1/flows/{flowId}/versions/{versionId}/try", "post"),
+                admin.post(flow + "/versions/" + published.json().path("id").asLong() + "/try", tries())
+                        .json(),
+                "try");
+    }
+
+    // One step that is done and one that is blocked, so that all parts of an answer are there.
+    private static Map<String, Object> tries() {
+        return Map.of(
+                "steps",
+                Stream.of("/bookings", "/bookings/complete")
+                        .map(target -> Map.of("request", Map.of("method", "POST", "target", target)))
+                        .toList());
     }
 
     private FlowGraph incompleteGraph() {

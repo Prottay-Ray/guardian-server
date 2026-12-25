@@ -28,8 +28,14 @@ class AuditLogTest extends FlowIntegrationTest {
     private static final String EVENTS = "/api/v1/audit-events";
 
     // Unsaved work, and what only answers a question.
-    private static final Set<String> CHANGES_NOTHING_THAT_LASTS =
-            Set.of("openEditorSession", "replaceGraph", "validateGraph", "discardEditorSession", "checkPasswordLink");
+    private static final Set<String> CHANGES_NOTHING_THAT_LASTS = Set.of(
+            "openEditorSession",
+            "replaceGraph",
+            "validateGraph",
+            "tryWorkingCopy",
+            "tryVersion",
+            "discardEditorSession",
+            "checkPasswordLink");
     // Each has a test of its own.
     private static final Set<AuditAction> NOT_PART_OF_THE_TOUR = Set.of(
             AuditAction.PASSWORD_LINK_REQUESTED,

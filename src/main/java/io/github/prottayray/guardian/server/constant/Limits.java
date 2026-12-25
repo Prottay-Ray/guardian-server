@@ -34,6 +34,11 @@ public final class Limits {
     public static final int MAX_AGENT_TOKEN_DAYS = 90;
     public static final int PROJECTS_PER_AGENT_TOKEN = 100;
     public static final int MCP_BODY_BYTES = 1024 * 1024;
+    public static final int TRIAL_STEPS = 20;
+    public static final int TRIAL_HEADERS = 100;
+    public static final int TRIAL_LINE_LENGTH = 8192;
+    public static final int TRIAL_BODY_LENGTH = 64 * 1024;
+    public static final int TRIAL_LENGTH = 256 * 1024;
     public static final int SDK_BODY_BYTES = 64 * 1024;
 
     private Limits() {}

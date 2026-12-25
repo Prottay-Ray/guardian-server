@@ -128,6 +128,8 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "FlowGraphReader.read",
             "FlowResponseAssembler.forFlows",
             "FlowResponseAssembler.toResponse",
+            "FlowTryService.tryVersion",
+            "FlowTryService.tryWorkingCopy",
             "FlowValidationService.requireFinalizable",
             "FlowValidationService.requireStorable",
             "FlowValidationService.validate",
@@ -444,6 +446,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
                 "EditorSessionService.replaceGraph",
                 () -> editorSessionService.replaceGraph(own, new ReplaceGraphRequest(0L, FlowGraph.empty()), agent));
         refused.put("EditorSessionService.validate", () -> editorSessionService.validate(own, agent));
+        refused.put("EditorSessionService.requireEditable", () -> editorSessionService.requireEditable(own, agent));
         refused.put("EditorSessionService.discard", () -> editorSessionService.discard(own, agent));
         refused.put("EditorSessionService.requireCurrent", () -> editorSessionService.requireCurrent(own, 0, agent));
         refused.put("EditorSaveService.save", () -> editorSaveService.save(own, request, agent));

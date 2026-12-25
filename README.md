@@ -325,6 +325,22 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 
 What an SDK refuses, the server has to refuse first. Otherwise a version could be published and then not work. [`expression-examples.json`](src/test/resources/expression-examples.json) contains expressions that the server and every SDK have to accept or refuse in the same way.
 
+#### Trying out a flow
+
+| Request | Tries |
+|---|---|
+| `POST /api/v1/editor-sessions/{id}/try` | The working copy of an editing session, also when it is not finished |
+| `POST /api/v1/flows/{flowId}/versions/{versionId}/try` | A saved version. Needs the level Viewer |
+
+The body contains up to 20 `steps`. Each has a raw request, and optionally what the application answers, what it stores in the context, and the time since the step before. The answer says for every step what Guardian does when the flow is enforced, which rule failed, and which values an expression read. `startAfter` begins with a run that already did a stage.
+
+- Nothing is stored, and no value gets into a log, a metric or the audit log. No application gets a request. Still use invented values rather than real personal data.
+- `NO_STAGE` means that the request goes through without a check. `matchers` then contains the matchers that came closest.
+- A stage that finds its run with a lookup answers `CANNOT_TRY` when there is no run in the cookie, because the server cannot try lookups yet.
+- A body has up to 65,536 characters, and all steps together 262,144. When the expressions need too much work, the answer is 422 `TOO_MUCH_WORK`. A person can try 900 times in 15 minutes.
+
+The server has its own implementation of the rules. [`flow-examples.json`](src/test/resources/flow-examples.json) contains requests, flows and their outcomes. The SDK sends them to a real application, and the server has to come to the same results.
+
 #### Repetition
 
 A stage repeats when it has a connector to itself. `repeatMax` limits how often, and `null` means any number of times. For every other stage, `null` or leaving `repeatMax` out means once, and the answer then contains 1.
