@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,9 @@ import tools.jackson.databind.JsonNode;
 class BusyServerTest extends FlowIntegrationTest {
 
     private static final Caller SOMEBODY = new Caller(0, 0, false, null);
+
+    private static final int CALLS_PER_PERSON = 4;
+    private static final Map<String, Object> UNKNOWN_FIELD = Map.of("unknown", true);
 
     @TestBean
     private ExpressionWorkService expressionWork;
@@ -110,6 +114,23 @@ class BusyServerTest extends FlowIntegrationTest {
         assertThat(versionIds(sdk.pull(null).json()))
                 .containsExactly(version.json().path("id").asLong());
         assertThat(signedInAs("VIEWER").get("/api/v1/flows").status()).isEqualTo(200);
+    }
+
+    @Test
+    void whenSomebodyHasTooManyCalls_thenTheNextIsRefusedBeforeItsBodyIsRead() {
+        String url = session(openNewFlow("Other")) + "/try";
+        Caller person =
+                new Caller(admin.get("/api/v1/auth/me").json().path("id").asLong(), 0, true, null);
+        IntStream.range(0, CALLS_PER_PERSON).forEach(call -> work.enter(person));
+
+        ApiClient.Response refused = admin.post(url, UNKNOWN_FIELD);
+        IntStream.range(0, CALLS_PER_PERSON).forEach(call -> work.leave(person));
+
+        assertThat(refused.code()).isEqualTo("SERVER_BUSY");
+        // A call that fails gives its place back.
+        assertThat(IntStream.rangeClosed(0, CALLS_PER_PERSON).mapToObj(call -> admin.post(url, UNKNOWN_FIELD)))
+                .extracting(ApiClient.Response::code)
+                .containsOnly("INVALID_REQUEST");
     }
 
     private JsonNode developmentSetting() {

@@ -30,6 +30,7 @@ public class ExpressionWorkService {
     private final Semaphore slots;
     private final Duration longestWait;
     private final Map<Long, Integer> callsByPerson = new ConcurrentHashMap<>();
+    private final ThreadLocal<Boolean> entered = ThreadLocal.withInitial(() -> false);
     private final ThreadLocal<Boolean> running = ThreadLocal.withInitial(() -> false);
 
     @Autowired
@@ -48,16 +49,30 @@ public class ExpressionWorkService {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Waiting here would keep a database connection");
         }
-        long personId = caller.userId();
-        if (callsByPerson.merge(personId, 1, Integer::sum) > CALLS_PER_PERSON) {
-            leave(personId);
-            throw busy("Guardian is still checking other flows for you. Try again in a moment");
+        if (entered.get()) {
+            return runInSlot(work);
         }
+        enter(caller);
         try {
             return runInSlot(work);
         } finally {
-            leave(personId);
+            leave(caller);
         }
+    }
+
+    // Takes one of the places of the person for this thread, until it leaves. Everything that follows a refusal is
+    // saved.
+    public void enter(Caller caller) {
+        if (callsByPerson.merge(caller.userId(), 1, Integer::sum) > CALLS_PER_PERSON) {
+            giveBack(caller);
+            throw busy("Guardian is still checking other flows for you. Try again in a moment");
+        }
+        entered.set(true);
+    }
+
+    public void leave(Caller caller) {
+        entered.remove();
+        giveBack(caller);
     }
 
     // Whatever checks a whole flow asks this, so that a new way to do it cannot go around the limit.
@@ -92,8 +107,8 @@ public class ExpressionWorkService {
         }
     }
 
-    private void leave(long personId) {
-        callsByPerson.computeIfPresent(personId, (id, calls) -> calls == 1 ? null : calls - 1);
+    private void giveBack(Caller caller) {
+        callsByPerson.computeIfPresent(caller.userId(), (id, calls) -> calls == 1 ? null : calls - 1);
     }
 
     private static ApiException busy(String message) {

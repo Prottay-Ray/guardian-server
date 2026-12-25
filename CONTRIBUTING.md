@@ -95,6 +95,7 @@ People paste real requests. So nothing in `trial` stores or logs anything, and r
 Compiling and evaluating the expressions of a whole flow can keep a processor busy for a second. `ExpressionWorkService` lets only a few calls do it at once, so that the delivery to SDKs never waits for people who use the console.
 
 - Whatever checks or tries a whole flow does it inside of `run`. `FlowValidationService` refuses to work outside of it, so a new way that forgets it fails in the tests.
+- An endpoint that always does it has `@ChecksExpressions`. Then a person with too many calls is refused before the body is read, which costs a lot by itself when many arrive at once.
 - `run` is called outside of a transaction. Otherwise, calls that wait would use up the database connections. For a tool of coding agents, set `checksExpressions` in `AgentTools`.
 - A change that makes something safer, such as switching a flow off, never needs it.
 

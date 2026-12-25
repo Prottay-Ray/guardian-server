@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.responsedto.EditorSessionListRespons
 import io.github.prottayray.guardian.server.responsedto.EditorSessionResponse;
 import io.github.prottayray.guardian.server.responsedto.ValidationReportResponse;
 import io.github.prottayray.guardian.server.responsedto.VersionResponse;
+import io.github.prottayray.guardian.server.security.ChecksExpressions;
 import io.github.prottayray.guardian.server.service.EditorSaveService;
 import io.github.prottayray.guardian.server.service.EditorSessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -71,6 +72,7 @@ public class EditorSessionController {
     }
 
     @PostMapping("/{id}/validate")
+    @ChecksExpressions
     @Operation(
             operationId = "validateGraph",
             summary = "Check the graph of an editing session",
@@ -91,6 +93,7 @@ public class EditorSessionController {
     }
 
     @PostMapping("/{id}/finalize")
+    @ChecksExpressions
     @Operation(
             operationId = "finalizeVersion",
             summary = "Save an editing session as a finalized version",

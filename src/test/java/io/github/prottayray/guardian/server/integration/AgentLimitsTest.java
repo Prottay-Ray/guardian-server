@@ -132,6 +132,8 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "EmailService.send",
             "EmergencyAdminService.run",
             "ExpressionWorkService.requireRunning",
+            "ExpressionWorkService.enter",
+            "ExpressionWorkService.leave",
             "ExpressionWorkService.run",
             "FlowGraphReader.read",
             "FlowResponseAssembler.forFlows",

@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.config;
 
 import io.github.prottayray.guardian.server.security.CallerArgumentResolver;
+import io.github.prottayray.guardian.server.security.ExpressionWorkInterceptor;
 import io.github.prottayray.guardian.server.security.RateLimitInterceptor;
 import io.github.prottayray.guardian.server.security.RecentAuthenticationInterceptor;
 import io.github.prottayray.guardian.server.util.StrictJson;
@@ -20,6 +21,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final RateLimitInterceptor rateLimitInterceptor;
     private final RecentAuthenticationInterceptor recentAuthenticationInterceptor;
+    private final ExpressionWorkInterceptor expressionWorkInterceptor;
     private final JsonMapper jsonMapper;
 
     @Override
@@ -31,6 +33,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(rateLimitInterceptor);
         registry.addInterceptor(recentAuthenticationInterceptor);
+        registry.addInterceptor(expressionWorkInterceptor);
     }
 
     @Override
