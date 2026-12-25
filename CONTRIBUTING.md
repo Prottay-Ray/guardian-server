@@ -1,0 +1,97 @@
+# Working on guardian-server
+
+These rules keep the code easy to read and to change. The build enforces most of them. [README.md](README.md) explains what the server does.
+
+## Structure
+
+Every package under `io.github.prottayray.guardian.server` holds one kind of class.
+
+| Package | Contains |
+|---|---|
+| `controller` | REST endpoints, and nothing else |
+| `service` | Business logic |
+| `repository` | PostgreSQL and Redis access |
+| `entity` | JPA entities |
+| `requestdto`, `responsedto` | Request and response bodies |
+| `model` | Internal data types |
+| `mapper` | Conversion between entities, models and DTOs |
+| `validator` | Flow validation rules and CEL checks |
+| `filter`, `security` | Servlet filters; Spring Security handlers, interceptors and access annotations |
+| `config`, `properties` | Spring configuration; typed configuration values |
+| `exception` | Exceptions and their translation to error responses |
+| `enums`, `constant`, `util` | Enums, constants, stateless helpers |
+
+Tests mirror these packages. API tests are in `integration` and structure tests in `architecture`.
+
+## Build and checks
+
+Docker must be running; the tests start their own PostgreSQL and Redis.
+
+```bash
+./gradlew build          # everything below, plus the tests
+./gradlew spotlessApply  # fix formatting
+```
+
+The build fails when any of these reports a problem:
+
+| Check | Enforces | Rules |
+|---|---|---|
+| Spotless | Formatting and unused imports | palantir-java-format |
+| Checkstyle | Naming, size, complexity, magic numbers | `config/checkstyle/checkstyle.xml` |
+| PMD | Code smells and likely bugs | `config/pmd/ruleset.xml` |
+| ArchUnit | Package contents, dependencies and test names | `ArchitectureTest`, `TestNamingTest` |
+| `javac` | Compiler warnings | `-Xlint:all -Werror` |
+
+Fix findings rather than suppressing them. A suppression needs a comment with its reason.
+
+To build into another folder, for example while a server started with `bootRun` uses `build/`, pass an init script that sets `layout.buildDirectory`.
+
+CI also builds the image and runs `docker/smoke-test.sh`, which starts it without root and with a read-only file system, waits until it is healthy, and stops it.
+
+## Dependencies
+
+The versions of all libraries are locked, so every build uses the same ones and [OSV-Scanner](https://google.github.io/osv-scanner/) can check them for known vulnerabilities, on every push and once a week. After changing a dependency, update the lock files:
+
+```bash
+./gradlew dependencies --write-locks
+```
+
+When a library brings along a version with a vulnerability, raise it with a constraint in `build.gradle.kts`. When there is no fix, add an exception with a reason and an end date to `osv-scanner.toml`.
+
+Dependabot suggests updates once a week. Actions and base images are pinned to a commit or digest.
+
+## Access
+
+`AccessService` decides who may do what in projects and flows, and `@AdminOnly` marks what only administrators may do. `AuthorizationTest` fails when an endpoint has no access rule.
+
+## OpenAPI
+
+Every field of a response is required in the OpenAPI document, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed. Types used in both directions, such as `FlowGraph`, have a separate request schema with the suffix `Input`, where fields can be left out.
+
+## Logging
+
+Classes log through SLF4J with Lombok's `@Slf4j`.
+
+| Level | Used for |
+|---|---|
+| `INFO` | State changes and one line per request |
+| `WARN` | Rejected requests |
+| `ERROR` | Unavailable dependencies and unexpected failures |
+| `DEBUG` | Reads and internal decisions |
+
+Every line of a request carries its ID, which is returned as `X-Request-ID`. A caller can send its own ID in the same header.
+
+Log IDs only. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
+
+## Tests
+
+- Test behaviour, including failures, concurrency and access rights. A fixed bug and a new constraint get a test that fails without the change.
+- Tests use a real PostgreSQL and Redis.
+- The name of a test states a condition and an outcome: `whenAudienceIsTaken_thenSettingIsRejected`.
+- `hmac-vectors.json` is shared with the SDK, which tests against the same file.
+
+## Changes
+
+- Commits do one thing each. The message says what changed for the reader and why, in plain English.
+- A document changes in the same commit as the code it describes. What matters to users also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
+- A migration that was pushed never changes. Add a new one, and test it with existing data in `DataMigrationTest`.

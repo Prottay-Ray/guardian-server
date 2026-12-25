@@ -40,6 +40,10 @@ GUARDIAN_SMTP_ENCRYPTION=NONE
 GUARDIAN_SMTP_FROM_ADDRESS=guardian@example.com
 ```
 
+## Versions
+
+Server, console and SDK are released together under one version number, which follows [Semantic Versioning](https://semver.org). Use the same version of server and console. An SDK works with every server of the same major version that is at least as new. [CHANGELOG.md](CHANGELOG.md) lists what changed.
+
 ## Concepts
 
 **Environments** belong to the whole organisation. Development and Production exist once and keep their names. Staging environments can be added, renamed and removed by an administrator.
@@ -66,64 +70,6 @@ An account is an administrator or a member. Members only see projects and flows 
 | Manage accounts, services, credentials and environments | | | | ✓ |
 
 - Something the caller cannot see is answered with 404. Something they can see but not change is answered with 403 and the `requiredLevel`.
-- `AccessService` makes these decisions. `AuthorizationTest` fails when an endpoint has no access rule.
-
-## Structure
-
-Every package under `io.github.prottayray.guardian.server` holds one kind of class.
-
-| Package | Contains |
-|---|---|
-| `controller` | REST endpoints, and nothing else |
-| `service` | Business logic |
-| `repository` | PostgreSQL and Redis access |
-| `entity` | JPA entities |
-| `requestdto`, `responsedto` | Request and response bodies |
-| `model` | Internal data types |
-| `mapper` | Conversion between entities, models and DTOs |
-| `validator` | Flow validation rules and CEL checks |
-| `filter`, `security` | Servlet filters; Spring Security handlers, interceptors and access annotations |
-| `config`, `properties` | Spring configuration; typed configuration values |
-| `exception` | Exceptions and their translation to error responses |
-| `enums`, `constant`, `util` | Enums, constants, stateless helpers |
-
-Tests mirror these packages. API tests are in `integration` and structure tests in `architecture`.
-
-## Build and checks
-
-Docker must be running; the tests start their own PostgreSQL and Redis.
-
-```bash
-./gradlew build          # everything below, plus the tests
-./gradlew spotlessApply  # fix formatting
-```
-
-The build fails when any of these reports a problem:
-
-| Check | Enforces | Rules |
-|---|---|---|
-| Spotless | Formatting and unused imports | palantir-java-format |
-| Checkstyle | Naming, size, complexity, magic numbers | `config/checkstyle/checkstyle.xml` |
-| PMD | Code smells and likely bugs | `config/pmd/ruleset.xml` |
-| ArchUnit | Package contents, dependencies and test names | `ArchitectureTest`, `TestNamingTest` |
-| `javac` | Compiler warnings | `-Xlint:all -Werror` |
-
-Fix findings rather than suppressing them. A suppression needs a comment with its reason.
-
-## Logging
-
-Classes log through SLF4J with Lombok's `@Slf4j`.
-
-| Level | Used for |
-|---|---|
-| `INFO` | State changes and one line per request |
-| `WARN` | Rejected requests |
-| `ERROR` | Unavailable dependencies and unexpected failures |
-| `DEBUG` | Reads and internal decisions |
-
-Every line of a request carries its ID, which is returned as `X-Request-ID`. A caller can send its own ID in the same header.
-
-Log IDs only. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
 
 ## Configuration
 
@@ -227,8 +173,6 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 - An audience can be in one setting per flow and environment. A second one is rejected with 409 `SETTING_EXISTS`.
 - `GET /api/v1/flows/{id}` contains all settings of the flow, and `/publications` their history.
 
-In the OpenAPI document every response field is required, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed. Types used in both directions, such as `FlowGraph`, have a separate request schema with the suffix `Input`, where fields can be left out.
-
 ### SDK
 
 `GET /sdk/v1/flow-versions?limit=&cursor=` returns every version that was ever published for the caller and has a stage in the calling service.
@@ -269,3 +213,7 @@ GUARDIAN-HMAC-SHA256-V1
 ```
 
 [`hmac-vectors.json`](src/test/resources/hmac-vectors.json) contains test vectors for SDK implementations.
+
+## Contributing and security
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the structure, the checks and the conventions. [SECURITY.md](SECURITY.md) says how to report a vulnerability.

@@ -1,0 +1,14 @@
+# Changelog
+
+This file lists what changes for the people who use guardian-server. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org). Server, console and SDK share one version number.
+
+## [Unreleased]
+
+The first release will be 1.0.0.
+
+### Added
+
+- Projects, flows and versions, with an editor that keeps unsaved work and reports conflicts
+- Publishing to environments and audiences, with a history
+- Services with credentials for each environment, and signed delivery of the configuration to SDKs
+- Accounts, access levels for projects and flows, and password links by email
