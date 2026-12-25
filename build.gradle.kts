@@ -1,3 +1,15 @@
+buildscript {
+    dependencies {
+        constraints {
+            // The version that the Spring Boot plugin brings along has a known vulnerability.
+            classpath("org.apache.commons:commons-lang3:3.21.0")
+        }
+    }
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
 plugins {
     checkstyle
     java
@@ -7,8 +19,8 @@ plugins {
     id("com.diffplug.spotless") version "8.12.0"
 }
 
-group = "io.github.prottay-ray"
-version = "0.0.1-SNAPSHOT"
+group = "io.github.prottayray"
+version = "1.0.0-SNAPSHOT"
 
 java {
     toolchain {
@@ -18,6 +30,11 @@ java {
 
 repositories {
     mavenCentral()
+}
+
+// The lock files let OSV-Scanner see every library, including those that others bring along.
+dependencyLocking {
+    lockAllConfigurations()
 }
 
 dependencies {
@@ -50,6 +67,12 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+    constraints {
+        // The versions that Checkstyle brings along have known vulnerabilities.
+        checkstyle("com.google.guava:guava:33.7.2-jre")
+        checkstyle("org.codehaus.plexus:plexus-utils:3.6.1")
+    }
 }
 
 spotless {
@@ -69,6 +92,10 @@ spotless {
             ".gitattributes",
             ".editorconfig",
             "*.yaml",
+            ".github/**/*.yml",
+            "docs/**/*.md",
+            "Dockerfile",
+            ".dockerignore",
             "src/**/*.yaml",
             "src/**/*.sql",
             "config/**/*.xml",
@@ -104,4 +131,9 @@ tasks.withType<Test>().configureEach {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
     }
+}
+
+// Only the executable archive is used, for example by the container image.
+tasks.jar {
+    enabled = false
 }
