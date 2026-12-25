@@ -38,7 +38,20 @@ final class ImpossibleComparisonDetector {
             return Optional.of(
                     "request.method is always in upper case, so compare it with " + text.toUpperCase(Locale.ROOT));
         }
-        if (CelVariables.REQUEST_PATH.equals(name) && text.endsWith(ROOT) && !ROOT.equals(text)) {
+        return CelVariables.REQUEST_PATH.equals(name) ? explainPath(text) : Optional.empty();
+    }
+
+    private static Optional<String> explainPath(String text) {
+        List<String> segments = List.of(text.split(ROOT, -1));
+        if (segments.contains(".") || segments.contains("..")) {
+            return Optional.of("request.path never contains . or .. between slashes, so compare it with the path that "
+                    + "they lead to");
+        }
+        if (text.contains("//")) {
+            return Optional.of("request.path never contains two slashes in a row, because they count as one, so "
+                    + "compare it with the path with one");
+        }
+        if (text.endsWith(ROOT) && !ROOT.equals(text)) {
             return Optional.of("request.path never ends with a slash, so compare it with the path without one");
         }
         return Optional.empty();

@@ -50,7 +50,7 @@ They are in [CEL](https://cel.dev).
 | `responseValidator` | `request`, `response`, `context` | true or false |
 
 - `request` has `method`, `path`, `headers`, `query` and `body`. `response` has `statusCode`, `headers` and `body`. `context` has the values that the application stored.
-- The path has no slash at the end. For an ID in it, use `request.path.matches('^/bookings/[0-9]+$')`. The pattern is a text in the expression itself, in the syntax of RE2. Do not put large repetitions inside of each other.
+- The path has no slash at the end, and repeated slashes count as one. For an ID in it, use `request.path.matches('^/bookings/[0-9]+$')`. The pattern is a text in the expression itself, in the syntax of RE2. Do not put large repetitions inside of each other.
 - Names of headers are in lower case: `request.headers['content-type']`. A method is in upper case, and `HEAD` appears as `GET`.
 - Use `has(request.body.id)` before you read a value that can be missing.
 - Groups of values look like `{'payment': [request.body.paymentId]}`.

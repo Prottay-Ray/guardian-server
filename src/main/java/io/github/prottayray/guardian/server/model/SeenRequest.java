@@ -8,7 +8,12 @@ import org.jspecify.annotations.Nullable;
 @Schema(description = "What expressions see as request")
 public record SeenRequest(
         String method,
-        String path,
+
+        @Schema(
+                description = "Repeated slashes count as one. Null for a path with . or .. in it, also when they are "
+                        + "encoded. Every expression that reads it then fails")
+        @Nullable String path,
+
         Map<String, String> headers,
         Map<String, String> query,
 

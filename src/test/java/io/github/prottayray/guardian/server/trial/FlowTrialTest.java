@@ -43,6 +43,18 @@ class FlowTrialTest {
     private static final String PAY_MATCHER = "request.method == 'POST' && request.path == '/pay'";
 
     @Test
+    void whenPathHasDots_thenMatcherFailsAndAnswerSaysThatPathIsMissing() {
+        TriedStep result =
+                tryOut(bookingFlow(null), null, post("/x/%2E%2E/book", "{}")).get(0);
+
+        assertThat(result.outcome()).isEqualTo(TrialOutcome.BLOCKED);
+        assertThat(result.rule()).isEqualTo(TrialRule.MATCHER);
+        assertThat(result.request().path()).isNull();
+        assertThat(result.matchers().get(0).evaluation().parts().get(1).reads())
+                .containsExactly(new ExpressionRead("request.path", null, false, true));
+    }
+
+    @Test
     void whenRequestCheckFails_thenPartsSayWhatTheyRead() {
         String check = "request.body.id == context.id && request.body.amount == context.price && has(request.body.x)";
         TriedStep result =

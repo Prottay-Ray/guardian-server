@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.PathContainer;
@@ -66,7 +67,7 @@ final class RequestReader {
     static Map<String, Object> variableOf(SeenRequest request) {
         Map<String, Object> values = new HashMap<>();
         values.put("method", request.method());
-        values.put("path", request.path());
+        values.put("path", request.path() == null ? ValueView.UNREADABLE : request.path());
         values.put(HEADERS, request.headers());
         values.put("query", request.query());
         values.put(BODY, valueOf(request.body(), request.bodyProblem()));
@@ -92,17 +93,18 @@ final class RequestReader {
         return values;
     }
 
-    private static String pathOf(String encoded) {
-        StringBuilder path = new StringBuilder();
-        for (PathContainer.Element element :
-                RequestPath.parse(encoded, null).pathWithinApplication().elements()) {
-            path.append(
-                    element instanceof PathContainer.PathSegment segment
-                            // An encoded slash belongs to the segment and does not separate two of them.
-                            ? segment.valueToMatch().replace("/", "%2F")
-                            : element.value());
+    // Repeated slashes count as one. Null for a path with . or .., because a server follows them and Spring does not,
+    // so nobody knows which handler comes.
+    private static @Nullable String pathOf(String encoded) {
+        List<String> names = RequestPath.parse(encoded, null).pathWithinApplication().elements().stream()
+                .filter(PathContainer.PathSegment.class::isInstance)
+                .map(segment -> ((PathContainer.PathSegment) segment).valueToMatch())
+                .filter(name -> !name.isEmpty())
+                .toList();
+        if (names.contains(".") || names.contains("..")) {
+            return null;
         }
-        boolean endsWithSlash = path.length() > 1 && path.charAt(path.length() - 1) == '/';
-        return endsWithSlash ? path.substring(0, path.length() - 1) : path.toString();
+        // An encoded slash belongs to the segment and does not separate two of them.
+        return names.stream().map(name -> name.replace("/", "%2F")).collect(Collectors.joining("/", "/", ""));
     }
 }

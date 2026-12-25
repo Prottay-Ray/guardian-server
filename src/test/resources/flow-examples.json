@@ -27,7 +27,7 @@
     {"name": "a plus sign in a path is no space", "request": {"method": "POST", "target": "/pay/a+b%20c"}, "sees": {"path": "/pay/a+b c"}},
     {"name": "path parameters are removed", "request": {"method": "POST", "target": "/payments;a=b"}, "sees": {"path": "/payments"}},
     {"name": "path parameters are removed from each segment", "request": {"method": "POST", "target": "/pay/7;a=b/x;c"}, "sees": {"path": "/pay/7/x"}},
-    {"name": "two slashes stay two", "request": {"method": "POST", "target": "//payments"}, "sees": {"path": "//payments"}},
+    {"name": "several slashes count as one", "request": {"method": "POST", "target": "//payments///7//"}, "sees": {"path": "/payments/7"}},
     {"name": "capital letters stay", "request": {"method": "POST", "target": "/PAYMENTS"}, "sees": {"path": "/PAYMENTS"}},
     {"name": "HEAD appears as GET", "request": {"method": "HEAD", "target": "/payments"}, "sees": {"method": "GET"}},
     {"name": "other methods stay", "request": {"method": "PATCH", "target": "/payments"}, "sees": {"method": "PATCH"}},
@@ -84,7 +84,8 @@
         {"request": {"method": "POST", "target": "/%70ay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
         {"request": {"method": "POST", "target": "/pay;x=1"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
         {"request": {"method": "POST", "target": "/pay/"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
-        {"request": {"method": "POST", "target": "//pay"}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "//pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"request": {"method": "POST", "target": "/x/../pay"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER"}},
         {"request": {"method": "POST", "target": "/PAY"}, "expected": {"outcome": "NO_STAGE"}}
       ]
     },
@@ -1481,6 +1482,28 @@
       "steps": [
         {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
         {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
+      ]
+    },
+    {
+      "name": "one matcher that fails blocks the request, also when a lookup would find the run of another stage",
+      "flow": {
+        "stages": [
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER"},
+          {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.query.id]}"},
+          {"stageKey": "refund", "requestMatcher": "request.method == 'POST' && request.path == '/webhook' && request.body.type == 'refund'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.query.id]}"}
+        ],
+        "connectors": [
+          {"from": "pay", "to": "webhook"},
+          {"from": "pay", "to": "refund"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "stores": {"id": "p1"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook?id=p1", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": "}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook?id=p1", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{}"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook?id=p2", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{}"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"request": {"method": "POST", "target": "/webhook?id=p1", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{}"}, "expected": {"outcome": "BLOCKED", "blockedReason": "FLOW_VIOLATION", "rule": "MATCHER", "runAfter": {"stageKey": "pay", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
+        {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook?id=p1", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"type\": \"payment\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook", "runAfter": null}}
       ]
     },
     {

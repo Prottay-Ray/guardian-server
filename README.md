@@ -461,7 +461,8 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 Expressions are in [CEL](https://cel.dev) and are checked when a version is finalized or published. `POST /api/v1/editor-sessions/{id}/validate` returns the same errors and warnings at any time.
 
 - `request` has the fields `method`, `path`, `headers`, `query` and `body`, and `response` has `statusCode`, `headers` and `body`. Any other field is an error.
-- A `HEAD` request appears as `GET`, a method is in upper case, and a path never ends with a slash. Comparing with another one is an error, because it can never be true.
+- A `HEAD` request appears as `GET`, a method is in upper case, and a path never ends with a slash and never has two slashes in a row. Comparing with another one is an error, because it can never be true.
+- A request with `.` or `..` in its path, also an encoded one, has no `path`. An expression that reads it fails, so Guardian blocks the request. Otherwise somebody could get to a handler without the stage that protects it.
 - Names of headers are in lower case, as in `request.headers["content-type"]`. Reading another one is an error, because it is never there.
 - The pattern of `matches()` is a regular expression of [RE2](https://github.com/google/re2/wiki/Syntax), and a text in the expression itself. One that comes from the request, the context or a calculation is an error, because a caller could send a pattern that takes very long.
 - All patterns of an expression together have up to 10,000 steps, about one for each character. A repetition counts as often as it repeats, and repetitions inside of each other multiply, so `(x{1000}){1000}` has a million.

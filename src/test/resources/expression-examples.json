@@ -179,6 +179,22 @@
     },
     {
       "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '//payments'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '/x/../payments'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "'/./payments' == request.path"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '/payments/..'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
       "expression": "request.headers['Content-Type'] == 'text/plain'"
     },
     {
