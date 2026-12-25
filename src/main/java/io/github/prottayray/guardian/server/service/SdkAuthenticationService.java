@@ -4,9 +4,13 @@ import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
 import io.github.prottayray.guardian.server.enums.EntityStatus;
 import io.github.prottayray.guardian.server.exception.SdkAuthenticationException;
+import io.github.prottayray.guardian.server.model.AllowedNetwork;
+import io.github.prottayray.guardian.server.model.NetworkRange;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
+import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.model.SignedRequest;
 import io.github.prottayray.guardian.server.properties.SdkProperties;
+import io.github.prottayray.guardian.server.repository.AllowedNetworkRepository;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.NonceRepository;
@@ -15,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,12 +32,13 @@ public class SdkAuthenticationService {
     private final ManagedServiceRepository services;
     private final EnvironmentRepository environments;
     private final ServiceCredentialRepository credentials;
+    private final AllowedNetworkRepository allowedNetworks;
     private final NonceRepository nonces;
     private final SecretEncryptionService secretEncryption;
     private final SdkProperties properties;
     private final Clock clock;
 
-    public SdkIdentity authenticate(SignedRequest request, String signature) {
+    public SdkIdentity authenticate(SignedRequest request, String signature, String address) {
         requireFresh(request.timestamp());
         ManagedService service = services.findByName(request.serviceName())
                 .filter(ManagedService::isActive)
@@ -44,6 +50,7 @@ public class SdkAuthenticationService {
                         environments.existsByIdAndStatus(candidate.getEnvironmentId(), EntityStatus.ACTIVE))
                 .orElseThrow(() -> new SdkAuthenticationException(
                         "unknown, expired or revoked credential, or inactive environment"));
+        requireAllowedNetwork(new ServiceEnvironment(service.getId(), credential.getEnvironmentId()), address);
         requireSignature(request.sign(secretEncryption.decrypt(credential)), signature);
         reserveNonce(credential.getId(), request.nonce());
         log.debug("Authenticated service {} with credential {}", service.getId(), credential.getId());
@@ -60,6 +67,14 @@ public class SdkAuthenticationService {
         long difference = Math.abs(clock.millis() - parseNumber(timestamp));
         if (difference > properties.timestampSkew().toMillis()) {
             throw new SdkAuthenticationException("timestamp outside the accepted window");
+        }
+    }
+
+    private void requireAllowedNetwork(ServiceEnvironment target, String address) {
+        List<NetworkRange> ranges =
+                allowedNetworks.find(target).stream().map(AllowedNetwork::range).toList();
+        if (!NetworkRange.allows(ranges, address)) {
+            throw new SdkAuthenticationException("%s is not in an allowed network of %s".formatted(address, target));
         }
     }
 

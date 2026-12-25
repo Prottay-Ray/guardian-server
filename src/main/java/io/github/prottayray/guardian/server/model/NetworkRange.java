@@ -3,6 +3,8 @@ package io.github.prottayray.guardian.server.model;
 import java.math.BigInteger;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -15,6 +17,7 @@ public record NetworkRange(InetAddress firstAddress, int prefixLength) {
     private static final String IPV4_PART = "(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
     private static final Pattern IPV4 = Pattern.compile(IPV4_PART + "(\\." + IPV4_PART + "){3}");
     private static final Pattern IPV6 = Pattern.compile("[0-9a-fA-F:.]*:[0-9a-fA-F:.]*");
+    private static final Pattern ZEROS = Pattern.compile("(^|:)0(:0)+(:|$)");
     private static final Pattern PREFIX_LENGTH = Pattern.compile("[0-9]{1,3}");
     private static final int IPV4_BITS = 32;
     private static final int IPV6_BITS = 128;
@@ -29,7 +32,7 @@ public record NetworkRange(InetAddress firstAddress, int prefixLength) {
         InetAddress start = withoutHostBits(first, length);
         if (!start.equals(first)) {
             throw new IllegalArgumentException("%s is inside a range. Use %s/%d for the range or %s for the address"
-                    .formatted(text, start.getHostAddress(), length, first.getHostAddress()));
+                    .formatted(text, format(start), length, format(first)));
         }
         return new NetworkRange(first, length);
     }
@@ -46,6 +49,15 @@ public record NetworkRange(InetAddress firstAddress, int prefixLength) {
         }
     }
 
+    // Without ranges, every address is allowed.
+    public static boolean allows(Collection<NetworkRange> ranges, String address) {
+        // An address of the local network can name the interface it was seen on, as in fe80::1%eth0.
+        return ranges.isEmpty()
+                || parseAddress(address.replaceFirst("%.*", ""))
+                        .filter(parsed -> ranges.stream().anyMatch(range -> range.contains(parsed)))
+                        .isPresent();
+    }
+
     public boolean contains(InetAddress address) {
         return bitsOf(address) == bitsOf(firstAddress)
                 && withoutHostBits(address, prefixLength).equals(firstAddress);
@@ -57,7 +69,17 @@ public record NetworkRange(InetAddress firstAddress, int prefixLength) {
 
     @Override
     public String toString() {
-        return firstAddress.getHostAddress() + "/" + prefixLength;
+        return format(firstAddress) + "/" + prefixLength;
+    }
+
+    // Writes an IPv6 address in its short form, where "::" stands for the longest run of zeros.
+    private static String format(InetAddress address) {
+        String text = address.getHostAddress();
+        return ZEROS.matcher(text)
+                .results()
+                .max(Comparator.comparingInt(run -> run.group().split(":").length))
+                .map(run -> text.substring(0, run.start()) + "::" + text.substring(run.end()))
+                .orElse(text);
     }
 
     private static int parseLength(String text, String address, InetAddress first) {

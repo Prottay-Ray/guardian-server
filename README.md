@@ -83,7 +83,7 @@ Server, console and SDK are released together under one version number, which fo
 
 **Environments** belong to the whole organisation. Development and Production exist once and keep their names. Staging environments can be added, renamed and removed by an administrator.
 
-**Services** have separate credentials for each environment.
+**Services** have separate credentials for each environment, and can be limited to [allowed networks](#allowed-networks).
 
 **Projects** contain flows and the services that these flows may use. The first project is "Main", and it can be renamed.
 
@@ -120,6 +120,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_CONSOLE_URL` | `https://localhost:3000` | Base URL of password links |
 | `GUARDIAN_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `GUARDIAN_TRUSTED_PROXIES` | empty | Addresses and ranges of the proxies in front of Guardian, separated by commas. See [Behind a proxy](#behind-a-proxy) |
+| `GUARDIAN_CONSOLE_NETWORKS` | empty | Limits the console to these addresses and ranges. See [Allowed networks](#allowed-networks) |
 
 ### Behind a proxy
 
@@ -135,6 +136,21 @@ Behind a proxy, every request comes from the address of the proxy. The proxy nam
 | Reverse proxy or load balancer | Its address, or the subnet that only load balancers use |
 | Console image | The address of its container. It passes on the address that connected to it, so behind another proxy it needs the `real_ip` module of nginx |
 | Kubernetes | The addresses of the console and of the ingress controller. If only the range of all pods is known, a `NetworkPolicy` has to keep other pods away from Guardian. The ingress needs `externalTrafficPolicy: Local` or a load balancer that passes on the address |
+
+### Allowed networks
+
+Two lists limit from where Guardian can be used. Both are optional, take single addresses and ranges of IPv4 and IPv6, and allow everything while they are empty. They never replace a sign-in or a signature.
+
+| | Console | Services |
+|---|---|---|
+| Limits | The console and its API | The SDK of one service in one environment |
+| Changed by | `GUARDIAN_CONSOLE_NETWORKS` in the deployment, for example `203.0.113.0/24, 2001:db8::/32`. So nobody can lock everyone out in the console | Administrators, with `PUT /api/v1/services/{serviceId}/environments/{environmentId}/allowed-networks` |
+| Answer to others | 403 `NETWORK_NOT_ALLOWED` | 401, as for every request that fails authentication. The log has the reason |
+
+- Behind a proxy, set `GUARDIAN_TRUSTED_PROXIES` first. Otherwise everyone seems to have the address of the proxy. If a console network contains that address, everyone is allowed.
+- Health checks are never limited.
+- The networks of a service stay when its credential is rotated.
+- A range has to start at its first address. `10.1.2.3/8` is rejected, because it could mean `10.0.0.0/8` or `10.1.2.3`. So are ranges of one service that overlap.
 
 ### Email
 
@@ -209,7 +225,7 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 | `POST /api/v1/auth/set-password` | Sets the password |
 | `GET /api/v1/auth/options` | Says whether email is on. Works without signing in |
 
-- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, and creating, rotating or revoking a credential. `POST /api/v1/auth/reauthenticate` confirms the password.
+- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, creating, rotating or revoking a credential, and the allowed networks of a service. `POST /api/v1/auth/reauthenticate` confirms the password.
 - `delivery` of a link is `EMAILED`, `EMAIL_DISABLED` or `EMAIL_FAILED`. In the last two cases the answer contains the `url` to pass on.
 - After adding a user, `passwordLink` is null when email is off.
 - `forgot-password` answers 202 for every address, so it does not reveal who has an account. An address gets three emails in 15 minutes at most. After that the answer is 429, also for an address without an account. When email is off, it answers 409 `EMAIL_DISABLED`.

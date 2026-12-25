@@ -15,6 +15,8 @@ erDiagram
     service ||--o{ project_service : "is assigned by"
     service ||--o{ service_credential : "signs with"
     environment ||--o{ service_credential : "is entered with"
+    service ||--o{ service_allowed_network : "connects from"
+    environment ||--o{ service_allowed_network : has
     flow ||--o{ flow_version : has
     flow_version ||--o{ stage : contains
     service ||--o{ stage : handles
@@ -43,6 +45,10 @@ erDiagram
         text name UK
         entity_status status
         bigint credential_rotation_grace_period_ms
+    }
+    service_allowed_network {
+        cidr network
+        text description
     }
     service_credential {
         text secret_ciphertext
@@ -121,6 +127,7 @@ erDiagram
 | `environment` | Development, Production, or a staging environment. Development and Production exist once and are always active |
 | `service` | A backend service that uses the SDK. Its name is part of every signed request, so it cannot change |
 | `service_credential` | The secret with which a service signs its requests in one environment, encrypted with the master key. Each service has at most one active credential per environment. A rotated one keeps working until `expires_at` |
+| `service_allowed_network` | From where a service may use its credentials in an environment. Without rows, it may do so from everywhere |
 | `project_service` | A service that the flows of a project may use |
 
 ## Flows
@@ -153,6 +160,7 @@ The server checks these rules first and explains what is wrong. The database enf
 - A setting only refers to a finalized version of its own flow.
 - A flow has one setting for the whole environment at most, and an audience belongs to one of its settings at most.
 - Production is not divided into audiences.
+- The allowed networks of a service in an environment do not overlap, and none has bits set after its prefix.
 - Connectors only join stages of the same version.
 
 Triggers enforce the rules that a constraint cannot express.

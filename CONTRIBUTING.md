@@ -92,7 +92,7 @@ Classes log through SLF4J with Lombok's `@Slf4j`.
 
 Every line of a request carries its ID, which is returned as `X-Request-ID`. A caller can send its own ID in the same header.
 
-Log IDs only. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
+Log IDs only, and the address of a client only when its network is not allowed. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
 
 ## Tests
 

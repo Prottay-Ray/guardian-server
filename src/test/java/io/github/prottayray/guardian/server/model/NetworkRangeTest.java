@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -56,6 +57,27 @@ class NetworkRangeTest {
             })
     void whenTextIsNoRange_thenItIsRejected(String text) {
         assertThatThrownBy(() -> NetworkRange.of(text)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "2001:DB8:0:0::/32, 2001:db8::/32",
+        "::/0, ::/0",
+        "::1, ::1/128",
+        "2001:db8:0:0:1:0:0:0, 2001:db8:0:0:1::/128",
+        "1:0:2:3:4:5:6:7, 1:0:2:3:4:5:6:7/128",
+        "::ffff:10.0.0.1, 10.0.0.1/32"
+    })
+    void whenRangeIsWritten_thenItIsShort(String text, String written) {
+        assertThat(NetworkRange.of(text)).hasToString(written);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"fe80::1%eth0, true", "10.0.0.1, false", "not-an-address, false", "'', false"})
+    void whenListHasNetworks_thenOnlyTheirAddressesAreAllowed(String address, boolean allowed) {
+        assertThat(NetworkRange.allows(List.of(NetworkRange.of("fe80::/10")), address))
+                .isEqualTo(allowed);
+        assertThat(NetworkRange.allows(List.of(), address)).isTrue();
     }
 
     @Test

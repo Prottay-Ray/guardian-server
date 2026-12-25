@@ -1,8 +1,10 @@
 package io.github.prottayray.guardian.server.config;
 
 import io.github.prottayray.guardian.server.constant.ApiPaths;
+import io.github.prottayray.guardian.server.filter.ConsoleNetworkFilter;
 import io.github.prottayray.guardian.server.filter.LoginRateLimitFilter;
 import io.github.prottayray.guardian.server.filter.SessionValidationFilter;
+import io.github.prottayray.guardian.server.properties.NetworkProperties;
 import io.github.prottayray.guardian.server.security.LoginRequests;
 import io.github.prottayray.guardian.server.security.LoginSuccessHandler;
 import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
@@ -23,6 +25,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.csrf.CsrfFilter;
 
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
@@ -34,6 +37,7 @@ public class ConsoleSecurityConfig {
     private final ProblemResponseWriter problemWriter;
     private final RateLimitService rateLimitService;
     private final SessionService sessionService;
+    private final NetworkProperties networks;
 
     @Bean
     @Order(2)
@@ -60,6 +64,7 @@ public class ConsoleSecurityConfig {
                         .permitAll()
                         .anyRequest()
                         .authenticated())
+                .addFilterBefore(new ConsoleNetworkFilter(networks.consoleNetworks(), problemWriter), CsrfFilter.class)
                 .addFilterBefore(
                         new LoginRateLimitFilter(rateLimitService, problemWriter),
                         UsernamePasswordAuthenticationFilter.class)

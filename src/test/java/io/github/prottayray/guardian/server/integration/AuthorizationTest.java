@@ -25,6 +25,7 @@ class AuthorizationTest extends FlowIntegrationTest {
     private static final String SETTINGS = FLOW + "/environments/{environmentId}/settings";
     private static final String PROJECT = "/api/v1/projects/{projectId}";
     private static final String CREDENTIALS = "/api/v1/services/{serviceId}/credentials";
+    private static final String NETWORKS = "/api/v1/services/{serviceId}/environments/{environmentId}/allowed-networks";
     private static final String SESSION = "/api/v1/editor-sessions/{id}";
     private static final Map<String, Object> NEW_LEVEL = Map.of("accessLevel", "VIEWER");
 
@@ -81,6 +82,8 @@ class AuthorizationTest extends FlowIntegrationTest {
             new Endpoint("POST", CREDENTIALS, IN_DEVELOPMENT),
             new Endpoint("POST", CREDENTIALS + "/rotate", IN_DEVELOPMENT),
             new Endpoint("POST", CREDENTIALS + "/{credentialId}/revoke"),
+            new Endpoint("GET", NETWORKS),
+            new Endpoint("PUT", NETWORKS, Map.of("revision", "", "networks", List.of())),
             new Endpoint("POST", "/api/v1/environments", Map.of("name", "x")),
             new Endpoint("PATCH", "/api/v1/environments/{id}", Map.of()),
             new Endpoint("DELETE", "/api/v1/environments/{id}"));

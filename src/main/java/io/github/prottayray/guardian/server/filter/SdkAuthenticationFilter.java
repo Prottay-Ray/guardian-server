@@ -56,7 +56,9 @@ public class SdkAuthenticationFilter extends OncePerRequestFilter {
 
     private void authenticate(HttpServletRequest request, byte[] body) {
         SdkIdentity identity = authenticationService.authenticate(
-                SignedRequestParser.parse(request, body), SignedRequestParser.signature(request));
+                SignedRequestParser.parse(request, body),
+                SignedRequestParser.signature(request),
+                request.getRemoteAddr());
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(new PreAuthenticatedAuthenticationToken(identity, null, List.of()));
         SecurityContextHolder.setContext(context);

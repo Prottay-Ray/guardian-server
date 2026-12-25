@@ -13,6 +13,8 @@ public final class ApiPaths {
     public static final String USERS = "/api/v1/users";
     public static final String SERVICES = "/api/v1/services";
     public static final String CREDENTIALS = SERVICES + "/{serviceId}/credentials";
+    public static final String ALLOWED_NETWORKS =
+            SERVICES + "/{serviceId}/environments/{environmentId}/allowed-networks";
     public static final String ENVIRONMENTS = "/api/v1/environments";
     public static final String PROJECTS = "/api/v1/projects";
     public static final String PROJECT_MEMBERS = PROJECTS + "/{projectId}";

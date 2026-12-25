@@ -65,21 +65,26 @@ public class ErrorResponseConfig {
         return codes;
     }
 
-    private static Set<ErrorCode> errorsOfAccess(HandlerMethod handler) {
-        Set<ErrorCode> codes = EnumSet.noneOf(ErrorCode.class);
-        boolean open = handler.hasMethodAnnotation(SecurityRequirements.class);
+    // Where a request comes from and who sends it is checked before anything else.
+    private static Set<ErrorCode> errorsOfCaller(HandlerMethod handler) {
         // Only the SDK endpoints name another way to authenticate.
-        boolean ofSdk = handler.getBeanType().isAnnotationPresent(SecurityRequirement.class);
+        if (handler.getBeanType().isAnnotationPresent(SecurityRequirement.class)) {
+            return EnumSet.of(ErrorCode.SDK_AUTHENTICATION_FAILED);
+        }
+        return isOpen(handler)
+                ? EnumSet.of(ErrorCode.NETWORK_NOT_ALLOWED)
+                : EnumSet.of(ErrorCode.NETWORK_NOT_ALLOWED, ErrorCode.UNAUTHENTICATED);
+    }
+
+    private static Set<ErrorCode> errorsOfAccess(HandlerMethod handler) {
+        Set<ErrorCode> codes = errorsOfCaller(handler);
         // Everything but a read needs a CSRF token.
         boolean writes = !handler.hasMethodAnnotation(GetMapping.class);
-        if (!open) {
-            codes.add(ofSdk ? ErrorCode.SDK_AUTHENTICATION_FAILED : ErrorCode.UNAUTHENTICATED);
-        }
         if (writes || isAnnotated(handler, AdminOnly.class)) {
             codes.add(ErrorCode.ACCESS_DENIED);
         }
         // Two people can change the same thing at once.
-        if (writes && !open) {
+        if (writes && !isOpen(handler)) {
             codes.add(ErrorCode.CONFLICT);
         }
         if (isAnnotated(handler, RequiresRecentAuthentication.class)) {
@@ -89,6 +94,10 @@ public class ErrorResponseConfig {
             codes.add(ErrorCode.RATE_LIMITED);
         }
         return codes;
+    }
+
+    private static boolean isOpen(HandlerMethod handler) {
+        return handler.hasMethodAnnotation(SecurityRequirements.class);
     }
 
     private static boolean isAnnotated(HandlerMethod handler, Class<? extends Annotation> annotation) {

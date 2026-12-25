@@ -25,6 +25,8 @@ public class LoginDocumentationConfig {
 
     private static final String PASSWORD_PARAMETER = "password";
     private static final String DONE = "204";
+    private static final ApiResponse FORBIDDEN =
+            ProblemSchemas.response(List.of(ErrorCode.ACCESS_DENIED, ErrorCode.NETWORK_NOT_ALLOWED));
     private static final ApiResponse NO_CONTENT = new ApiResponse().description("No Content");
 
     @Bean
@@ -53,7 +55,7 @@ public class LoginDocumentationConfig {
                 .responses(new ApiResponses()
                         .addApiResponse(DONE, NO_CONTENT)
                         .addApiResponse("401", ProblemSchemas.response(List.of(ErrorCode.INVALID_CREDENTIALS)))
-                        .addApiResponse("403", ProblemSchemas.response(List.of(ErrorCode.ACCESS_DENIED)))
+                        .addApiResponse("403", FORBIDDEN)
                         .addApiResponse("429", ProblemSchemas.response(List.of(ErrorCode.RATE_LIMITED)))
                         .addApiResponse("503", ProblemSchemas.response(List.of(ErrorCode.DEPENDENCY_UNAVAILABLE))));
     }
@@ -64,8 +66,6 @@ public class LoginDocumentationConfig {
                 .addTagsItem(ApiDocumentation.SIGN_IN)
                 .summary("End the session")
                 .security(List.of())
-                .responses(new ApiResponses()
-                        .addApiResponse(DONE, NO_CONTENT)
-                        .addApiResponse("403", ProblemSchemas.response(List.of(ErrorCode.ACCESS_DENIED))));
+                .responses(new ApiResponses().addApiResponse(DONE, NO_CONTENT).addApiResponse("403", FORBIDDEN));
     }
 }
