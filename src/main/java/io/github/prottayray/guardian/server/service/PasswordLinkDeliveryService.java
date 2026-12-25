@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.PasswordLinkDelivery;
+import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
@@ -31,14 +32,15 @@ public class PasswordLinkDeliveryService {
     private final PasswordEmailService passwordEmails;
     private final EmailService emails;
 
-    // With email, adding a user sends out a working link, which needs the same confirmation as creating one.
+    // Adding an administrator needs a recent sign-in. So does adding anyone with email, because that sends out a
+    // working link.
     public InvitedUserResponse invite(CreateUserRequest request, HttpSession session) {
-        if (!emails.isEnabled()) {
-            return new InvitedUserResponse(userService.create(request), null);
+        boolean sendsLink = emails.isEnabled();
+        if (sendsLink || request.role() == UserRole.ADMIN) {
+            sessionService.requireRecentAuthentication(session);
         }
-        sessionService.requireRecentAuthentication(session);
         UserResponse user = userService.create(request);
-        return new InvitedUserResponse(user, sendLink(user.id()));
+        return new InvitedUserResponse(user, sendsLink ? sendLink(user.id()) : null);
     }
 
     public PasswordLinkResponse sendLink(long userId) {

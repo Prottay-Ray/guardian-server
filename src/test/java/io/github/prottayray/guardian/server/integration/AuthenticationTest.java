@@ -206,6 +206,7 @@ class AuthenticationTest extends IntegrationTest {
         PasswordLinkClient link = invite(admin);
         admin.patch("/api/v1/users/" + link.userId(), Map.of("role", "ADMIN"));
 
+        assertThat(link.isUsable()).isFalse();
         assertThat(link.setPassword().status()).isEqualTo(400);
     }
 
@@ -227,12 +228,7 @@ class AuthenticationTest extends IntegrationTest {
     void whenAuthenticationIsNotRecent_thenPasswordLinkRequiresReauthentication() {
         ApiClient admin = signedInAs("ADMIN");
         long userId = invite(admin).userId();
-        String sessionKey = redis.keys("spring:session:sessions:*").stream()
-                .filter(key ->
-                        redis.opsForHash().getOperations().type(key).code().equals("hash"))
-                .findFirst()
-                .orElseThrow();
-        redis.opsForHash().delete(sessionKey, "sessionAttr:guardian.authenticatedAt");
+        forgetPasswordConfirmations();
 
         assertThat(admin.post("/api/v1/users/" + userId + "/password-link", null)
                         .code())
@@ -247,6 +243,27 @@ class AuthenticationTest extends IntegrationTest {
         assertThat(admin.post("/api/v1/users/" + userId + "/password-link", null)
                         .status())
                 .isEqualTo(200);
+    }
+
+    @Test
+    void whenAuthenticationIsNotRecent_thenChangingAccessRequiresReauthentication() {
+        ApiClient admin = signedInAs("ADMIN");
+        String user = "/api/v1/users/" + createUser("member@guardian.test", "MEMBER");
+        forgetPasswordConfirmations();
+
+        for (Map<String, String> change : List.of(Map.of("role", "ADMIN"), Map.of("status", "INACTIVE"))) {
+            assertThat(admin.patch(user, change).code()).isEqualTo("REAUTHENTICATION_REQUIRED");
+        }
+        assertThat(admin.post("/api/v1/users", Map.of("email", "a@guardian.test", "displayName", "A", "role", "ADMIN"))
+                        .code())
+                .isEqualTo("REAUTHENTICATION_REQUIRED");
+        assertThat(admin.patch(user, Map.of("displayName", "New", "role", "MEMBER", "status", "ACTIVE"))
+                        .status())
+                .isEqualTo(200);
+        assertThat(admin.post("/api/v1/users", NEW_USER).status()).isEqualTo(201);
+
+        admin.post("/api/v1/auth/reauthenticate", Map.of("password", PASSWORD));
+        assertThat(admin.patch(user, Map.of("role", "ADMIN")).status()).isEqualTo(200);
     }
 
     @Test

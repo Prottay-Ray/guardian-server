@@ -50,7 +50,7 @@ public class UserController {
     }
 
     @PatchMapping("/{id}")
-    UserResponse update(@PathVariable long id, @Valid @RequestBody UpdateUserRequest request) {
-        return userService.update(id, request);
+    UserResponse update(@PathVariable long id, HttpSession session, @Valid @RequestBody UpdateUserRequest request) {
+        return userService.update(id, request, session);
     }
 }

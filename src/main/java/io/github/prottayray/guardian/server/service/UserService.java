@@ -13,6 +13,7 @@ import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateUserRequest;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
 import io.github.prottayray.guardian.server.responsedto.UserResponse;
+import jakarta.servlet.http.HttpSession;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
@@ -31,6 +32,7 @@ public class UserService {
     private static final String RESOURCE = "User";
 
     private final AppUserRepository users;
+    private final SessionService sessionService;
     private final Clock clock;
 
     public CursorPageResponse<UserResponse> list(CursorPageRequest page) {
@@ -54,7 +56,7 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse update(long id, UpdateUserRequest request) {
+    public UserResponse update(long id, UpdateUserRequest request, HttpSession session) {
         if (request.status() == UserStatus.INVITED) {
             throw new ApiException(ErrorCode.INVALID_REQUEST, "Status can only be set to ACTIVE or INACTIVE");
         }
@@ -65,6 +67,9 @@ public class UserService {
         AppUser user = users.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException(RESOURCE));
         UserRole role = Objects.requireNonNullElse(request.role(), user.getRole());
         UserStatus status = resolveStatus(user, request.status());
+        if (role != user.getRole() || status != user.getStatus()) {
+            sessionService.requireRecentAuthentication(session);
+        }
         boolean staysActiveAdmin = role == UserRole.ADMIN && status == UserStatus.ACTIVE;
         if (!staysActiveAdmin && activeAdmins.equals(List.of(user))) {
             throw new ApiException(

@@ -191,6 +191,7 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 | `POST /api/v1/auth/set-password` | Sets the password |
 | `GET /api/v1/auth/options` | Says whether email is on. Works without signing in |
 
+- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, and creating, rotating or revoking a credential. `POST /api/v1/auth/reauthenticate` confirms the password.
 - `delivery` of a link is `EMAILED`, `EMAIL_DISABLED` or `EMAIL_FAILED`. In the last two cases the answer contains the `url` to pass on.
 - After adding a user, `passwordLink` is null when email is off.
 - `forgot-password` answers 202 for every address, so it does not reveal who has an account. When email is off, it answers 409 `EMAIL_DISABLED`.

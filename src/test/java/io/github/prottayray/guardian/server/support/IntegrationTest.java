@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.connection.DataType;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -88,6 +89,12 @@ public abstract class IntegrationTest {
             addToProject(MAIN, createUser(email, "MEMBER"), roleOrLevel);
         }
         return signIn(email);
+    }
+
+    protected void forgetPasswordConfirmations() {
+        redis.keys("spring:session:sessions:*").stream()
+                .filter(key -> redis.type(key) == DataType.HASH)
+                .forEach(key -> redis.opsForHash().delete(key, "sessionAttr:guardian.authenticatedAt"));
     }
 
     protected void addToProject(long projectId, long userId, String level) {
