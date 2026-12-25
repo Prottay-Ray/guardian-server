@@ -4,8 +4,10 @@ import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.requestdto.GrantAccessRequest;
+import io.github.prottayray.guardian.server.responsedto.AccessListResponse;
 import io.github.prottayray.guardian.server.responsedto.MemberCandidateListResponse;
 import io.github.prottayray.guardian.server.responsedto.MemberListResponse;
+import io.github.prottayray.guardian.server.service.AccessListService;
 import io.github.prottayray.guardian.server.service.ProjectMemberService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -28,10 +30,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProjectMemberController {
 
     private final ProjectMemberService projectMemberService;
+    private final AccessListService accessListService;
 
     @GetMapping("/members")
     MemberListResponse list(@PathVariable long projectId, SessionIdentity identity) {
         return projectMemberService.list(projectId, identity);
+    }
+
+    @GetMapping("/access")
+    AccessListResponse listAccess(@PathVariable long projectId, SessionIdentity identity) {
+        return accessListService.ofProject(projectId, identity);
     }
 
     @PutMapping("/members/{userId}")

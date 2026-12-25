@@ -106,6 +106,7 @@ class AuthorizationTest extends FlowIntegrationTest {
                     new Endpoint("PATCH", FLOW, Map.of("status", "ACTIVE")),
                     new Endpoint("PATCH", FLOW, Map.of("projectId", MAIN)),
                     new Endpoint("GET", FLOW + "/members"),
+                    new Endpoint("GET", FLOW + "/access"),
                     new Endpoint("PUT", FLOW + "/members/{userId}", NEW_LEVEL),
                     new Endpoint("DELETE", FLOW + "/members/{userId}"),
                     new Endpoint("GET", FLOW + "/member-candidates", "?query=x", null)));
@@ -122,6 +123,7 @@ class AuthorizationTest extends FlowIntegrationTest {
                     new Endpoint("PUT", PROJECT + "/services/{serviceId}"),
                     new Endpoint("DELETE", PROJECT + "/services/{serviceId}"),
                     new Endpoint("GET", PROJECT + "/members"),
+                    new Endpoint("GET", PROJECT + "/access"),
                     new Endpoint("PUT", PROJECT + "/members/{userId}", NEW_LEVEL),
                     new Endpoint("DELETE", PROJECT + "/members/{userId}"),
                     new Endpoint("GET", PROJECT + "/member-candidates", "?query=x", null)));

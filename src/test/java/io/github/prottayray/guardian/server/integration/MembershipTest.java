@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
@@ -56,6 +57,28 @@ class MembershipTest extends FlowIntegrationTest {
                 .isEqualTo(404);
         assertThat(publishAs(asha, STAGING)).isEqualTo(201);
         assertThat(publishAs(asha, PRODUCTION)).isEqualTo(403);
+    }
+
+    @Test
+    void whenAccessIsListed_thenEveryoneIsThereWithItsSource() {
+        long both = idOf(signedInAs("VIEWER"));
+        grantFlow(both, "MANAGER");
+        long flowOnly = createUser("flow-only@guardian.test", "MEMBER");
+        grantFlow(flowOnly, "EDITOR");
+        long left = createUser("left@guardian.test", "MEMBER");
+        addToProject(MAIN, left, "EDITOR");
+        admin.patch("/api/v1/users/" + left, Map.of("status", "INACTIVE"));
+        createUser("nobody@guardian.test", "MEMBER");
+
+        assertThat(accessOf(flow))
+                .containsExactly(
+                        "admin@guardian.test MANAGER [ADMINISTRATOR MANAGER]",
+                        "flow-only@guardian.test EDITOR [FLOW EDITOR]",
+                        "viewer@guardian.test MANAGER [PROJECT VIEWER, FLOW MANAGER]");
+        assertThat(accessOf("/api/v1/projects/" + MAIN))
+                .containsExactly(
+                        "admin@guardian.test MANAGER [ADMINISTRATOR MANAGER]",
+                        "viewer@guardian.test VIEWER [PROJECT VIEWER]");
     }
 
     @Test
@@ -221,6 +244,19 @@ class MembershipTest extends FlowIntegrationTest {
         assertThat(rest.path("nextCursor").isNull()).isTrue();
         assertThat(names(admin.get(FLOWS + "?projectId=" + hidden))).containsExactly("Flow 1", "Flow 3", "Flow 5");
         assertThat(names(viewer.get(FLOWS + "?projectId=" + hidden))).isEmpty();
+    }
+
+    private List<String> accessOf(String resource) {
+        List<String> people = new ArrayList<>();
+        for (JsonNode person : admin.get(resource + "/access").json().path("items")) {
+            List<String> grants = new ArrayList<>();
+            person.path("grants")
+                    .forEach(grant -> grants.add(grant.path("source").asString() + " "
+                            + grant.path("accessLevel").asString()));
+            people.add(person.path("email").asString() + " "
+                    + person.path("accessLevel").asString() + " " + grants);
+        }
+        return people;
     }
 
     private void grantFlow(long userId, String level) {

@@ -104,6 +104,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | Create, change and delete projects, assign services | | | ✓ | ✓ |
 | Manage accounts, services, credentials and environments | | | | ✓ |
 
+- `GET …/projects/{id}/members` and `…/flows/{id}/members` list the people who were added there. `…/access` lists everyone who can see the project or flow, with each reason: `ADMINISTRATOR`, `PROJECT` or `FLOW`. Both need the level Manager.
 - Something the caller cannot see is answered with 404. Something they can see but not change is answered with 403 and the `requiredLevel`.
 
 ## Configuration

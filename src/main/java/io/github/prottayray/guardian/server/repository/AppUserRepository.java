@@ -20,6 +20,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     @Query("select u from AppUser u where lower(u.email) = lower(:email)")
     Optional<AppUser> findByEmail(String email);
 
+    List<AppUser> findByRole(UserRole role);
+
     List<AppUser> findByIdGreaterThanOrderByIdAsc(long id, Limit limit);
 
     @Query("select u.id, u.displayName from AppUser u where u.id in :ids")
