@@ -1,0 +1,32 @@
+{
+  "title": "Explain a flow",
+  "description": "Returns one version of a flow with its stages and order, what the validation says, where it is published, how many running instances have it, and its history. Use it to answer questions about a flow, and always right before you change or publish one.",
+  "readOnly": true,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "flowId": {
+        "type": "integer",
+        "description": "ID from find_flows"
+      },
+      "versionId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "The version to explain. The newest when left out"
+      },
+      "compareWithVersionId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "An earlier version. The answer then says what changed since"
+      }
+    },
+    "required": [
+      "flowId"
+    ],
+    "additionalProperties": false
+  }
+}

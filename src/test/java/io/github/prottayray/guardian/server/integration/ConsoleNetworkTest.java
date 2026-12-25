@@ -62,6 +62,12 @@ class ConsoleNetworkTest extends IntegrationTest {
     }
 
     @Test
+    void whenAgentComesFromOutside_thenItsTokenIsNotEvenChecked() {
+        assertThat(anonymous().get("/mcp", OUTSIDE).code()).isEqualTo("NETWORK_NOT_ALLOWED");
+        assertThat(anonymous().get("/mcp", from("203.0.113.9")).code()).isEqualTo("UNAUTHENTICATED");
+    }
+
+    @Test
     void whenProbeComesFromOutside_thenItIsAnswered() {
         for (String probe : List.of("", "/liveness", "/readiness")) {
             assertThat(anonymous().get("/actuator/health" + probe, OUTSIDE).status())

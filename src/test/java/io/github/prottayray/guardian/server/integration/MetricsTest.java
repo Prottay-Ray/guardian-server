@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.prottayray.guardian.server.support.AgentClient;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
@@ -30,6 +31,18 @@ class MetricsTest extends FlowIntegrationTest {
     @DynamicPropertySource
     static void openPort(DynamicPropertyRegistry registry) {
         registry.add("guardian.metrics.port", () -> METRICS_PORT);
+    }
+
+    @Test
+    void whenAgentCallsTools_thenTheyAreCounted() throws Exception {
+        double calls = value("guardian_agent_calls_total", "result=\"succeeded\"");
+        double refused = value("guardian_agent_calls_total", "result=\"refused\"");
+        AgentClient agent = agentOf(admin, Map.of());
+        agent.call("find_flows", Map.of());
+        agent.call("explain_flow", Map.of("flowId", 999));
+
+        assertThat(value("guardian_agent_calls_total", "result=\"succeeded\"")).isEqualTo(calls + 1);
+        assertThat(value("guardian_agent_calls_total", "result=\"refused\"")).isEqualTo(refused + 1);
     }
 
     @Test

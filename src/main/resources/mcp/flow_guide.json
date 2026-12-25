@@ -1,0 +1,10 @@
+{
+  "title": "Read how flows work",
+  "description": "Explains the parts of a flow, the expressions, and where a run is kept, with a complete example. Read it before you write or change a flow.",
+  "readOnly": true,
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  }
+}

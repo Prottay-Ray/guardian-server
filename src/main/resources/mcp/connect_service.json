@@ -1,0 +1,25 @@
+{
+  "title": "Connect a service",
+  "description": "Lists the services of a project and explains how to add the SDK to an application, with every setting it needs. With serviceId, it also says in which environments the service is connected. It never returns secrets: a person creates those in the console.",
+  "readOnly": true,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "projectId": {
+        "type": "integer",
+        "description": "ID from find_flows"
+      },
+      "serviceId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "The service to look at"
+      }
+    },
+    "required": [
+      "projectId"
+    ],
+    "additionalProperties": false
+  }
+}

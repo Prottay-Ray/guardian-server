@@ -1,6 +1,8 @@
 package io.github.prottayray.guardian.server.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
@@ -19,6 +21,11 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.conditions.ArchConditions;
 import io.github.prottayray.guardian.server.GuardianServerApplication;
 import io.github.prottayray.guardian.server.exception.ProblemDetails;
+import io.github.prottayray.guardian.server.service.AgentDraftService;
+import io.github.prottayray.guardian.server.service.AgentExplanationService;
+import io.github.prottayray.guardian.server.service.AgentOverviewService;
+import io.github.prottayray.guardian.server.service.AgentPublicationService;
+import io.github.prottayray.guardian.server.service.MeterService;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.MappedSuperclass;
@@ -46,6 +53,7 @@ class ArchitectureTest {
         "exception",
         "filter",
         "mapper",
+        "mcp",
         "model",
         "properties",
         "repository",
@@ -116,6 +124,23 @@ class ArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage(packageOf("controller"))
+                .check(PRODUCTION_CODE);
+    }
+
+    // The tools of coding agents must not find a way around what these services check.
+    @Test
+    void whenToolNeedsData_thenItUsesServicesForAgents() {
+        noClasses()
+                .that()
+                .resideInAPackage(packageOf("mcp"))
+                .should()
+                .dependOnClassesThat(resideInAnyPackage(packagesOf("service", "repository", "entity", "security"))
+                        .and(not(belongToAnyOf(
+                                AgentDraftService.class,
+                                AgentExplanationService.class,
+                                AgentOverviewService.class,
+                                AgentPublicationService.class,
+                                MeterService.class))))
                 .check(PRODUCTION_CODE);
     }
 

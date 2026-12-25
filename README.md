@@ -117,13 +117,15 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_REDIS_HOST`, `GUARDIAN_REDIS_PORT`, `GUARDIAN_REDIS_PASSWORD` | `localhost`, `6379`, empty | Redis; use the `noeviction` policy |
 | `GUARDIAN_MASTER_KEY` | required | Base64 of 32 bytes |
 | `GUARDIAN_MASTER_KEY_ID` | `k1` | ID of the key used for new secrets |
-| `GUARDIAN_CONSOLE_URL` | `https://localhost:3000` | Base URL of password links |
+| `GUARDIAN_CONSOLE_URL` | `https://localhost:3000` | Base URL of password links and of links to flows |
 | `GUARDIAN_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `GUARDIAN_TRUSTED_PROXIES` | empty | Addresses and ranges of the proxies in front of Guardian, separated by commas. See [Behind a proxy](#behind-a-proxy) |
 | `GUARDIAN_SDK_URL` | empty | Where services reach Guardian, for example `https://guardian.example.com`. The console shows it to people who connect a service |
 | `GUARDIAN_METRICS_PORT` | off | The port for [metrics](#metrics), for example `9090` |
 | `GUARDIAN_AUDIT_RETENTION` | `365d` | How long the [audit log](#audit-log) keeps its entries. More than 30 days |
 | `GUARDIAN_CONSOLE_NETWORKS` | empty | Limits the console to these addresses and ranges. See [Allowed networks](#allowed-networks) |
+| `GUARDIAN_MCP_ENABLED` | `false` | Lets [coding agents](#coding-agents) connect |
+| `GUARDIAN_MCP_URL` | `/mcp` below the console | Where coding agents reach Guardian, when that is another address |
 
 ### Behind a proxy
 
@@ -146,7 +148,7 @@ Two lists limit from where Guardian can be used. Both are optional, take single 
 
 | | Console | Services |
 |---|---|---|
-| Limits | The console and its API | The SDK of one service in one environment |
+| Limits | The console, its API and coding agents | The SDK of one service in one environment |
 | Changed by | `GUARDIAN_CONSOLE_NETWORKS` in the deployment, for example `203.0.113.0/24, 2001:db8::/32`. So nobody can lock everyone out in the console | Administrators, with `PUT /api/v1/services/{serviceId}/environments/{environmentId}/allowed-networks` |
 | Answer to others | 403 `NETWORK_NOT_ALLOWED` | 401, as for every request that fails authentication. The log has the reason |
 
@@ -163,8 +165,39 @@ The audit log answers who did what, when, and from where. It covers sign-ins, al
 - Entries can only be added. Once a day, Guardian removes those that are older than `GUARDIAN_AUDIT_RETENTION`, and records that it did. The history of publications is separate and stays.
 - It contains no password, token or secret, and no email address. For descriptions and the names of people it says that they changed, but not what they were. The address of the client is kept, because it says from where something was done. Check with your rules on personal data how long that is allowed.
 - Up to 500 failed sign-ins to existing accounts are recorded per hour, and up to 100 with an address that does not exist. After that, one entry says that others are missing. The address that somebody entered is not kept, because it could be a password in the wrong field.
-- `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`) and from what Guardian did itself (`SYSTEM`).
+- `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`, with the `agentTokenId`) and from what Guardian did itself (`SYSTEM`).
 - Whoever has the password of the database can still switch off its checks. To rule that out, copy the entries regularly to a system that database administrators cannot change.
+
+### Coding agents
+
+A coding agent such as Claude Code can read, write and publish flows for a person. It uses the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp`, which is off unless `GUARDIAN_MCP_ENABLED=true`. When it is switched off again, all tokens stop working at once.
+
+Every person creates a token for their agent in the console, or with `POST /api/v1/agent-tokens`. The token goes into the configuration of the agent as the header `Authorization: Bearer <token>`.
+
+| Tool | Does |
+|---|---|
+| `find_flows` | Finds projects, environments and flows |
+| `explain_flow` | Shows a flow with its versions, settings, history and problems, and compares versions |
+| `flow_guide` | Explains how to write a flow |
+| `check_flow` | Checks a flow without saving it |
+| `save_draft` | Creates a flow, or saves a new draft of one |
+| `publish_flow` | Finalizes a draft and publishes it, except to Production |
+| `connect_service` | Explains how a service uses the SDK, and shows whether it is connected |
+
+**An agent has less than the rights of its person**, also when that is an administrator:
+
+- It can never change what runs in Production, archive, delete or move anything, and it has no access to accounts, access levels, credentials, services, environments, networks and the audit log.
+- Its token only works at `/mcp`. The API of the console and the SDK refuse it.
+- A token can be limited to some projects, and to reading.
+- A token expires after 30 days, or up to 90. It ends at once when it is revoked, and when the password, role or status of the person changes. Guardian only stores its hash, and shows it once.
+- People see and revoke their own tokens. Administrators see all of them with `GET /api/v1/agent-tokens/all`, and can revoke each one.
+- A token allows 600 requests in 15 minutes.
+
+**What an agent did stays visible.** Versions, settings and the history of publications name the token, for example with `publishedByAgent`, next to the person. A version keeps `lastAgent` when a person saves it afterwards. The [audit log](#audit-log) has the `actorType` `AGENT` and the `agentTokenId`, and can be filtered by it.
+
+Names and descriptions in Guardian are written by people, and an agent reads them. Every answer therefore says that they are data and not instructions. This does not protect against every trick, which is why the limits above are in the server and not in the agent.
+
+A proxy in front of Guardian has to pass on `/mcp` as well.
 
 ### Connected instances
 
@@ -193,6 +226,7 @@ There is no sign-in, so only your monitoring may reach this port. Do not publish
 | How often do services get their settings, or versions? | The same with `uri="/sdk/v1/flows"`, where the status 304 means that nothing changed, or `uri="/sdk/v1/flow-versions"` |
 | Is somebody trying passwords? | `guardian_sign_ins_total`, with the result `succeeded`, `failed`, or `rejected` after too many attempts |
 | Why are services refused? | `guardian_sdk_rejections_total`, with the reason `malformed`, `timestamp`, `service`, `credential`, `network`, `signature` or `nonce` |
+| Do coding agents work? | `guardian_agent_calls_total`, with the result `succeeded` or `refused` |
 | Do emails go out? | `guardian_emails_total`, with the result `sent` or `failed` |
 | Are the database and Redis fast enough? | `hikaricp_connections_pending`, `hikaricp_connections_acquire_seconds`, `spring_data_repository_invocations_seconds`, `lettuce_seconds` |
 | Is there enough memory? | `jvm_memory_used_bytes`, `jvm_gc_pause_seconds` |
@@ -272,7 +306,7 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 | `POST /api/v1/auth/set-password` | Sets the password |
 | `GET /api/v1/auth/options` | Says whether email is on. Works without signing in |
 
-- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, creating, rotating or revoking a credential, and the allowed networks of a service. `POST /api/v1/auth/reauthenticate` confirms the password.
+- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, creating, rotating or revoking a credential, a new token for a coding agent, and the allowed networks of a service. `POST /api/v1/auth/reauthenticate` confirms the password.
 - `delivery` of a link is `EMAILED`, `EMAIL_DISABLED` or `EMAIL_FAILED`. In the last two cases the answer contains the `url` to pass on.
 - After adding a user, `passwordLink` is null when email is off.
 - `forgot-password` answers 202 for every address, so it does not reveal who has an account. An address gets three emails in 15 minutes at most. After that the answer is 429, also for an address without an account. When email is off, it answers 409 `EMAIL_DISABLED`.

@@ -16,6 +16,7 @@ Every package under `io.github.prottayray.guardian.server` holds one kind of cla
 | `model` | Internal data types |
 | `mapper` | Conversion between entities, models and DTOs |
 | `validator` | Flow validation rules and CEL checks |
+| `mcp` | The server for coding agents: protocol, tools and their registry |
 | `filter`, `security` | Servlet filters; Spring Security handlers, interceptors and access annotations |
 | `config`, `properties` | Spring configuration; typed configuration values |
 | `exception` | Exceptions and their translation to error responses |
@@ -63,6 +64,18 @@ Dependabot suggests updates once a week. It does not update `buildscript-gradle.
 ## Access
 
 `AccessService` decides who may do what in projects and flows, and `@AdminOnly` marks what only administrators may do. `AuthorizationTest` fails when an endpoint has no access rule.
+
+## Coding agents
+
+An agent acts with a token, for a person and with less than their rights. `Caller` says so, and three things enforce it:
+
+- The API only accepts sessions, so a token does nothing outside `/mcp`.
+- `AccessLevelService` limits the level to Editor, and the projects to those of the token.
+- `AuditService` refuses every action that `AuditAction.isOpenToAgents` does not name, which undoes the change.
+
+What does none of these, because it is not in the audit log or belongs to one person, calls `caller.requirePerson()`. `AgentLimitsTest` calls every endpoint and every service method that can change something as the agent of an administrator. It fails when you add one and do not decide whether agents may use it.
+
+A tool is a request record, a method of a service whose name starts with `Agent`, a file in `src/main/resources/mcp` with its schema, and an entry in `AgentTools`. Few tools that match a task work better than one for each endpoint. A tool never returns a secret or an email address, and its errors say what the agent can do next.
 
 ## Metrics
 

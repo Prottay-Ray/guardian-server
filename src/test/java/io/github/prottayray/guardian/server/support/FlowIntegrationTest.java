@@ -164,6 +164,11 @@ public abstract class FlowIntegrationTest extends IntegrationTest {
         return issued.json();
     }
 
+    protected AgentClient agentOf(ApiClient person, Map<String, Object> request) {
+        return new AgentClient(
+                anonymous(), createToken(person, request).path("secret").asString());
+    }
+
     protected long count(String table) {
         return jdbc.sql("select count(*) from " + table).query(Long.class).single();
     }

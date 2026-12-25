@@ -1,0 +1,76 @@
+{
+  "title": "Publish a flow",
+  "description": "Publishes a version to an environment other than Production, where running services then use it. A draft is finalized first. After that nobody can change or delete it, also not in the console. Only call it when the user asked for it. For Production, a person has to publish in the console.",
+  "readOnly": false,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "flowId": {
+        "type": "integer",
+        "description": "The flow"
+      },
+      "versionId": {
+        "type": "integer",
+        "description": "The version to publish"
+      },
+      "versionRevision": {
+        "type": "integer",
+        "description": "The revision of this version, as explain_flow returned it"
+      },
+      "environmentId": {
+        "type": "integer",
+        "description": "ID from find_flows. Not Production"
+      },
+      "enforcementMode": {
+        "enum": [
+          "MONITOR",
+          "ENFORCE",
+          "DISABLED"
+        ],
+        "description": "MONITOR only logs what it would block, and is right for a new flow. ENFORCE blocks requests. DISABLED checks nothing and only carries context"
+      },
+      "audienceIds": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "maxItems": 100,
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "description": "Only for services with one of these audience IDs. Leave it out for the whole environment"
+      },
+      "enabled": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "Whether the flow is on. true when left out"
+      },
+      "settingRevision": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Needed when the flow already has a setting for this environment and these audiences: its revision, as explain_flow returned it"
+      },
+      "comment": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 2000,
+        "description": "Why, for the history"
+      }
+    },
+    "required": [
+      "flowId",
+      "versionId",
+      "versionRevision",
+      "environmentId",
+      "enforcementMode"
+    ],
+    "additionalProperties": false
+  }
+}

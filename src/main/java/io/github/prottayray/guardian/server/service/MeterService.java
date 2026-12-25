@@ -28,6 +28,7 @@ public class MeterService {
         Stream.of(SignInResult.values()).forEach(this::signIns);
         Stream.of(SdkRejection.values()).forEach(this::sdkRejections);
         Stream.of(true, false).forEach(this::emails);
+        Stream.of(true, false).forEach(this::agentCalls);
         log.debug("Created the counters");
     }
 
@@ -41,6 +42,10 @@ public class MeterService {
 
     public void countEmail(boolean sent) {
         emails(sent).increment();
+    }
+
+    public void countAgentCall(boolean succeeded) {
+        agentCalls(succeeded).increment();
     }
 
     private Counter signIns(SignInResult result) {
@@ -61,6 +66,13 @@ public class MeterService {
         return Counter.builder("guardian.emails")
                 .description("Emails that the mail server accepted, or not")
                 .tag("result", sent ? "sent" : "failed")
+                .register(meters);
+    }
+
+    private Counter agentCalls(boolean succeeded) {
+        return Counter.builder("guardian.agent.calls")
+                .description("Tools that coding agents called")
+                .tag("result", succeeded ? "succeeded" : "refused")
                 .register(meters);
     }
 

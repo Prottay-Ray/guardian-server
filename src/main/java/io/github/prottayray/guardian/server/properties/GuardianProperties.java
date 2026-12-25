@@ -6,4 +6,9 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties("guardian")
-public record GuardianProperties(@NotBlank String consoleUrl) {}
+public record GuardianProperties(@NotBlank String consoleUrl) {
+
+    public String linkToFlow(long flowId) {
+        return consoleUrl + "/flows/" + flowId;
+    }
+}

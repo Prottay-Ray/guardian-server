@@ -19,4 +19,6 @@ Guardian has not been released yet. Until 1.0.0, only the newest commit on `main
 
 ## What to know when running Guardian
 
+The token of a [coding agent](README.md#coding-agents) is a secret of its person. Its limits hold in the server, whatever the agent is told to do. A way around them is a vulnerability.
+
 [README.md](README.md) describes the master key, the passwords and the signatures of SDK requests. A vulnerability in a library that Guardian uses is handled like one in Guardian itself.

@@ -104,8 +104,10 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "POST " + ApiPaths.SET_PASSWORD,
             "POST " + ApiPaths.SET_PASSWORD_CHECK);
 
-    // What agents may change, or what these two methods consist of.
+    // What agents may change, or what these two methods consist of. AgentToolsTest covers them.
     private static final Set<String> OPEN_TO_AGENTS = Set.of(
+            "AgentDraftService.saveDraft",
+            "AgentPublicationService.publish",
             "EditorVersionService.persist",
             "EditorSessionFactory.nextExpiry",
             "FlowPublicationService.publish",
@@ -115,6 +117,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
     // tool uses them, which ArchitectureTest checks.
     private static final Set<String> NOT_FOR_SOMEBODY_SIGNED_IN = Set.of(
             "ActorNameService.find",
+            "AgentAuthenticationService.authenticate",
             "AgentTokenResponseAssembler.forTokens",
             "AgentTokenResponseAssembler.toResponse",
             "AuditRetentionService.removeOldEvents",
@@ -133,6 +136,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "MasterKeyRing.activeKey",
             "MasterKeyRing.find",
             "MasterKeyRing.getActiveKeyId",
+            "MeterService.countAgentCall",
             "MeterService.countEmail",
             "MeterService.countSdkRejection",
             "MeterService.countSignIn",

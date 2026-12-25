@@ -1,0 +1,32 @@
+{
+  "title": "Find flows",
+  "description": "Lists the projects, environments and flows that the user can see. Use it first, to get the IDs that the other tools need.",
+  "readOnly": true,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Part of the flow name, ignoring case"
+      },
+      "projectId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Only flows of this project"
+      },
+      "cursor": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "nextCursor of the previous answer, for more flows"
+      }
+    },
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "title": "Check a flow",
+  "description": "Validates a flow without saving it. Every error and warning names the stage and the field, and says what to change. Repeat it until valid is true, and tell the user about the warnings that remain.",
+  "readOnly": true,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "projectId": {
+        "type": "integer",
+        "description": "The project that the flow belongs to"
+      },
+      "graph": {
+        "type": "object",
+        "description": "The whole flow. Read flow_guide first",
+        "properties": {
+          "contextPropagationEnabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether values of the application are carried from stage to stage. true when left out"
+          },
+          "stages": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "properties": {
+                "stageKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "description": "The key that explain_flow returned. For a new stage any short name, such as pay"
+                },
+                "serviceId": {
+                  "type": "integer",
+                  "description": "ID of the service that receives the request. connect_service lists the ones of the project"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "A name for people, such as Pay booking"
+                },
+                "storagePolicy": {
+                  "enum": [
+                    "CLIENT",
+                    "SERVER",
+                    null
+                  ],
+                  "description": "Where the run is kept after this stage. Leave it out for the last stage"
+                },
+                "ttlMs": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How long the next stage has time, in milliseconds. Leave it out for the last stage"
+                },
+                "contextWhitelist": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Names of the context values to keep after this stage. Leave it out to keep all"
+                },
+                "identifier": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "requestMatcher": {
+                      "type": "string",
+                      "description": "CEL. Which requests are this stage"
+                    },
+                    "resolutionPolicy": {
+                      "enum": [
+                        "INITIALIZE",
+                        "COOKIE_ONLY",
+                        "IDENTIFIER_ONLY",
+                        "COOKIE_OR_IDENTIFIER"
+                      ],
+                      "description": "How the run is found. INITIALIZE only for the first stage"
+                    },
+                    "lookupParams": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "CEL. Groups of values of the request that find the run"
+                    },
+                    "indexParams": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "CEL. Groups of context values under which a later stage can find the run. Needs SERVER"
+                    }
+                  },
+                  "required": [
+                    "requestMatcher",
+                    "resolutionPolicy"
+                  ],
+                  "additionalProperties": false
+                },
+                "validator": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "delayMinMs": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "The least time since the previous stage"
+                    },
+                    "delayMaxMs": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "The most time since the previous stage"
+                    },
+                    "repeatMin": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "How often the stage has to happen. 1 when left out"
+                    },
+                    "repeatMax": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "How often it can happen. More than 1 needs a connector from the stage to itself. With such a connector, null means any number of times"
+                    },
+                    "requestValidator": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "CEL. What has to be true before the request is handled"
+                    },
+                    "responseValidator": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "CEL. When the stage counts as done. Without it, every status below 400"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "stageKey",
+                "serviceId",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "connectors": {
+            "type": "array",
+            "maxItems": 2000,
+            "description": "The allowed order. One entry for each step from a stage to a possible next one",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fromStageKey": {
+                  "type": "string"
+                },
+                "toStageKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fromStageKey",
+                "toStageKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "stages",
+          "connectors"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "projectId",
+      "graph"
+    ],
+    "additionalProperties": false
+  }
+}
