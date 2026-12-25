@@ -30,6 +30,8 @@ erDiagram
     flow_setting ||--|{ flow_setting_audience : "is for"
     flow_version ||--o{ flow_version_delivery : "is delivered by"
     flow ||--o{ flow_publication : "has history"
+    app_user |o--o{ audit_event : "acted in"
+    flow_publication |o--o{ audit_event : "is recorded in"
 
     app_user {
         text email UK
@@ -111,6 +113,15 @@ erDiagram
         timestamptz delivered_since
         timestamptz last_used_at
     }
+    audit_event {
+        timestamptz at
+        text action
+        audit_actor actor_type
+        inet address
+        text object_type
+        bigint object_id
+        jsonb changes
+    }
     flow_publication {
         bigint setting_id
         text comment
@@ -155,6 +166,15 @@ erDiagram
 | `flow_setting_audience` | Who the setting is for: audiences, or the empty ID for the whole environment. `effective_at` says from when they start new runs with the version, and `previous_version_id` what they use until then |
 | `flow_version_delivery` | The versions that services can load in an environment, for the whole of it or for an audience. `last_used_at` is when new runs used the version last, as of the latest change. A row is needed while the setting uses the version, and for 31 days after that, because a run ends after 30. `delivered_since` decides whether going back to the version works at once |
 | `flow_publication` | The history. Each entry has the state of a setting before and after a change. The first entry of a setting has no state before, and the entry of its removal has none after. `setting_id` is not a foreign key, because the entries stay when the setting is removed |
+
+## Audit log
+
+| Table | Meaning |
+|---|---|
+| `audit_event` | Who did what, when and from where. `actor_id` is the person, and `actor_type` says whether a coding agent acted for them. `affected_user_id` is whose account or access changed. `object_id` and `environment_id` are not foreign keys, because the entry stays when the object is deleted. For publications, `publication_id` refers to `flow_publication`, which has the details, so they are not stored twice |
+
+- Entries are never changed. `remove_audit_events(before)` is the only way to remove them, and never the last 30 days.
+- `changes` never has values for descriptions and names of people, and secrets do not appear at all. The owner of the tables can disable the triggers, so they protect against mistakes and not against the owner.
 
 The times are stored, not calculated from the history, because a delivery has to be fast and must not change by itself. They belong to an audience and not to the setting, because an audience that joins a setting may still have to load its version. Each audience has its own row, so the primary key is enough to keep it in one setting.
 

@@ -2,7 +2,9 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.ProjectMember;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
 import io.github.prottayray.guardian.server.responsedto.MemberCandidateListResponse;
@@ -18,9 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ProjectMemberService {
 
+    private static final String ACCESS_LEVEL = "accessLevel";
+
     private final ProjectMemberRepository members;
     private final MemberDirectoryService directory;
     private final AccessService access;
+    private final AuditService audit;
 
     @Transactional(readOnly = true)
     public MemberListResponse list(long projectId, SessionIdentity caller) {
@@ -37,10 +42,20 @@ public class ProjectMemberService {
     public void grant(long projectId, long userId, AccessLevel accessLevel, SessionIdentity caller) {
         requireManager(projectId, caller);
         directory.requireAccount(userId);
-        members.findById(new ProjectMember.Key(projectId, userId))
-                .ifPresentOrElse(
-                        member -> member.changeAccessLevel(accessLevel),
-                        () -> members.save(new ProjectMember(projectId, userId, accessLevel)));
+        ProjectMember member =
+                members.findById(new ProjectMember.Key(projectId, userId)).orElse(null);
+        AccessLevel before = member == null ? null : member.getAccessLevel();
+        if (before == accessLevel) {
+            return;
+        }
+        if (member == null) {
+            members.save(new ProjectMember(projectId, userId, accessLevel));
+        } else {
+            member.changeAccessLevel(accessLevel);
+        }
+        audit.record(AuditEntry.of(AuditAction.PROJECT_MEMBER_SET, projectId)
+                .affecting(userId)
+                .changing(ACCESS_LEVEL, before, accessLevel));
         log.info("User {} gave user {} the level {} in project {}", caller.userId(), userId, accessLevel, projectId);
     }
 
@@ -49,6 +64,9 @@ public class ProjectMemberService {
         ProjectMember member = members.findById(new ProjectMember.Key(projectId, userId))
                 .orElseThrow(() -> new ResourceNotFoundException("Member"));
         members.delete(member);
+        audit.record(AuditEntry.of(AuditAction.PROJECT_MEMBER_REMOVED, projectId)
+                .affecting(userId)
+                .changing(ACCESS_LEVEL, member.getAccessLevel(), null));
         log.info("User {} removed user {} from project {}", caller.userId(), userId, projectId);
     }
 

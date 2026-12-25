@@ -1,0 +1,153 @@
+package io.github.prottayray.guardian.server.repository;
+
+import io.github.prottayray.guardian.server.enums.AuditAction;
+import io.github.prottayray.guardian.server.enums.AuditActor;
+import io.github.prottayray.guardian.server.enums.AuditObject;
+import io.github.prottayray.guardian.server.model.AuditChange;
+import io.github.prottayray.guardian.server.model.AuditEntry;
+import io.github.prottayray.guardian.server.model.AuditEvent;
+import io.github.prottayray.guardian.server.model.AuditFilter;
+import io.github.prottayray.guardian.server.model.AuditOrigin;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.StringJoiner;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Limit;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+
+// Uses SQL because entries are only added and read, never loaded to be changed.
+@Slf4j
+@Repository
+@RequiredArgsConstructor
+public class AuditEventRepository {
+
+    private static final String EVENTS_WITH_NAMES = """
+            select e.id, e.at, e.action, e.actor_type, e.actor_id, actor.display_name actor_name,
+              host(e.address) address, e.request_id, e.object_type, e.object_id,
+              case e.object_type
+                when 'USER' then affected.display_name
+                when 'PROJECT' then (select name from project where id = e.object_id)
+                when 'FLOW' then (select name from flow where id = e.object_id)
+                when 'SERVICE' then (select name from service where id = e.object_id)
+                when 'ENVIRONMENT' then (select name from environment where id = e.object_id)
+              end object_name,
+              e.affected_user_id, affected.display_name affected_user_name,
+              e.environment_id, environment.name environment_name, e.changes::text, e.publication_id
+            from audit_event e
+              left join app_user actor on actor.id = e.actor_id
+              left join app_user affected on affected.id = e.affected_user_id
+              left join environment on environment.id = e.environment_id
+            """;
+
+    private final JdbcClient jdbc;
+    private final JsonMapper jsonMapper;
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void add(AuditEntry entry, AuditOrigin origin) {
+        jdbc.sql("""
+                        insert into audit_event (
+                          action, actor_type, actor_id, address, request_id, object_type, object_id,
+                          affected_user_id, environment_id, changes, publication_id)
+                        values (?, ?::audit_actor, ?, ?::inet, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                        """)
+                .params(
+                        entry.action().name(),
+                        origin.actor().name(),
+                        origin.actorId(),
+                        origin.address(),
+                        origin.requestId(),
+                        entry.action().getObject().name(),
+                        entry.objectId(),
+                        entry.affectedUserId(),
+                        entry.environmentId(),
+                        jsonMapper.writeValueAsString(entry.changes()),
+                        entry.publicationId())
+                .update();
+        log.debug("Added {} of object {} to the audit log", entry.action(), entry.objectId());
+    }
+
+    // Everything a caller sends is bound as a parameter.
+    public List<AuditEvent> find(AuditFilter filter, long beforeId, Limit limit) {
+        StringJoiner conditions = new StringJoiner(" and ", " where ", "");
+        Map<String, Object> parameters = new HashMap<>(Map.of("beforeId", beforeId, "limit", limit.max()));
+        conditions.add("e.id < :beforeId");
+        if (!filter.actions().isEmpty()) {
+            conditions.add("e.action in (:actions)");
+            parameters.put("actions", filter.actions().stream().map(Enum::name).toList());
+        }
+        equalTo("e.actor_type::text", nameOf(filter.actorType()), conditions, parameters);
+        equalTo("e.actor_id", filter.actorId(), conditions, parameters);
+        equalTo("e.affected_user_id", filter.affectedUserId(), conditions, parameters);
+        equalTo("e.object_type", nameOf(filter.objectType()), conditions, parameters);
+        equalTo("e.object_id", filter.objectId(), conditions, parameters);
+        equalTo("e.environment_id", filter.environmentId(), conditions, parameters);
+        if (filter.from() != null) {
+            conditions.add("e.at >= :from");
+            parameters.put("from", Timestamp.from(filter.from()));
+        }
+        if (filter.to() != null) {
+            conditions.add("e.at < :to");
+            parameters.put("to", Timestamp.from(filter.to()));
+        }
+        log.debug("Searching the audit log{}", conditions);
+        return jdbc.sql(EVENTS_WITH_NAMES + conditions + " order by e.id desc limit :limit")
+                .params(parameters)
+                .query((row, number) -> toEvent(row))
+                .list();
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public long removeBefore(Instant time) {
+        long removed = jdbc.sql("select remove_audit_events(?)")
+                .param(Timestamp.from(time))
+                .query(Long.class)
+                .single();
+        log.debug("Removed {} entries of the audit log", removed);
+        return removed;
+    }
+
+    private static void equalTo(
+            String column, @Nullable Object value, StringJoiner conditions, Map<String, Object> parameters) {
+        if (value != null) {
+            String parameter = "value" + parameters.size();
+            conditions.add(column + " = :" + parameter);
+            parameters.put(parameter, value);
+        }
+    }
+
+    private static @Nullable String nameOf(@Nullable Enum<?> value) {
+        return value == null ? null : value.name();
+    }
+
+    private AuditEvent toEvent(ResultSet row) throws SQLException {
+        return new AuditEvent(
+                row.getLong("id"),
+                row.getTimestamp("at").toInstant(),
+                AuditAction.valueOf(row.getString("action")),
+                AuditActor.valueOf(row.getString("actor_type")),
+                row.getObject("actor_id", Long.class),
+                row.getString("actor_name"),
+                row.getString("address"),
+                row.getString("request_id"),
+                AuditObject.valueOf(row.getString("object_type")),
+                row.getObject("object_id", Long.class),
+                row.getString("object_name"),
+                row.getObject("affected_user_id", Long.class),
+                row.getString("affected_user_name"),
+                row.getObject("environment_id", Long.class),
+                row.getString("environment_name"),
+                List.of(jsonMapper.readValue(row.getString("changes"), AuditChange[].class)),
+                row.getObject("publication_id", Long.class));
+    }
+}

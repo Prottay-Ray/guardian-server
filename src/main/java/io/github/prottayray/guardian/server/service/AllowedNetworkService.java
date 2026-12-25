@@ -1,9 +1,12 @@
 package io.github.prottayray.guardian.server.service;
 
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.exception.StaleEditException;
 import io.github.prottayray.guardian.server.mapper.AllowedNetworkMapper;
+import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.model.AllowedNetwork;
+import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.repository.AllowedNetworkRepository;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
@@ -28,6 +31,7 @@ public class AllowedNetworkService {
     private final ManagedServiceRepository services;
     private final EnvironmentRepository environments;
     private final AllowedNetworkRepository allowedNetworks;
+    private final AuditService audit;
 
     @Transactional(readOnly = true)
     public AllowedNetworkListResponse list(ServiceEnvironment target) {
@@ -49,10 +53,16 @@ public class AllowedNetworkService {
                 .findByIdForShare(target.environmentId())
                 .orElseThrow(() -> new ResourceNotFoundException(ENVIRONMENT_RESOURCE));
         List<AllowedNetwork> networks = AllowedNetworkMapper.toNetworks(request.networks());
-        if (!AllowedNetworkMapper.revisionOf(allowedNetworks.find(target)).equals(request.revision())) {
+        List<AllowedNetwork> before = allowedNetworks.find(target);
+        if (!AllowedNetworkMapper.revisionOf(before).equals(request.revision())) {
             throw new StaleEditException("The networks were changed by someone else");
         }
         allowedNetworks.replace(target, networks, actorId);
+        audit.recordChange(
+                AuditEntry.of(AuditAction.ALLOWED_NETWORKS_REPLACED, target.serviceId())
+                        .inEnvironment(target.environmentId()),
+                AuditMapper.describe(before),
+                AuditMapper.describe(networks));
         log.info("User {} set {} allowed networks for {}", actorId, networks.size(), target);
         return AllowedNetworkMapper.toResponse(allowedNetworks.find(target));
     }

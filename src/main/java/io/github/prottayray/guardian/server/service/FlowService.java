@@ -3,10 +3,12 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.FlowStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
@@ -37,6 +39,7 @@ public class FlowService {
     private final ProjectLockService projectLocks;
     private final AccessService access;
     private final FlowResponseAssembler responses;
+    private final AuditService audit;
 
     public FlowResponse update(long flowId, UpdateFlowRequest request, SessionIdentity caller) {
         AccessLevel needed = request.isManagement() ? AccessLevel.MANAGER : AccessLevel.EDITOR;
@@ -46,21 +49,26 @@ public class FlowService {
         if (request.status() == FlowStatus.ARCHIVED) {
             requireSwitchedOff(flowId);
         }
+        Map<String, String> before = AuditMapper.describe(flow);
         if (request.projectId() != null && !request.projectId().equals(flow.getProjectId())) {
             move(flow, request.projectId(), caller);
         }
         Optional.ofNullable(request.name()).ifPresent(flow::rename);
         Optional.ofNullable(request.description()).ifPresent(flow::describe);
         Optional.ofNullable(request.status()).ifPresent(flow::changeStatus);
+        audit.recordChange(AuditAction.FLOW_UPDATED, flowId, before, AuditMapper.describe(flow));
         log.info("User {} updated flow {}: status {}", caller.userId(), flowId, flow.getStatus());
         return responses.toResponse(flows.saveAndFlush(flow), caller);
     }
 
     public void deleteDraft(long flowId, long versionId, SessionIdentity caller) {
         Flow flow = flowLocks.lockForChange(flowId, AccessLevel.EDITOR, caller);
-        versionWriter.delete(requireVersion(flowId, versionId));
+        FlowVersion draft = requireVersion(flowId, versionId);
+        versionWriter.delete(draft);
+        audit.record(AuditAction.DRAFT_DELETED, flowId, "version", draft.getVersion(), null);
         if (!versions.existsByFlowId(flowId)) {
             flows.delete(flow);
+            audit.recordChange(AuditAction.FLOW_DELETED, flowId, AuditMapper.describe(flow), Map.of());
             log.info("Deleted flow {} with its only version", flowId);
         }
     }

@@ -104,7 +104,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | Publish, except to Production | | ✓ | ✓ | ✓ |
 | Publish to Production, archive and move flows, manage people | | | ✓ | ✓ |
 | Create, change and delete projects, assign services | | | ✓ | ✓ |
-| Manage accounts, services, credentials and environments | | | | ✓ |
+| Manage accounts, services, credentials and environments, read the audit log | | | | ✓ |
 
 - `GET …/projects/{id}/members` and `…/flows/{id}/members` list the people who were added there. `…/access` lists everyone who can see the project or flow, with each reason: `ADMINISTRATOR`, `PROJECT` or `FLOW`. Both need the level Manager.
 - Something the caller cannot see is answered with 404. Something they can see but not change is answered with 403 and the `requiredLevel`.
@@ -120,6 +120,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_CONSOLE_URL` | `https://localhost:3000` | Base URL of password links |
 | `GUARDIAN_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `GUARDIAN_TRUSTED_PROXIES` | empty | Addresses and ranges of the proxies in front of Guardian, separated by commas. See [Behind a proxy](#behind-a-proxy) |
+| `GUARDIAN_AUDIT_RETENTION` | `365d` | How long the [audit log](#audit-log) keeps its entries. More than 30 days |
 | `GUARDIAN_CONSOLE_NETWORKS` | empty | Limits the console to these addresses and ranges. See [Allowed networks](#allowed-networks) |
 
 ### Behind a proxy
@@ -151,6 +152,17 @@ Two lists limit from where Guardian can be used. Both are optional, take single 
 - Health checks are never limited.
 - The networks of a service stay when its credential is rotated.
 - A range has to start at its first address. `10.1.2.3/8` is rejected, because it could mean `10.0.0.0/8` or `10.1.2.3`. So are ranges of one service that overlap.
+
+### Audit log
+
+The audit log answers who did what, when, and from where. It covers sign-ins, also failed ones, accounts, access, credentials, allowed networks, environments, services, projects, flows, finalizing and publishing. Administrators read it with `GET /api/v1/audit-events` and filter by person, action, object, environment and time.
+
+- An entry is written in the same transaction as the change, so neither exists without the other.
+- Entries can only be added. Once a day, Guardian removes those that are older than `GUARDIAN_AUDIT_RETENTION`, and records that it did. The history of publications is separate and stays.
+- It contains no password, token or secret, and no email address. For descriptions and the names of people it says that they changed, but not what they were. The address of the client is kept, because it says from where something was done. Check with your rules on personal data how long that is allowed.
+- Up to 500 failed sign-ins to existing accounts are recorded per hour, and up to 100 with an address that does not exist. After that, one entry says that others are missing. The address that somebody entered is not kept, because it could be a password in the wrong field.
+- `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`) and from what Guardian did itself (`SYSTEM`).
+- Whoever has the password of the database can still switch off its checks. To rule that out, copy the entries regularly to a system that database administrators cannot change.
 
 ### Email
 

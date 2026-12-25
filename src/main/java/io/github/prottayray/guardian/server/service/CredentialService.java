@@ -2,12 +2,14 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.CredentialStatus;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.CredentialMapper;
 import io.github.prottayray.guardian.server.model.ActorNames;
+import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.ServiceCredentialRepository;
@@ -43,6 +45,7 @@ public class CredentialService {
     private final ActorNameService actorNames;
     private final SecretEncryptionService secretEncryption;
     private final Clock clock;
+    private final AuditService audit;
 
     @Transactional(readOnly = true)
     public CursorPageResponse<CredentialResponse> list(
@@ -65,7 +68,9 @@ public class CredentialService {
             throw new ApiException(
                     ErrorCode.CONFLICT, "This environment already has an active credential, rotate it instead");
         }
-        return issue(service, environmentId, clock.instant());
+        IssuedCredentialResponse issued = issue(service, environmentId, clock.instant());
+        record(AuditAction.CREDENTIAL_ISSUED, serviceId, environmentId, null, issued.credentialId());
+        return issued;
     }
 
     public IssuedCredentialResponse rotate(long serviceId, long environmentId, long actorId) {
@@ -83,7 +88,9 @@ public class CredentialService {
         // Hibernate runs inserts before updates, which would briefly break the one-active-credential index.
         credentials.saveAndFlush(current);
         log.info("User {} rotated credential {} of service {}", actorId, current.getId(), serviceId);
-        return issue(service, environmentId, now);
+        IssuedCredentialResponse issued = issue(service, environmentId, now);
+        record(AuditAction.CREDENTIAL_ROTATED, serviceId, environmentId, current.getId(), issued.credentialId());
+        return issued;
     }
 
     public CredentialResponse revoke(long serviceId, long credentialId, long actorId) {
@@ -93,9 +100,16 @@ public class CredentialService {
                 .orElseThrow(() -> new ResourceNotFoundException("Credential"));
         if (!credential.isRevoked()) {
             credential.revoke(actorId, clock.instant());
+            record(AuditAction.CREDENTIAL_REVOKED, serviceId, credential.getEnvironmentId(), credentialId, null);
             log.info("User {} revoked credential {} of service {}", actorId, credentialId, serviceId);
         }
         return CredentialMapper.toResponse(credential, findActorNames(List.of(credential)));
+    }
+
+    private void record(
+            AuditAction action, long serviceId, long environmentId, @Nullable Long before, @Nullable Long after) {
+        audit.record(
+                AuditEntry.of(action, serviceId).inEnvironment(environmentId).changing("credentialId", before, after));
     }
 
     private ActorNames findActorNames(List<ServiceCredential> rows) {

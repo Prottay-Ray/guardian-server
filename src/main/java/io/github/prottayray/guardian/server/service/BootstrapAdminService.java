@@ -3,9 +3,12 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.constant.AdvisoryLocks;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.entity.AppUser;
+import io.github.prottayray.guardian.server.enums.AuditAction;
+import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.properties.BootstrapAdminProperties;
 import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -24,6 +27,7 @@ public class BootstrapAdminService implements ApplicationRunner {
     private final AppUserRepository users;
     private final AdvisoryLockRepository advisoryLocks;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService audit;
 
     @Override
     @Transactional
@@ -40,6 +44,7 @@ public class BootstrapAdminService implements ApplicationRunner {
         requireStrongPassword(properties.password());
         AppUser admin = users.save(AppUser.activeAdmin(
                 properties.email().trim(), properties.displayName(), passwordEncoder.encode(properties.password())));
+        audit.recordChange(AuditAction.USER_CREATED, admin.getId(), Map.of(), AuditMapper.describe(admin));
         log.info("Created bootstrap administrator {}", admin.getId());
     }
 

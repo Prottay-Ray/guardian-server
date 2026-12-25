@@ -39,6 +39,7 @@ public class FlowPublicationService {
     private final FlowResponseAssembler responses;
     private final RolloutService rollouts;
     private final DatabaseClockRepository databaseClock;
+    private final AuditService audit;
 
     public FlowResponse publish(long flowId, long environmentId, PublishRequest request, SessionIdentity caller) {
         Flow flow = lock(flowId, environmentId, caller);
@@ -106,7 +107,7 @@ public class FlowPublicationService {
             @Nullable PublicationState after,
             PublicationNote note) {
         rollouts.recordUse(setting.getFlowId(), setting.getEnvironmentId(), note.at());
-        publications.save(new FlowPublication(setting, before, after, note));
+        audit.recordPublication(publications.save(new FlowPublication(setting, before, after, note)));
         log.info(
                 "User {} changed setting {} of flow {} in environment {} from {} to {}",
                 note.actorId(),

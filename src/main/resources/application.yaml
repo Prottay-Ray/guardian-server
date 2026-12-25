@@ -90,6 +90,8 @@ guardian:
   network:
     trusted-proxies: ${GUARDIAN_TRUSTED_PROXIES:}
     console-networks: ${GUARDIAN_CONSOLE_NETWORKS:}
+  audit:
+    retention: ${GUARDIAN_AUDIT_RETENTION:365d}
   smtp:
     enabled: ${GUARDIAN_SMTP_ENABLED:false}
     host: ${GUARDIAN_SMTP_HOST:}

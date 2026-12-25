@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.exception.ApiException;
+import io.github.prottayray.guardian.server.model.AuditOrigin;
 import io.github.prottayray.guardian.server.requestdto.ForgotPasswordRequest;
 import io.github.prottayray.guardian.server.responsedto.AuthOptionsResponse;
 import java.util.Locale;
@@ -31,7 +32,7 @@ public class ForgotPasswordService {
         }
         String email = request.email().toLowerCase(Locale.ROOT);
         rateLimits.check(RateLimitedAction.FORGOT_PASSWORD, RateLimitScope.ACCOUNT, email);
-        resets.sendLink(email);
+        resets.sendLink(email, AuditOrigin.current());
         log.info("Accepted a request for a password link");
     }
 }

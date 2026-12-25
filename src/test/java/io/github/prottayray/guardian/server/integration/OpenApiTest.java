@@ -84,6 +84,7 @@ class OpenApiTest extends FlowIntegrationTest {
         String credentials = "/api/v1/services/" + serviceId + "/credentials";
         SdkClient sdk = new SdkClient(anonymous(), admin.post(credentials, IN_DEVELOPMENT));
 
+        assertMatches("/api/v1/audit-events", admin.get("/api/v1/audit-events"));
         assertMatches("/api/v1/users", admin.get("/api/v1/users"));
         assertMatches("/api/v1/services", admin.get("/api/v1/services"));
         assertMatches("/api/v1/services/{serviceId}/credentials", admin.get(credentials));

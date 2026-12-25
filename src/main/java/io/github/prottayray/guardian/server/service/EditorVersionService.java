@@ -2,8 +2,10 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.exception.StaleEditException;
+import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.model.EditedVersion;
 import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.model.FlowTarget;
@@ -12,6 +14,7 @@ import io.github.prottayray.guardian.server.model.VersionContent;
 import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,7 @@ public class EditorVersionService {
     private final FlowLockService flowLocks;
     private final FlowVersionRepository versions;
     private final FlowVersionWriter versionWriter;
+    private final AuditService audit;
 
     // Repeating a save returns the version written the first time, even if Redis missed that save.
     @Transactional
@@ -52,6 +56,7 @@ public class EditorVersionService {
 
     private FlowVersion createFlow(FlowTarget target, VersionContent content) {
         Flow flow = flows.save(new Flow(target.projectId(), target.name(), target.description()));
+        audit.recordChange(AuditAction.FLOW_CREATED, flow.getId(), Map.of(), AuditMapper.describe(flow));
         log.info("Created flow {}", flow.getId());
         return versionWriter.create(flow.getId(), FIRST_VERSION, content);
     }

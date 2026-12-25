@@ -2,10 +2,12 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.entity.Environment;
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.EntityStatus;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.mapper.EnvironmentMapper;
 import io.github.prottayray.guardian.server.model.FlowReference;
 import io.github.prottayray.guardian.server.model.SessionIdentity;
@@ -40,6 +42,7 @@ public class EnvironmentService {
     private final ServiceCredentialRepository credentials;
     private final FlowPublicationRepository publications;
     private final FlowRepository flows;
+    private final AuditService audit;
 
     @Transactional(readOnly = true)
     public EnvironmentListResponse list() {
@@ -69,6 +72,8 @@ public class EnvironmentService {
     public EnvironmentResponse create(CreateEnvironmentRequest request) {
         requireNameAvailable(request.name());
         Environment environment = environments.save(Environment.staging(request.name(), request.description()));
+        audit.recordChange(
+                AuditAction.ENVIRONMENT_CREATED, environment.getId(), Map.of(), AuditMapper.describe(environment));
         log.info("Created environment {}", environment.getId());
         return EnvironmentMapper.toResponse(environment);
     }
@@ -84,9 +89,11 @@ public class EnvironmentService {
         if (request.status() == EntityStatus.INACTIVE) {
             requireNoPublishedFlow(id);
         }
+        Map<String, String> before = AuditMapper.describe(environment);
         Optional.ofNullable(request.name()).ifPresent(environment::rename);
         Optional.ofNullable(request.description()).ifPresent(environment::describe);
         Optional.ofNullable(request.status()).ifPresent(environment::changeStatus);
+        audit.recordChange(AuditAction.ENVIRONMENT_UPDATED, id, before, AuditMapper.describe(environment));
         log.info("Updated environment {}: status {}", id, environment.getStatus());
         return EnvironmentMapper.toResponse(environments.saveAndFlush(environment));
     }
@@ -99,6 +106,7 @@ public class EnvironmentService {
                     ErrorCode.ENVIRONMENT_IN_USE, "The environment was already used, so it can only be switched off");
         }
         environments.delete(environment);
+        audit.recordChange(AuditAction.ENVIRONMENT_DELETED, id, AuditMapper.describe(environment), Map.of());
         log.info("Deleted environment {}", id);
     }
 

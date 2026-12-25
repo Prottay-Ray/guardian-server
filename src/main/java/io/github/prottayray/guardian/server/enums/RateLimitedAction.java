@@ -8,7 +8,8 @@ public enum RateLimitedAction {
     REAUTHENTICATE("reauthenticate"),
     CHANGE_PASSWORD("change-password"),
     SET_PASSWORD("set-password"),
-    FORGOT_PASSWORD("forgot-password");
+    FORGOT_PASSWORD("forgot-password"),
+    RECORD_FAILED_LOGIN("record-failed-login");
 
     private final String key;
 

@@ -129,6 +129,22 @@ class PasswordEmailTest extends IntegrationTest {
     }
 
     @Test
+    void whenPasswordIsForgotten_thenAuditLogNamesTheAddressOfTheRequest() throws Exception {
+        long userId = createUser("asha@guardian.test", "MEMBER");
+        forgot("asha@guardian.test");
+        onlyEmail();
+
+        JsonNode events = admin.get("/api/v1/audit-events?action=PASSWORD_LINK_REQUESTED")
+                .json()
+                .path("items");
+        assertThat(events.size()).isEqualTo(1);
+        assertThat(events.get(0).path("actorType").asString()).isEqualTo("UNKNOWN");
+        assertThat(events.get(0).path("affectedUserId").asLong()).isEqualTo(userId);
+        assertThat(events.get(0).path("address").asString()).isEqualTo("127.0.0.1");
+        assertThat(events.get(0).path("requestId").asString()).isNotBlank();
+    }
+
+    @Test
     void whenPasswordIsForgotten_thenUserSetsNewOne() throws Exception {
         createUser("asha@guardian.test", "MEMBER");
         ApiClient session = signIn("asha@guardian.test");

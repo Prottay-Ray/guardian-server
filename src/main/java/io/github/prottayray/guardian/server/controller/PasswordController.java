@@ -14,7 +14,7 @@ import io.github.prottayray.guardian.server.requestdto.TokenCheckRequest;
 import io.github.prottayray.guardian.server.responsedto.TokenCheckResponse;
 import io.github.prottayray.guardian.server.security.RateLimited;
 import io.github.prottayray.guardian.server.service.ForgotPasswordService;
-import io.github.prottayray.guardian.server.service.PasswordLinkService;
+import io.github.prottayray.guardian.server.service.PasswordRedemptionService;
 import io.github.prottayray.guardian.server.service.PasswordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PasswordController {
 
     private final PasswordService passwordService;
-    private final PasswordLinkService passwordLinkService;
+    private final PasswordRedemptionService passwordRedemptionService;
     private final ForgotPasswordService forgotPasswordService;
 
     @PostMapping(ApiPaths.AUTH + "/change-password")
@@ -69,7 +69,7 @@ public class PasswordController {
     @SecurityRequirements
     @ApiErrors({ErrorCode.INVALID_PASSWORD_TOKEN, ErrorCode.INVALID_PASSWORD_CODE})
     void set(@Valid @RequestBody SetPasswordRequest request) {
-        passwordLinkService.redeem(request);
+        passwordRedemptionService.redeem(request);
     }
 
     @PostMapping(ApiPaths.SET_PASSWORD_CHECK)
@@ -77,6 +77,6 @@ public class PasswordController {
     @Operation(operationId = "checkPasswordLink", summary = "Check whether a link to set a password still works")
     @SecurityRequirements
     TokenCheckResponse checkToken(@Valid @RequestBody TokenCheckRequest request) {
-        return passwordLinkService.check(request);
+        return passwordRedemptionService.check(request);
     }
 }

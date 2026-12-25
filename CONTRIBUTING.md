@@ -64,6 +64,10 @@ Dependabot suggests updates once a week. It does not update `buildscript-gradle.
 
 `AccessService` decides who may do what in projects and flows, and `@AdminOnly` marks what only administrators may do. `AuthorizationTest` fails when an endpoint has no access rule.
 
+## Audit log
+
+Every change that lasts records an `AuditAction` through `AuditService`, in the transaction of the change. `AuditMapper` says which fields of an entity are kept. Never add a secret, a password, a token or an email address. `AuditLogTest` fails when an endpoint is missing in its lists, or an action is never recorded. The names of the actions are part of the API and never change.
+
 ## Data model
 
 [docs/data-model.md](docs/data-model.md) describes the tables and what the database guarantees. A migration that adds or changes a table updates it.

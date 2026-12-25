@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.Stage;
 import io.github.prottayray.guardian.server.entity.StageConnector;
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
@@ -35,9 +36,11 @@ public class FlowVersionWriter {
     private final FlowVersionRepository versions;
     private final StageRepository stages;
     private final StageConnectorRepository connectors;
+    private final AuditService audit;
 
     public FlowVersion create(long flowId, int number, VersionContent content) {
         FlowVersion version = write(new FlowVersion(flowId, number, content), content);
+        record(version);
         log.info("Created version {} of flow {} as {}", number, flowId, version.getStatus());
         return version;
     }
@@ -47,6 +50,7 @@ public class FlowVersionWriter {
         version.revise(content);
         stages.deleteByVersion(version.getId());
         FlowVersion saved = write(version, content);
+        record(saved);
         log.info("Updated flow version {} to revision {} as {}", saved.getId(), saved.getRevision(), saved.getStatus());
         return saved;
     }
@@ -56,6 +60,11 @@ public class FlowVersionWriter {
         versions.delete(version);
         versions.flush();
         log.info("Deleted draft version {} of flow {}", version.getVersion(), version.getFlowId());
+    }
+
+    private void record(FlowVersion version) {
+        AuditAction action = version.isFinalized() ? AuditAction.VERSION_FINALIZED : AuditAction.DRAFT_SAVED;
+        audit.record(action, version.getFlowId(), "version", null, version.getVersion());
     }
 
     // The database rejects changes to the graph of a finalized version, so the status changes last.

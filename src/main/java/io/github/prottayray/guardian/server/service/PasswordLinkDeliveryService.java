@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.AppUser;
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.PasswordLinkDelivery;
 import io.github.prottayray.guardian.server.enums.UserRole;
@@ -8,6 +9,8 @@ import io.github.prottayray.guardian.server.enums.UserStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.PasswordLinkMapper;
+import io.github.prottayray.guardian.server.model.AuditEntry;
+import io.github.prottayray.guardian.server.model.AuditOrigin;
 import io.github.prottayray.guardian.server.model.PasswordLink;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import io.github.prottayray.guardian.server.requestdto.CreateUserRequest;
@@ -31,6 +34,7 @@ public class PasswordLinkDeliveryService {
     private final PasswordLinkService links;
     private final PasswordEmailService passwordEmails;
     private final EmailService emails;
+    private final AuditService audit;
 
     // Adding an administrator needs a recent sign-in. So does adding anyone with email, because that sends out a
     // working link.
@@ -48,6 +52,7 @@ public class PasswordLinkDeliveryService {
         if (user.getStatus() == UserStatus.INACTIVE) {
             throw new ApiException(ErrorCode.CONFLICT, "An inactive user cannot receive a password link");
         }
+        audit.recordSeparately(AuditEntry.of(AuditAction.PASSWORD_LINK_CREATED, userId), AuditOrigin.current());
         if (!emails.isEnabled()) {
             return PasswordLinkMapper.toResponse(links.issue(user), PasswordLinkDelivery.EMAIL_DISABLED);
         }

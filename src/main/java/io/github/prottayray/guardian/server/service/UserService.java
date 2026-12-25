@@ -1,12 +1,15 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.AppUser;
+import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
+import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.mapper.UserMapper;
+import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import io.github.prottayray.guardian.server.requestdto.CreateUserRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
@@ -16,6 +19,7 @@ import io.github.prottayray.guardian.server.responsedto.UserResponse;
 import jakarta.servlet.http.HttpSession;
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +38,7 @@ public class UserService {
     private final AppUserRepository users;
     private final SessionService sessionService;
     private final Clock clock;
+    private final AuditService audit;
 
     public CursorPageResponse<UserResponse> list(CursorPageRequest page) {
         List<AppUser> rows = users.findByIdGreaterThanOrderByIdAsc(page.idAfterCursor(), page.fetchLimit());
@@ -51,6 +56,7 @@ public class UserService {
     public UserResponse create(CreateUserRequest request) {
         requireEmailAvailable(request.email());
         AppUser user = users.save(AppUser.invited(request.email(), request.displayName(), request.role()));
+        audit.recordChange(AuditAction.USER_CREATED, user.getId(), Map.of(), AuditMapper.describe(user));
         log.info("Invited user {} as {}", user.getId(), user.getRole());
         return UserMapper.toResponse(user);
     }
@@ -75,8 +81,10 @@ public class UserService {
             throw new ApiException(
                     ErrorCode.LAST_ADMIN, "The last active administrator cannot be demoted or deactivated");
         }
+        Map<String, String> before = AuditMapper.describe(user);
         user.changeAccess(role, status);
         Optional.ofNullable(request.displayName()).ifPresent(user::rename);
+        audit.recordChange(AuditAction.USER_UPDATED, id, before, AuditMapper.describe(user));
         log.info("Updated user {}: role {}, status {}", id, role, status);
         return UserMapper.toResponse(users.saveAndFlush(user));
     }
@@ -84,6 +92,7 @@ public class UserService {
     @Transactional
     public void recordLogin(long id) {
         users.recordLogin(id, clock.instant());
+        audit.record(AuditEntry.of(AuditAction.SIGNED_IN, id));
         log.info("User {} logged in", id);
     }
 
