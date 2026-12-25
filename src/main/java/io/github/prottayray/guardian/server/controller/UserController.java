@@ -1,15 +1,21 @@
 package io.github.prottayray.guardian.server.controller;
 
 import io.github.prottayray.guardian.server.constant.ApiPaths;
+import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.model.ApiErrors;
 import io.github.prottayray.guardian.server.requestdto.CreateUserRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateUserRequest;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
 import io.github.prottayray.guardian.server.responsedto.InvitedUserResponse;
+import io.github.prottayray.guardian.server.responsedto.PasswordLinkResponse;
 import io.github.prottayray.guardian.server.responsedto.UserResponse;
 import io.github.prottayray.guardian.server.security.AdminOnly;
+import io.github.prottayray.guardian.server.security.RequiresRecentAuthentication;
 import io.github.prottayray.guardian.server.service.PasswordLinkDeliveryService;
 import io.github.prottayray.guardian.server.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Users", description = "Accounts of people, for administrators")
 @RestController
 @RequestMapping(ApiPaths.USERS)
 @AdminOnly
@@ -34,23 +41,48 @@ public class UserController {
     private final PasswordLinkDeliveryService deliveryService;
 
     @GetMapping
+    @Operation(operationId = "listUsers", summary = "List all users")
+    @ApiErrors(ErrorCode.INVALID_CURSOR)
     CursorPageResponse<UserResponse> list(@ParameterObject @Valid CursorPageRequest page) {
         return userService.list(page);
     }
 
     @GetMapping("/{id}")
+    @Operation(operationId = "getUser", summary = "Get a user")
     UserResponse get(@PathVariable long id) {
         return userService.get(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            operationId = "inviteUser",
+            summary = "Add a user and create a link to set the password",
+            description = "Adding an administrator, or sending the link by email, needs a recently confirmed password.")
+    @ApiErrors(ErrorCode.REAUTHENTICATION_REQUIRED)
     InvitedUserResponse create(HttpSession session, @Valid @RequestBody CreateUserRequest request) {
         return deliveryService.invite(request, session);
     }
 
     @PatchMapping("/{id}")
+    @Operation(
+            operationId = "updateUser",
+            summary = "Change the name, role or status of a user",
+            description =
+                    "A change of role or status needs a recently confirmed password and ends the sessions of the user.")
+    @ApiErrors({ErrorCode.REAUTHENTICATION_REQUIRED, ErrorCode.LAST_ADMIN})
     UserResponse update(@PathVariable long id, HttpSession session, @Valid @RequestBody UpdateUserRequest request) {
         return userService.update(id, request, session);
+    }
+
+    @PostMapping("/{id}/password-link")
+    @RequiresRecentAuthentication
+    @Operation(
+            operationId = "createPasswordLink",
+            summary = "Create a link with which a user sets a password",
+            description =
+                    "Earlier links of the user stop working. The link is sent by email, or returned when email is not set up.")
+    PasswordLinkResponse createPasswordLink(@PathVariable long id) {
+        return deliveryService.sendLink(id);
     }
 }

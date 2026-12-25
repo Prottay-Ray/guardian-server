@@ -69,7 +69,6 @@ logging:
     correlation: "[%X{requestId:-}] "
 
 springdoc:
-  show-login-endpoint: true
   model-converters:
     java-nullable-property-customizer:
       enabled: true

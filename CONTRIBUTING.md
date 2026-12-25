@@ -66,7 +66,14 @@ Dependabot suggests updates once a week. It does not update `buildscript-gradle.
 
 ## OpenAPI
 
-Every field of a response is required in the OpenAPI document, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed. Types used in both directions, such as `FlowGraph`, have a separate request schema with the suffix `Input`, where fields can be left out.
+The console generates its types from the OpenAPI document at `/v3/api-docs`, so the document has to be right.
+
+- Every endpoint has an `@Operation` with an ID and a summary. The ID is part of the API: it says what the endpoint does, is unique, and does not change.
+- Every field of a response is required, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed.
+- Types used in both directions, such as `FlowGraph`, have a separate request schema with the suffix `Input`, where fields can be left out.
+- `@ApiErrors` names the errors that are particular to an endpoint. Those that follow from its parameters and access rules are added by `ErrorResponseConfig`. When an error has additional fields, describe them in `ProblemSchemas`.
+
+Every API test compares the errors it receives with the document, and fails when one is missing.
 
 ## Logging
 

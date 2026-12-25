@@ -20,7 +20,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /*
- * Responses always contain every field, so all their fields are documented as required.
+ * Responses always contain every field, so all their fields are documented as required. Errors differ, and
+ * ProblemSchemas describes them.
  * Requests may omit fields, so a schema used in both directions is copied for requests, for example
  * FlowGraph as FlowGraphInput. Which fields can be null comes from @Nullable.
  */
@@ -31,6 +32,7 @@ public class ResponseSchemaConfig {
 
     private static final String REQUEST_SUFFIX = "Input";
     private static final String NULL_TYPE = "null";
+    private static final String SUCCESS = "2";
 
     @Bean
     OpenApiCustomizer requiredResponseFields() {
@@ -87,8 +89,9 @@ public class ResponseSchemaConfig {
 
     private static List<Schema<?>> responseSchemas(OpenAPI document) {
         return operations(document)
-                .flatMap(operation -> operation.getResponses().values().stream())
-                .flatMap(response -> schemasOf(response.getContent()))
+                .flatMap(operation -> operation.getResponses().entrySet().stream())
+                .filter(response -> response.getKey().startsWith(SUCCESS))
+                .flatMap(response -> schemasOf(response.getValue().getContent()))
                 .toList();
     }
 

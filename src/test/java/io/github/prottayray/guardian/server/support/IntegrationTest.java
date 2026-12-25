@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.support;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,6 +43,19 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void resetState() {
+        clearStores();
+        if (!ErrorDocumentation.isLoaded()) {
+            ErrorDocumentation.load(signedInAs("ADMIN").get("/v3/api-docs").json());
+            clearStores();
+        }
+    }
+
+    @AfterEach
+    void verifyThatErrorsAreDocumented() {
+        ErrorDocumentation.verify();
+    }
+
+    private void clearStores() {
         jdbc.sql("truncate app_user, service, flow, flow_version restart identity cascade")
                 .update();
         jdbc.sql("""

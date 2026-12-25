@@ -22,6 +22,13 @@ plugins {
 group = "io.github.prottayray"
 version = "1.0.0-SNAPSHOT"
 
+// The OpenAPI document names the version. The time is left out, because it would make every build different.
+springBoot {
+    buildInfo {
+        excludes.add("time")
+    }
+}
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(17)

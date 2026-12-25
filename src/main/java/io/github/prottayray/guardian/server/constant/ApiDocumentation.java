@@ -2,6 +2,19 @@ package io.github.prottayray.guardian.server.constant;
 
 public final class ApiDocumentation {
 
+    public static final String SESSION = "session";
+    public static final String SDK_SIGNATURE = "sdkSignature";
+    public static final String SIGN_IN = "Sign-in";
+
+    public static final String OVERVIEW = """
+            The API of Guardian for the console and the SDK.
+
+            The console signs in and sends the session cookie. Every request except GET also needs the value of the \
+            cookie `XSRF-TOKEN` in the header `X-XSRF-TOKEN`. The SDK signs its requests instead.
+
+            Errors are problem documents (RFC 9457). Tell them apart by `code`, not by their text. \
+            Something the caller cannot see is answered with 404. Every response has an `X-Request-ID`.""";
+
     public static final String PULL_SUMMARY = "Pull the flow versions that involve the calling service";
 
     public static final String PULL_DESCRIPTION = """

@@ -95,7 +95,9 @@ public class ApiClient {
         try {
             HttpResponse<String> response = http.send(request.build(), BodyHandlers.ofString());
             JsonNode json = response.body().isBlank() ? JSON.createObjectNode() : JSON.readTree(response.body());
-            return new Response(response.statusCode(), json, response.headers());
+            Response received = new Response(response.statusCode(), json, response.headers());
+            ErrorDocumentation.record(method, path, received);
+            return received;
         } catch (IOException exception) {
             throw new IllegalStateException(exception);
         } catch (InterruptedException exception) {

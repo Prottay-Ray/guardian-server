@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,63 @@ class OpenApiTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenEndpointIsDocumented_thenItHasStableIdAndTagAndSummary() {
+        List<String> ids = operations()
+                .map(operation -> operation.path("operationId").asString(""))
+                .toList();
+
+        // A generated ID ends with a number, and changes when another endpoint is added.
+        assertThat(ids).doesNotHaveDuplicates().hasSizeGreaterThan(60).allMatch(id -> id.matches("[a-z][A-Za-z]+"));
+        assertThat(operations()).allSatisfy(operation -> {
+            assertThat(operation.path("summary").asString("")).isNotBlank();
+            assertThat(operation.path("tags").toString())
+                    .doesNotContain("controller")
+                    .isNotEqualTo("[]");
+        });
+        assertThat(document.path("info").path("version").asString()).matches("\\d+\\.\\d+\\.\\d+.*");
+    }
+
+    @Test
+    void whenErrorHasDetails_thenItsCodeSelectsTheSchema() {
+        assertThat(properties("FlowInvalidProblem").path("code").path("enum").toString())
+                .isEqualTo("[\"FLOW_INVALID\"]");
+        assertThat(properties("FlowInvalidProblem")
+                        .path("errors")
+                        .path("items")
+                        .path("$ref")
+                        .asString())
+                .isEqualTo(REFERENCE_PREFIX + "ValidationIssue");
+        assertThat(required("FlowInvalidProblem")).contains("errors", "warnings");
+        assertThat(properties("InvalidRequestProblem")
+                        .path("errors")
+                        .path("items")
+                        .path("properties")
+                        .propertyNames())
+                .containsExactlyInAnyOrder("field", "message");
+        assertThat(required("AccessDeniedProblem")).doesNotContain("requiredLevel");
+        assertThat(properties("Problem").path("code").path("enum").toString())
+                .contains("STALE_EDIT")
+                .doesNotContain("FLOW_INVALID");
+    }
+
+    @Test
+    void whenEndpointNeedsNoSession_thenTheDocumentSaysSo() {
+        assertThat(document.path("security").toString()).isEqualTo("[{\"session\":[]}]");
+        assertThat(operations()
+                        .filter(operation -> operation.has("security")
+                                && operation.path("security").isEmpty())
+                        .map(operation -> operation.path("operationId").asString()))
+                .containsExactlyInAnyOrder(
+                        "login",
+                        "logout",
+                        "getCsrfToken",
+                        "getSignInOptions",
+                        "requestPasswordLink",
+                        "setPassword",
+                        "checkPasswordLink");
+    }
+
+    @Test
     void whenUserIsAdded_thenResponseMatchesTheDocument() {
         Map<String, String> user = Map.of("email", "new@guardian.test", "displayName", "New", "role", "MEMBER");
 
@@ -175,6 +233,10 @@ class OpenApiTest extends FlowIntegrationTest {
                 .path("200")
                 .path("content");
         return content.values().iterator().next().path("schema");
+    }
+
+    private Stream<JsonNode> operations() {
+        return document.path("paths").values().stream().flatMap(path -> path.values().stream());
     }
 
     private JsonNode resolve(JsonNode schema) {

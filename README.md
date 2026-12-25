@@ -152,9 +152,11 @@ Endpoints are under `/api/v1`.
 
 1. `GET /api/v1/auth/csrf` sets the `XSRF-TOKEN` cookie. Send its value as `X-XSRF-TOKEN` on every write.
 2. `POST /api/v1/auth/login` takes form fields `email` and `password` and returns 204. The CSRF token changes at login, so call `/auth/csrf` again.
-3. `POST /api/v1/auth/logout` returns 204. Spring Security handles it, so it does not appear in the OpenAPI document.
+3. `POST /api/v1/auth/logout` returns 204.
 
-Errors are `application/problem+json` with a stable `code`. Lists take `limit` and `cursor` and return `nextCursor`.
+The OpenAPI document at `/v3/api-docs` describes every endpoint with the errors it can answer with. `/swagger-ui.html` shows it as a page. Both need a session.
+
+Errors are `application/problem+json` with a stable `code`, and some codes have additional fields. Lists take `limit` and `cursor` and return `nextCursor`.
 
 `GET /api/v1/flows` can also be searched, filtered and sorted. Filters combine with AND.
 
