@@ -23,7 +23,9 @@ public final class ApiPaths {
     public static final String FLOW_SETTINGS = FLOWS + "/{flowId}/environments/{environmentId}/settings";
     public static final String FLOW_MEMBERS = FLOWS + "/{flowId}";
     public static final String EDITOR_SESSIONS = "/api/v1/editor-sessions";
-    public static final String SDK_FLOW_VERSIONS = "/sdk/v1/flow-versions";
+    public static final String SDK = "/sdk/v1";
+    public static final String SDK_FLOWS = SDK + "/flows";
+    public static final String SDK_FLOW_VERSIONS = SDK + "/flow-versions";
 
     public static final String ACTUATOR = "/actuator";
     public static final String HEALTH_PATTERN = ACTUATOR + "/health/**";

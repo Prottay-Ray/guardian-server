@@ -39,13 +39,13 @@ class AudienceTest extends FlowIntegrationTest {
         for (String team : List.of("team-a", "team-c")) {
             JsonNode page = pull(team);
             assertThat(page.path("audienceId").asString()).isEqualTo(team);
-            assertThat(versions(page)).containsExactly(1, 2);
+            assertThat(versions(page)).containsExactly(id(second), id(first));
             assertThat(flow(page).path("publishedVersionId").asLong()).isEqualTo(id(second));
             assertThat(flow(page).path("enforcementMode").asString()).isEqualTo("ENFORCE");
         }
         for (String other : new String[] {"team-b", null}) {
             JsonNode page = pull(other);
-            assertThat(versions(page)).containsExactly(1);
+            assertThat(versions(page)).containsExactly(id(first));
             assertThat(flow(page).path("publishedVersionId").asLong()).isEqualTo(id(first));
             assertThat(flow(page).path("enforcementMode").asString()).isEqualTo("MONITOR");
         }
@@ -55,7 +55,7 @@ class AudienceTest extends FlowIntegrationTest {
     void whenFlowIsOnlyPublishedToAudience_thenOthersDoNotReceiveIt() {
         publish(first, STAGING, "team-a");
 
-        assertThat(versions(pull("team-a"))).containsExactly(1);
+        assertThat(versions(pull("team-a"))).containsExactly(id(first));
         assertThat(versions(pull("team-b"))).isEmpty();
         assertThat(versions(pull(null))).isEmpty();
     }
@@ -114,7 +114,7 @@ class AudienceTest extends FlowIntegrationTest {
         assertThat(publish(first, PRODUCTION).status()).isEqualTo(201);
 
         SdkClient sdk = new SdkClient(anonymous(), issue(PRODUCTION), "team-a");
-        assertThat(versions(sdk.pull(null).json())).containsExactly(1);
+        assertThat(versions(sdk.pull(null).json())).containsExactly(id(first));
     }
 
     @Test
@@ -155,7 +155,7 @@ class AudienceTest extends FlowIntegrationTest {
         assertThat(versions(pull("team-a"))).isEmpty();
         JsonNode development =
                 new SdkClient(anonymous(), issue(DEVELOPMENT)).pull(null).json();
-        assertThat(versions(development)).containsExactly(1);
+        assertThat(versions(development)).containsExactly(id(first));
         assertThat(development.path("environment").path("type").asString()).isEqualTo("DEVELOPMENT");
     }
 
@@ -182,14 +182,15 @@ class AudienceTest extends FlowIntegrationTest {
         return response.json();
     }
 
-    private static List<Integer> versions(JsonNode page) {
-        return StreamSupport.stream(page.path("items").spliterator(), false)
-                .map(item -> item.path("version").asInt())
+    private static List<Long> versions(JsonNode page) {
+        return StreamSupport.stream(page.path("flows").spliterator(), false)
+                .flatMap(flow -> StreamSupport.stream(flow.path("versionIds").spliterator(), false))
+                .map(JsonNode::asLong)
                 .toList();
     }
 
     private static JsonNode flow(JsonNode page) {
-        return page.path("items").get(0).path("flow");
+        return page.path("flows").get(0);
     }
 
     private static long id(ApiClient.Response version) {

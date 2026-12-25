@@ -262,19 +262,23 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 - Every change takes an optional `comment` for the history.
 - `PUT` and `remove` need the `revision` that the caller has seen. If someone else changed the setting, the answer is 409 `STALE_EDIT`.
 - An audience can be in one setting per flow and environment. A second one is rejected with 409 `SETTING_EXISTS`.
-- New runs use a newly published version after 60 seconds, so that every service has loaded it by then. `effectiveAt` in the setting is that time. A version that was published there earlier is used at once, and so is a change of the mode or the switch.
+- New runs use a newly published version after 60 seconds, so that every service has loaded it by then. `effectiveAt` in the setting is that time. Going back to a version that the services still have works at once, and so does a change of the mode or the switch. They have a version for 31 days after it was replaced.
 - `GET /api/v1/flows/{id}` contains all settings of the flow, and `/publications` their history. Each entry has the `settingId` it belongs to, also after the setting was removed.
 
 ### SDK
 
-`GET /sdk/v1/flow-versions?limit=&cursor=` returns every version that was ever published for the caller and has a stage in the calling service.
+| Request | Returns |
+|---|---|
+| `GET /sdk/v1/flows` | The settings of all flows for the caller. They are small, so an SDK asks for them again and again |
+| `GET /sdk/v1/flow-versions?ids=42,41` | Up to 100 versions with their stages. A version never changes, so an SDK asks for each one once |
 
 - The credential decides the environment. Versions that were only published elsewhere are never returned.
-- `X-Audience-ID` is optional. With it, versions published to this audience are returned too.
-- `flow` contains the setting for the caller: `enabled`, `enforcementMode` and `publishedVersionId`. A flow without a setting for the caller is not returned.
-- New runs use `publishedVersionId` from `flow.effectiveAt` on. Until then they use `flow.previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.
-- Send the `ETag` back as `If-None-Match` on the first page to get 304 when nothing changed.
-- On 409 `SNAPSHOT_CHANGED`, discard the pages and restart without a cursor.
+- `X-Audience-ID` is optional. With it, the setting of this audience applies when it has its own.
+- Each flow has `enabled`, `enforcementMode` and `publishedVersionId`. A flow without a setting for the caller is not returned, and neither is one that the calling service has no stage in.
+- New runs use `publishedVersionId` from `effectiveAt` on. Until then they use `previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.
+- `versionIds` are the versions with a stage in the calling service that a run can still use: those of the current setting, and those that were replaced less than 31 days ago.
+- Send the `ETag` of `/flows` back as `If-None-Match` to get 304 when nothing changed.
+- `/flow-versions` leaves out an ID that the caller may not load. Ask for `/flows` again in that case.
 
 Every request is signed:
 

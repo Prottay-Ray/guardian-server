@@ -6,8 +6,13 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class SdkClient {
+
+    private static final String FLOWS = "/sdk/v1/flows";
+    private static final String VERSIONS = "/sdk/v1/flow-versions";
 
     private final ApiClient http;
     private final String serviceName;
@@ -35,18 +40,29 @@ public class SdkClient {
     public ApiClient.Response pull(String query, Map<String, String> extraHeaders) {
         Map<String, String> headers = sign("GET", query, "", System.currentTimeMillis(), newNonce());
         headers.putAll(extraHeaders);
-        return http.get(path(query), headers);
+        return http.get(withQuery(FLOWS, query), headers);
+    }
+
+    public ApiClient.Response load(Object... versionIds) {
+        String query = "ids=" + Stream.of(versionIds).map(Object::toString).collect(Collectors.joining(","));
+        String target = withQuery(VERSIONS, query);
+        return http.get(target, signTarget("GET", target, "", System.currentTimeMillis(), newNonce()));
     }
 
     public ApiClient.Response send(String method, String query, String body, Map<String, String> headers) {
-        return http.send(method, path(query), body, null, headers);
+        return http.send(method, withQuery(FLOWS, query), body, null, headers);
     }
 
     public Map<String, String> sign(String method, String query, String body, long timestamp, String nonce) {
+        return signTarget(method, withQuery(FLOWS, query), body, timestamp, nonce);
+    }
+
+    private Map<String, String> signTarget(String method, String target, String body, long timestamp, String nonce) {
+        String[] pathAndQuery = target.split("\\?", 2);
         SignedRequest request = new SignedRequest(
                 method,
-                "/sdk/v1/flow-versions",
-                query,
+                pathAndQuery[0],
+                pathAndQuery.length > 1 ? pathAndQuery[1] : null,
                 body.getBytes(StandardCharsets.UTF_8),
                 serviceName,
                 credentialId,
@@ -71,7 +87,7 @@ public class SdkClient {
         return UUID.randomUUID().toString();
     }
 
-    private static String path(String query) {
-        return "/sdk/v1/flow-versions" + (query == null ? "" : "?" + query);
+    private static String withQuery(String path, String query) {
+        return path + (query == null ? "" : "?" + query);
     }
 }

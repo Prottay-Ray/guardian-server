@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
 import tools.jackson.databind.JsonNode;
 
@@ -115,6 +116,13 @@ public abstract class FlowIntegrationTest extends IntegrationTest {
         assertThat(change(flowId, setting(flowId, DEVELOPMENT), Map.of("enabled", false))
                         .status())
                 .isEqualTo(200);
+    }
+
+    protected static List<Long> versionIds(JsonNode configuration) {
+        return StreamSupport.stream(configuration.path("flows").spliterator(), false)
+                .flatMap(flow -> StreamSupport.stream(flow.path("versionIds").spliterator(), false))
+                .map(JsonNode::asLong)
+                .toList();
     }
 
     protected JsonNode setting(long flowId, long environmentId, String... audienceIds) {

@@ -28,6 +28,7 @@ erDiagram
     environment ||--o{ flow_setting : has
     flow_version ||--o{ flow_setting : "is run by"
     flow_setting ||--|{ flow_setting_audience : "is for"
+    flow_version ||--o{ flow_version_delivery : "is delivered by"
     flow ||--o{ flow_publication : "has history"
 
     app_user {
@@ -105,6 +106,11 @@ erDiagram
         timestamptz effective_at
         bigint previous_version_id
     }
+    flow_version_delivery {
+        text audience_id
+        timestamptz delivered_since
+        timestamptz last_used_at
+    }
     flow_publication {
         bigint setting_id
         text comment
@@ -147,6 +153,7 @@ erDiagram
 |---|---|
 | `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. |
 | `flow_setting_audience` | Who the setting is for: audiences, or the empty ID for the whole environment. `effective_at` says from when they start new runs with the version, and `previous_version_id` what they use until then |
+| `flow_version_delivery` | The versions that services can load in an environment, for the whole of it or for an audience. `last_used_at` is when new runs used the version last, as of the latest change. A row is needed while the setting uses the version, and for 31 days after that, because a run ends after 30. `delivered_since` decides whether going back to the version works at once |
 | `flow_publication` | The history. Each entry has the state of a setting before and after a change. The first entry of a setting has no state before, and the entry of its removal has none after. `setting_id` is not a foreign key, because the entries stay when the setting is removed |
 
 The times are stored, not calculated from the history, because a delivery has to be fast and must not change by itself. They belong to an audience and not to the setting, because an audience that joins a setting may still have to load its version. Each audience has its own row, so the primary key is enough to keep it in one setting.

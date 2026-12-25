@@ -9,9 +9,8 @@ import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -32,12 +31,16 @@ class ConfigurationPullTest extends FlowIntegrationTest {
                 BookingFlow.withStage(BookingFlow.graph(payments), CREATE, stage -> onService(stage, serviceId));
         long versionId = publishNew("Booking", graph);
 
-        JsonNode page = sdk.pull(null).json();
+        JsonNode settings = sdk.pull(null).json();
+        JsonNode flow = settings.path("flows").get(0);
+        JsonNode page = sdk.load(versionId).json();
         JsonNode item = page.path("items").get(0);
 
-        assertThat(page.path("contractVersion").asString()).isEqualTo("1");
+        assertThat(settings.path("contractVersion").asString()).isEqualTo("1");
+        assertThat(flow.path("publishedVersionId").asLong()).isEqualTo(versionId);
+        assertThat(versionIds(settings)).containsExactly(versionId);
         assertThat(item.path("flowVersionId").asLong()).isEqualTo(versionId);
-        assertThat(item.path("flow").path("publishedVersionId").asLong()).isEqualTo(versionId);
+        assertThat(item.path("flowId")).isEqualTo(flow.path("id"));
         assertThat(item.path("stages").size()).isEqualTo(5);
         assertThat(item.path("connectors").size()).isEqualTo(4);
         assertThat(item.path("stages").get(0).path("serviceName").asString()).isEqualTo("booking");
@@ -53,19 +56,17 @@ class ConfigurationPullTest extends FlowIntegrationTest {
 
     @Test
     void whenVersionWasNeverPublished_thenItIsNotDelivered() {
-        finalizeNewFlow("Finalized", BookingFlow.graph(serviceId));
+        ApiClient.Response finalized = finalizeNewFlow("Finalized", BookingFlow.graph(serviceId));
         String draft = openNewFlow("Draft");
         putGraph(draft, 0, BookingFlow.graph(serviceId));
         save(draft, 1);
 
-        assertThat(sdk.pull(null).json().path("items").size()).isZero();
+        assertNothingIsDelivered(finalized.json().path("id").asLong());
     }
 
     @Test
     void whenFlowDoesNotInvolveService_thenItIsNotDelivered() {
-        publishNew("Payments", BookingFlow.graph(createService("payments")));
-
-        assertThat(sdk.pull(null).json().path("items").size()).isZero();
+        assertNothingIsDelivered(publishNew("Payments", BookingFlow.graph(createService("payments"))));
     }
 
     @Test
@@ -76,49 +77,29 @@ class ConfigurationPullTest extends FlowIntegrationTest {
                 finalizeNextVersion(first.json().path("flowId").asLong(), BookingFlow.graph(serviceId));
         publish(second);
 
-        JsonNode items = sdk.pull(null).json().path("items");
+        JsonNode settings = sdk.pull(null).json();
 
-        assertThat(items.size()).isEqualTo(2);
-        for (JsonNode item : items) {
-            assertThat(item.path("flow").path("publishedVersionId").asLong())
-                    .isEqualTo(second.json().path("id").asLong());
-        }
+        long firstId = first.json().path("id").asLong();
+        long secondId = second.json().path("id").asLong();
+        assertThat(settings.path("flows").get(0).path("publishedVersionId").asLong())
+                .isEqualTo(secondId);
+        assertThat(versionIds(settings)).containsExactly(secondId, firstId);
+        assertThat(sdk.load(firstId, secondId).json().path("items").size()).isEqualTo(2);
     }
 
     @Test
-    void whenResultsSpanPages_thenCursorReturnsEveryVersionOnce() {
-        List<Long> published = new ArrayList<>();
-        for (int index = 0; index < 5; index++) {
-            published.add(publishNew("Flow " + index, BookingFlow.graph(serviceId)));
-        }
+    void whenServiceIsNoLongerInTheFlow_thenItStillReceivesTheVersionItWasIn() {
+        ApiClient.Response first = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        publish(first);
+        ApiClient.Response second =
+                finalizeNextVersion(first.json().path("flowId").asLong(), BookingFlow.graph(createService("payments")));
+        publish(second);
 
-        List<Long> pulled = new ArrayList<>();
-        String cursor = null;
-        int pages = 0;
-        do {
-            JsonNode page = sdk.pull("limit=2" + (cursor == null ? "" : "&cursor=" + cursor))
-                    .json();
-            page.path("items")
-                    .forEach(item -> pulled.add(item.path("flowVersionId").asLong()));
-            cursor = page.path("nextCursor").isNull()
-                    ? null
-                    : page.path("nextCursor").asString();
-            pages++;
-        } while (cursor != null && pages < 10);
+        JsonNode settings = sdk.pull(null).json();
 
-        assertThat(pulled).isEqualTo(published);
-        assertThat(pages).isEqualTo(3);
-    }
-
-    @Test
-    void whenPublicationHappensMidPull_thenCursorIsRejected() {
-        publishNew("First", BookingFlow.graph(serviceId));
-        publishNew("Second", BookingFlow.graph(serviceId));
-        String cursor = sdk.pull("limit=1").json().path("nextCursor").asString();
-
-        publishNew("Third", BookingFlow.graph(serviceId));
-
-        assertThat(sdk.pull("limit=1&cursor=" + cursor).code()).isEqualTo("SNAPSHOT_CHANGED");
+        assertThat(settings.path("flows").get(0).path("publishedVersionId"))
+                .isEqualTo(second.json().path("id"));
+        assertThat(versionIds(settings)).containsExactly(first.json().path("id").asLong());
     }
 
     @Test
@@ -138,19 +119,23 @@ class ConfigurationPullTest extends FlowIntegrationTest {
         switchOff(flowId);
         ApiClient.Response changed = sdk.pull(null, condition);
         assertThat(changed.status()).isEqualTo(200);
-        assertThat(changed.json()
-                        .path("items")
-                        .get(0)
-                        .path("flow")
-                        .path("enabled")
-                        .asBoolean())
+        assertThat(changed.json().path("flows").get(0).path("enabled").asBoolean())
                 .isFalse();
     }
 
     @Test
-    void whenCursorIsMalformed_thenItIsRejected() {
-        assertThat(sdk.pull("cursor=abc").code()).isEqualTo("INVALID_CURSOR");
-        assertThat(sdk.pull("limit=101").status()).isEqualTo(400);
+    void whenVersionIdsAreMissingOrTooMany_thenRequestIsRejected() {
+        assertThat(sdk.load().status()).isEqualTo(400);
+        assertThat(sdk.load("abc").status()).isEqualTo(400);
+        assertThat(sdk.load(LongStream.rangeClosed(1, 101).boxed().toArray()).status())
+                .isEqualTo(400);
+        assertThat(sdk.load(LongStream.rangeClosed(1, 100).boxed().toArray()).status())
+                .isEqualTo(200);
+    }
+
+    private void assertNothingIsDelivered(long versionId) {
+        assertThat(sdk.pull(null).json().path("flows").size()).isZero();
+        assertThat(sdk.load(versionId).json().path("items").size()).isZero();
     }
 
     private long publishNew(String name, FlowGraph graph) {

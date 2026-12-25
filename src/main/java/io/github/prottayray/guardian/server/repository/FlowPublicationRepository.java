@@ -18,12 +18,6 @@ public interface FlowPublicationRepository extends JpaRepository<FlowPublication
             """)
     List<FlowPublication> findPage(long flowId, @Nullable Long environmentId, long id, Limit limit);
 
-    @Query("""
-            select p from FlowPublication p
-            where p.flowId = :flowId and p.environmentId = :environmentId and p.newState.flowVersionId = :versionId
-            """)
-    List<FlowPublication> findByVersion(long flowId, long environmentId, long versionId);
-
     boolean existsByEnvironmentId(long environmentId);
 
     @Query(nativeQuery = true, value = """

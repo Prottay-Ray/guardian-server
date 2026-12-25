@@ -4,8 +4,8 @@ import java.util.List;
 
 public record FlowVersionConfigurationResponse(
         long flowVersionId,
+        long flowId,
         int version,
-        FlowSummaryResponse flow,
         boolean contextPropagationEnabled,
         List<StageConfigurationResponse> stages,
         List<ConnectorConfigurationResponse> connectors) {}

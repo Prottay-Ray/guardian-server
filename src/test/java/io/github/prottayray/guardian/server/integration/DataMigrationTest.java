@@ -157,6 +157,20 @@ class DataMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenDataIsMigrated_thenEveryPublishedVersionStaysAvailable() {
+        assertThat(rows("""
+                        select environment_id, audience_id, flow_version_id from flow_version_delivery
+                        where last_used_at >= delivered_since order by environment_id, audience_id, flow_version_id
+                        """))
+                .containsExactly(
+                        Map.of("environment_id", 1L, "audience_id", "", "flow_version_id", 1L),
+                        Map.of("environment_id", 1L, "audience_id", "", "flow_version_id", 2L),
+                        Map.of("environment_id", 1L, "audience_id", "", "flow_version_id", 3L),
+                        Map.of("environment_id", 2L, "audience_id", "a", "flow_version_id", 2L),
+                        Map.of("environment_id", 2L, "audience_id", "b", "flow_version_id", 2L));
+    }
+
+    @Test
     void whenDataIsMigrated_thenCredentialsKeepTheirSecret() {
         assertThat(rows("select secret_ciphertext, status::text from service_credential"))
                 .containsExactly(Map.of("secret_ciphertext", "c", "status", "ACTIVE"));

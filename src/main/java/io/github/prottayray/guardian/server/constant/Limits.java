@@ -3,7 +3,6 @@ package io.github.prottayray.guardian.server.constant;
 public final class Limits {
 
     public static final int DEFAULT_PAGE_SIZE = 50;
-    public static final int DEFAULT_SDK_PAGE_SIZE = 20;
     public static final int MAX_PAGE_SIZE = 100;
 
     public static final int FLOWS_PER_ERROR = 20;
@@ -29,6 +28,7 @@ public final class Limits {
     public static final int MEMBER_CANDIDATES = 20;
     public static final int EXPRESSION_LENGTH = 4096;
     public static final int EDITOR_SESSION_CHARACTERS = 1_000_000;
+    public static final int VERSIONS_PER_REQUEST = 100;
     public static final int SDK_BODY_BYTES = 64 * 1024;
 
     private Limits() {}

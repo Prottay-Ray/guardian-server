@@ -4,10 +4,10 @@ import io.github.prottayray.guardian.server.entity.Environment;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.Stage;
 import io.github.prottayray.guardian.server.entity.StageConnector;
-import io.github.prottayray.guardian.server.model.DeliverableVersion;
+import io.github.prottayray.guardian.server.model.DeliveredFlow;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.responsedto.ConnectorConfigurationResponse;
-import io.github.prottayray.guardian.server.responsedto.FlowSummaryResponse;
+import io.github.prottayray.guardian.server.responsedto.FlowConfigurationResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowVersionConfigurationResponse;
 import io.github.prottayray.guardian.server.responsedto.SdkEnvironmentResponse;
 import io.github.prottayray.guardian.server.responsedto.StageConfigurationResponse;
@@ -23,15 +23,11 @@ public final class ConfigurationMapper {
     }
 
     public static FlowVersionConfigurationResponse toResponse(
-            DeliverableVersion deliverable,
-            FlowVersion version,
-            List<Stage> stages,
-            List<StageConnector> connectors,
-            Map<Long, String> serviceNames) {
+            FlowVersion version, List<Stage> stages, List<StageConnector> connectors, Map<Long, String> serviceNames) {
         return new FlowVersionConfigurationResponse(
                 version.getId(),
+                version.getFlowId(),
                 version.getVersion(),
-                toSummary(deliverable),
                 version.isContextPropagationEnabled(),
                 stages.stream()
                         .map(stage -> toResponse(stage, serviceNames.get(stage.getServiceId())))
@@ -39,15 +35,16 @@ public final class ConfigurationMapper {
                 connectors.stream().map(ConfigurationMapper::toResponse).toList());
     }
 
-    private static FlowSummaryResponse toSummary(DeliverableVersion deliverable) {
-        return new FlowSummaryResponse(
-                deliverable.flowId(),
-                deliverable.flowName(),
-                deliverable.enabled(),
-                deliverable.enforcementMode(),
-                deliverable.publishedVersionId(),
-                deliverable.effectiveAt(),
-                deliverable.previousVersionId());
+    public static FlowConfigurationResponse toResponse(DeliveredFlow flow) {
+        return new FlowConfigurationResponse(
+                flow.id(),
+                flow.name(),
+                flow.enabled(),
+                flow.enforcementMode(),
+                flow.publishedVersionId(),
+                flow.effectiveAt(),
+                flow.previousVersionId(),
+                flow.versionIds());
     }
 
     private static StageConfigurationResponse toResponse(Stage stage, String serviceName) {

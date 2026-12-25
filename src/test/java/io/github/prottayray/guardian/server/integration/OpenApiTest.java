@@ -92,7 +92,10 @@ class OpenApiTest extends FlowIntegrationTest {
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows?limit=1"));
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows"));
         assertMatches("/api/v1/editor-sessions", admin.get("/api/v1/editor-sessions"));
-        assertMatches("/sdk/v1/flow-versions", sdk.pull(null));
+        ApiClient.Response settings = sdk.pull(null);
+        assertMatches("/sdk/v1/flows", settings);
+        assertMatches(
+                "/sdk/v1/flow-versions", sdk.load(versionIds(settings.json()).toArray()));
     }
 
     @Test

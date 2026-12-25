@@ -5,14 +5,15 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-public record ConfigurationPageResponse(
+public record SdkConfigurationResponse(
         String contractVersion,
+
+        @Schema(description = "Identifies everything in this answer except deliveredAt")
         String snapshotId,
 
-        @Schema(description = "When the server created this page. Not part of the snapshot ID")
+        @Schema(description = "When the server created this answer")
         Instant deliveredAt,
 
         SdkEnvironmentResponse environment,
         @Nullable String audienceId,
-        List<FlowVersionConfigurationResponse> items,
-        @Nullable String nextCursor) {}
+        List<FlowConfigurationResponse> flows) {}

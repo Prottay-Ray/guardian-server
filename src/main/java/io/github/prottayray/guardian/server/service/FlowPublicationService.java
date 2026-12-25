@@ -72,9 +72,11 @@ public class FlowPublicationService {
         Flow flow = lock(reference.flowId(), reference.environmentId(), caller);
         FlowSetting setting = requireCurrent(reference, request.revision());
         PublicationState before = setting.getState();
+        PublicationNote note = note(caller, request.comment());
+        rollouts.recordUse(reference.flowId(), reference.environmentId(), note.at());
         settings.delete(setting);
         settings.flush();
-        record(setting, before, null, note(caller, request.comment()));
+        record(setting, before, null, note);
         return responses.toResponse(flow, caller);
     }
 
@@ -103,6 +105,7 @@ public class FlowPublicationService {
             @Nullable PublicationState before,
             @Nullable PublicationState after,
             PublicationNote note) {
+        rollouts.recordUse(setting.getFlowId(), setting.getEnvironmentId(), note.at());
         publications.save(new FlowPublication(setting, before, after, note));
         log.info(
                 "User {} changed setting {} of flow {} in environment {} from {} to {}",

@@ -1,7 +1,6 @@
 package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.FlowVersion;
-import io.github.prottayray.guardian.server.model.DeliverableVersion;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -30,27 +29,4 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
     List<FlowVersion> findNewest(Collection<Long> flowIds);
 
     boolean existsByFlowId(long flowId);
-
-    // An audience without its own setting uses the one of the whole environment, which has the empty ID.
-    // So does a caller without an audience.
-    @Query("""
-            select v.id, f.id, f.name, setting.enabled, setting.enforcementMode, setting.flowVersionId,
-              audience.effectiveAt, audience.previousVersionId
-            from FlowVersion v
-              join Flow f on f.id = v.flowId
-              join FlowSetting setting on setting.flowId = f.id and setting.environmentId = :environmentId
-              join setting.audiences audience
-            where exists (select 1 from Stage s where s.flowVersionId = v.id and s.serviceId = :serviceId)
-              and (audience.audienceId = :audienceId
-                or audience.audienceId = '' and not exists (
-                  select 1 from FlowSetting other join other.audiences own
-                  where own.flowId = f.id and own.environmentId = :environmentId and own.audienceId = :audienceId))
-              and exists (
-                select 1 from FlowPublication p
-                where p.newState.flowVersionId = v.id and p.environmentId = :environmentId
-                  and (array_length(p.newState.audienceIds) = 0
-                    or array_contains(p.newState.audienceIds, :audienceId)))
-            order by v.id
-            """)
-    List<DeliverableVersion> findDeliverable(long serviceId, long environmentId, String audienceId);
 }

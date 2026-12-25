@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -19,6 +20,7 @@ class RolloutTest extends FlowIntegrationTest {
 
     private static final int AT_ONCE = 0;
     private static final int LOADING = 60;
+    private static final int A_DAY = 86_400;
 
     private ApiClient.Response first;
     private ApiClient.Response second;
@@ -180,8 +182,97 @@ class RolloutTest extends FlowIntegrationTest {
         assertThat(sdk.pull(null).json().path("snapshotId")).isNotEqualTo(before.path("snapshotId"));
     }
 
-    private void remove() {
-        JsonNode setting = setting(flowId, STAGING);
+    @Test
+    void whenRunsOfVersionAreOver_thenItIsNoLongerDelivered() {
+        publish(first, STAGING);
+        pass(100 * A_DAY);
+        assertVersions(null, first);
+        publish(second, STAGING);
+        pass(100);
+        publish(third, STAGING);
+        pass(30 * A_DAY);
+        assertVersions(null, third, second, first);
+
+        pass(A_DAY);
+        assertVersions(null, third, second);
+        assertThat(sdk(null).load(id(first), id(second)).json().path("items").size())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void whenVersionIsNoLongerDelivered_thenRollbackWaitsForLoading() {
+        publish(first, STAGING);
+        pass(100);
+        publish(second, STAGING);
+        pass(100);
+        publish(third, STAGING);
+        pass(30 * A_DAY);
+        publish(first, STAGING);
+        assertUse(null, first, AT_ONCE, third);
+
+        pass(32 * A_DAY);
+        publish(second, STAGING);
+        assertUse(null, second, LOADING, first);
+        assertVersions(null, third, second, first);
+    }
+
+    @Test
+    void whenPreviousVersionIsOld_thenItIsDeliveredAsLongAsItCanBeUsed() {
+        publish(first, STAGING);
+        pass(100);
+        publish(second, STAGING);
+        pass(100 * A_DAY);
+
+        assertVersions(null, second, first);
+        publish(third, STAGING);
+        assertVersions(null, third, second, first);
+        pass(31 * A_DAY);
+        assertVersions(null, third, second);
+    }
+
+    @Test
+    void whenAudienceHasItsOwnSetting_thenItStillReceivesTheWholeEnvironment() {
+        publish(first, STAGING);
+        pass(100);
+        publish(second, STAGING, "team-a");
+        pass(100 * A_DAY);
+        assertVersions("team-a", second, first);
+        assertVersions("team-b", first);
+
+        publish(third, STAGING);
+        pass(31 * A_DAY);
+        assertVersions("team-a", third, second, first);
+        assertVersions("team-b", third, first);
+    }
+
+    @Test
+    void whenSettingOfAudienceIsRemoved_thenItsVersionStaysForItsRuns() {
+        publish(first, STAGING);
+        publish(second, STAGING, "team-a");
+        pass(100 * A_DAY);
+        remove("team-a");
+        assertVersions("team-a", second, first);
+        assertVersions("team-b", first);
+
+        pass(31 * A_DAY);
+        assertVersions("team-a", first);
+    }
+
+    private SdkClient sdk(String audienceId) {
+        return new SdkClient(anonymous(), credential, audienceId);
+    }
+
+    private void assertVersions(String audienceId, ApiClient.Response... versions) {
+        assertThat(versionIds(sdk(audienceId).pull(null).json()))
+                .isEqualTo(Stream.of(versions).map(RolloutTest::id).toList());
+    }
+
+    private static long id(ApiClient.Response version) {
+        return version.json().path("id").asLong();
+    }
+
+    private void remove(String... audienceIds) {
+        JsonNode setting = setting(flowId, STAGING, audienceIds);
         ApiClient.Response removed = admin.post(
                 settings(flowId, STAGING) + "/" + setting.path("id").asLong() + "/remove",
                 Map.of("revision", setting.path("revision").asLong()));
@@ -189,11 +280,11 @@ class RolloutTest extends FlowIntegrationTest {
     }
 
     private void pass(int seconds) {
-        jdbc.sql("alter table flow_publication disable trigger protect_history").update();
-        jdbc.sql("update flow_publication set published_at = published_at - make_interval(secs => ?)")
-                .param(seconds)
-                .update();
-        jdbc.sql("alter table flow_publication enable trigger protect_history").update();
+        jdbc.sql("""
+                        update flow_version_delivery
+                        set delivered_since = delivered_since - make_interval(secs => :seconds),
+                          last_used_at = last_used_at - make_interval(secs => :seconds)
+                        """).param("seconds", seconds).update();
         jdbc.sql("update flow_setting_audience set effective_at = effective_at - make_interval(secs => ?)")
                 .param(seconds)
                 .update();
@@ -203,7 +294,7 @@ class RolloutTest extends FlowIntegrationTest {
             String audienceId, ApiClient.Response version, int seconds, ApiClient.Response previousVersion) {
         JsonNode page =
                 new SdkClient(anonymous(), credential, audienceId).pull(null).json();
-        JsonNode flow = page.path("items").get(0).path("flow");
+        JsonNode flow = page.path("flows").get(0);
         assertThat(flow.path("publishedVersionId")).isEqualTo(version.json().path("id"));
         if (previousVersion == null) {
             assertThat(flow.path("previousVersionId").isNull()).isTrue();

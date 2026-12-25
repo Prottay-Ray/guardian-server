@@ -22,14 +22,14 @@ public record VersionUse(
     }
 
     // The mode and the switch apply at once, so they change neither the time nor the previous version.
-    public VersionUse changeTo(Long nextVersionId, boolean nextEnabled, Instant firstPublished, Instant now) {
+    public VersionUse changeTo(Long nextVersionId, boolean nextEnabled, Instant deliveredSince, Instant now) {
         if (nextVersionId.equals(versionId)) {
             return new VersionUse(versionId, nextEnabled, effectiveAt, previousVersionId);
         }
         boolean isEffective = !effectiveAt.isAfter(now);
-        Instant loadedAt = latest(firstPublished.plus(LOADING_TIME), now);
+        Instant loadedAt = latest(deliveredSince.plus(LOADING_TIME), now);
         if (!isEffective && previousVersionId == null) {
-            // Nothing ran until now, so the SDKs may not know the flow at all, whatever the history says.
+            // Nothing ran until now, so the SDKs may not know the flow at all, whatever was delivered before.
             loadedAt = latest(loadedAt, effectiveAt);
         }
         Long running = isEffective ? versionId : previousVersionId;
