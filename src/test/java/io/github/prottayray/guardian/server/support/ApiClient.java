@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,10 +31,12 @@ public class ApiClient {
     private final CookieManager cookies = new CookieManager();
     private final HttpClient http =
             HttpClient.newBuilder().cookieHandler(cookies).build();
-    private final String baseUrl;
+    private final AtomicInteger sent = new AtomicInteger();
+    private final int[] ports;
 
-    public ApiClient(int port) {
-        baseUrl = "http://127.0.0.1:" + port;
+    // With several ports, each request goes to the next one, as behind a proxy without sticky sessions.
+    public ApiClient(int... ports) {
+        this.ports = ports.clone();
         get("/api/v1/auth/csrf");
     }
 
@@ -82,7 +85,7 @@ public class ApiClient {
     }
 
     public Response send(String method, String path, String body, String contentType, Map<String, String> headers) {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(nextServer() + path))
                 .method(method, body == null ? BodyPublishers.noBody() : BodyPublishers.ofString(body));
         if (contentType != null) {
             request.header("Content-Type", contentType);
@@ -104,5 +107,9 @@ public class ApiClient {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(exception);
         }
+    }
+
+    private String nextServer() {
+        return "http://127.0.0.1:" + ports[sent.getAndIncrement() % ports.length];
     }
 }

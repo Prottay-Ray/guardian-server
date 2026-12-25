@@ -2,10 +2,13 @@ package io.github.prottayray.guardian.server.mcp;
 
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.constant.Limits;
+import io.github.prottayray.guardian.server.util.SecureRandomBytes;
 import io.modelcontextprotocol.modern.McpSchema;
+import io.modelcontextprotocol.modern.server.HmacRequestStateCodec;
 import io.modelcontextprotocol.modern.server.McpRequestContext;
 import io.modelcontextprotocol.modern.server.McpServer;
 import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.RequestStateCodec;
 import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
 import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
 import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
@@ -23,6 +26,8 @@ final class CurrentProtocol {
 
     static final String FIRST_VERSION = McpSchema.LATEST_PROTOCOL_VERSION;
 
+    private static final int KEY_BYTES = 32;
+
     private CurrentProtocol() {}
 
     static HttpServlet serve(List<AgentTool<?>> tools, ToolRunner runner, ServerDescription server) {
@@ -30,12 +35,21 @@ final class CurrentProtocol {
                 .serverInfo(McpSchema.Implementation.builder(server.name(), server.version())
                         .build())
                 .instructions(server.instructions())
+                .requestStateCodec(stateOfNobody())
                 .feature(ToolsFeature.ofSync(new FixedTools(
                         tools.stream().map(tool -> adapt(tool, runner)).toList())))
                 .build();
         return HttpServletMcpTransport.builder(mcp)
                 .endpoint(ApiPaths.MCP)
                 .maxRequestSize(Limits.MCP_BODY_BYTES)
+                .build();
+    }
+
+    // Agents would send this state back when a tool asks them something in between, which none does. So it does not
+    // matter that every instance has a key of its own. Without a key, the library warns about it at every start.
+    private static RequestStateCodec stateOfNobody() {
+        return HmacRequestStateCodec.builder()
+                .key(SecureRandomBytes.generate(KEY_BYTES))
                 .build();
     }
 

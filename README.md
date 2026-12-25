@@ -75,6 +75,12 @@ docker run --detach --name guardian-server --publish 8080:8080 \
 
 The health check of the image uses the readiness probe. When the server is asked to stop, it accepts no new requests, finishes the current ones within 20 seconds, and sends the emails it has started within another 20. Give it 45 seconds before it is killed: `--stop-timeout 45` in Docker, or `terminationGracePeriodSeconds: 45` in Kubernetes.
 
+### Several instances
+
+Several instances can run behind one load balancer, with the same PostgreSQL, Redis and variables. Any of them can answer any request, so sticky sessions are not needed. Sessions, unsaved work and rate limits are in Redis, and the nightly removal of old audit entries can run on all of them at once.
+
+One limit is per instance: how many people can have a whole flow checked or tried at the same moment.
+
 ### Updates
 
 Start new instances first and stop the old ones when the new ones are ready. Both releases can run at the same time: a new release only adds to the database what the previous one can ignore. So you can also go back to the previous release, without restoring the database.
