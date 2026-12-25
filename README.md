@@ -135,6 +135,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_AUDIT_RETENTION` | `365d` | How long the [audit log](#audit-log) keeps its entries. More than 30 days |
 | `GUARDIAN_SSO_ENABLED` | `false` | Turns on [single sign-on](#single-sign-on) |
 | `GUARDIAN_CONSOLE_NETWORKS` | empty | Limits the console to these addresses and ranges. See [Allowed networks](#allowed-networks) |
+| `GUARDIAN_API_DOCS_ENABLED` | `false` | Serves the [description of the API](#api) |
 | `GUARDIAN_MCP_ENABLED` | `false` | Lets [coding agents](#coding-agents) connect |
 | `GUARDIAN_MCP_URL` | `/mcp` below the console | Where coding agents reach Guardian, when that is another address |
 
@@ -372,7 +373,7 @@ The next key is then `GUARDIAN_SECRETS_KEYS_K3`. An ID has lower case letters an
 
 ## API
 
-The OpenAPI document at `/v3/api-docs` describes every endpoint with the errors it can answer with, and `/swagger-ui.html` shows it as a page. Both need a session.
+With `GUARDIAN_API_DOCS_ENABLED=true`, the OpenAPI document at `/v3/api-docs` describes every endpoint with the errors it can answer with, and `/swagger-ui.html` shows it as a page. Both need a session. They are for developers, so they are off otherwise.
 
 ### Console
 

@@ -106,6 +106,10 @@ logging:
     org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter: "off"
 
 springdoc:
+  api-docs:
+    enabled: ${GUARDIAN_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${GUARDIAN_API_DOCS_ENABLED:false}
   model-converters:
     java-nullable-property-customizer:
       enabled: true

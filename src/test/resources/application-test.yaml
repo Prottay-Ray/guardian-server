@@ -17,6 +17,10 @@ server:
       cookie:
         secure: false
 
+springdoc:
+  api-docs:
+    enabled: true
+
 guardian:
   redis:
     host: no-container.invalid

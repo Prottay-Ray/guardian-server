@@ -133,7 +133,7 @@ During an update, the previous release and the new one run at the same time, and
 
 ## OpenAPI
 
-The console generates its types from the OpenAPI document at `/v3/api-docs`, so the document has to be right.
+The console generates its types from the OpenAPI document at `/v3/api-docs`, so the document has to be right. A server only has it with `GUARDIAN_API_DOCS_ENABLED=true`, and in the tests.
 
 - Every endpoint has an `@Operation` with an ID and a summary. The ID is part of the API: it says what the endpoint does, is unique, and does not change.
 - Every field of a response is required, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed.
