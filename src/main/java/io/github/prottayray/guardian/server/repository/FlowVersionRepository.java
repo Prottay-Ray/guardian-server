@@ -3,8 +3,10 @@ package io.github.prottayray.guardian.server.repository;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -27,6 +29,17 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
               and v.version = (select max(n.version) from FlowVersion n where n.flowId = v.flowId)
             """)
     List<FlowVersion> findNewest(Collection<Long> flowIds);
+
+    // Each row is an ID and the number that people see.
+    @Query("select v.id, v.version from FlowVersion v where v.id in :ids")
+    List<Object[]> findNumberRows(Collection<Long> ids);
+
+    default Map<Long, Integer> findNumbers(Collection<Long> ids) {
+        return ids.isEmpty()
+                ? Map.of()
+                : findNumberRows(ids).stream()
+                        .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).intValue()));
+    }
 
     boolean existsByFlowId(long flowId);
 }

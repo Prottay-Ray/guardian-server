@@ -106,7 +106,7 @@ Compiled expressions are not kept for the next call. An ordinary flow compiles i
 
 ## Audit log
 
-Every change that lasts records an `AuditAction` through `AuditService`, in the transaction of the change. `AuditMapper` says which fields of an entity are kept. Never add a secret, a password, a token or an email address. `AuditLogTest` fails when an endpoint is missing in its lists, or an action is never recorded. The names of the actions are part of the API and never change.
+Every change that lasts records an `AuditAction` through `AuditService`, in the transaction of the change. `AuditMapper` says which fields of an entity are kept, and `AuditEventMapper` turns an entry into the response. Never add a secret, a password, a token or an email address. `AuditLogTest` fails when an endpoint is missing in its lists, or an action is never recorded. The names of the actions are part of the API and never change. An action that deletes something ends with `_DELETED` and records its name, which all older entries about it then show.
 
 ## Data model
 

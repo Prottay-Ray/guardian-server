@@ -36,22 +36,24 @@ public class AuditEventRepository {
             select e.id, e.at, e.action, e.actor_type, e.actor_id, actor.display_name actor_name,
               e.agent_token_id, agent.name agent_name,
               host(e.address) address, e.request_id, e.object_type, e.object_id,
-              case e.object_type
+              coalesce(case e.object_type
                 when 'USER' then affected.display_name
                 when 'PROJECT' then (select name from project where id = e.object_id)
                 when 'FLOW' then (select name from flow where id = e.object_id)
                 when 'SERVICE' then (select name from service where id = e.object_id)
                 when 'ENVIRONMENT' then (select name from environment where id = e.object_id)
                 when 'AGENT_TOKEN' then (select name from agent_token where id = e.object_id)
-              end object_name,
+              end, %s) object_name,
               e.affected_user_id, affected.display_name affected_user_name,
-              e.environment_id, environment.name environment_name, e.changes::text, e.publication_id
+              e.environment_id,
+              coalesce(environment.name, %s) environment_name, e.changes::text, e.publication_id
             from audit_event e
               left join app_user actor on actor.id = e.actor_id
               left join agent_token agent on agent.id = e.agent_token_id
               left join app_user affected on affected.id = e.affected_user_id
               left join environment on environment.id = e.environment_id
-            """;
+            """.formatted(
+                    deletedName("e.object_type", "e.object_id"), deletedName("'ENVIRONMENT'", "e.environment_id"));
 
     private final JdbcClient jdbc;
     private final JsonMapper jsonMapper;
@@ -120,6 +122,16 @@ public class AuditEventRepository {
                 .single();
         log.debug("Removed {} entries of the audit log", removed);
         return removed;
+    }
+
+    // The entry about the deletion has the last name. It is the newest entry of the object, so it is removed last.
+    private static String deletedName(String type, String id) {
+        return """
+                (select change ->> 'before'
+                  from audit_event deletion, jsonb_array_elements(deletion.changes) change
+                  where deletion.object_type = %s and deletion.object_id = %s
+                    and deletion.action = deletion.object_type || '_DELETED' and change ->> 'field' = 'name'
+                  limit 1)""".formatted(type, id);
     }
 
     private static void equalTo(

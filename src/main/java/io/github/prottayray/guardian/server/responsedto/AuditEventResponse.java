@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-@Schema(description = "Names are those of today, and null when the object was deleted")
+@Schema(description = "Names are those of today. Something that was deleted keeps its last name")
 public record AuditEventResponse(
         long id,
         Instant at,
@@ -38,6 +38,11 @@ public record AuditEventResponse(
         @Nullable String affectedUserName,
         @Nullable Long environmentId,
         @Nullable String environmentName,
+
+        @Schema(
+                description =
+                        "The number of the version of the flow, for entries about versions and settings. A setting has it after the change, and one that was removed had it before")
+        @Nullable Integer version,
 
         @Schema(description = "Without values for descriptions and names of people")
         List<AuditChange> changes,

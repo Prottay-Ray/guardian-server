@@ -1,11 +1,13 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.FlowPublication;
-import io.github.prottayray.guardian.server.mapper.AuditMapper;
+import io.github.prottayray.guardian.server.entity.PublicationState;
+import io.github.prottayray.guardian.server.mapper.AuditEventMapper;
 import io.github.prottayray.guardian.server.model.AuditEvent;
 import io.github.prottayray.guardian.server.model.AuditFilter;
 import io.github.prottayray.guardian.server.repository.AuditEventRepository;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
+import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.responsedto.AuditEventResponse;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
@@ -14,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,6 +30,7 @@ public class AuditQueryService {
 
     private final AuditEventRepository events;
     private final FlowPublicationRepository publications;
+    private final FlowVersionRepository versions;
 
     public CursorPageResponse<AuditEventResponse> list(AuditFilter filter, CursorPageRequest page) {
         List<AuditEvent> rows = events.find(filter, page.idBeforeCursor(), page.fetchLimit());
@@ -36,12 +40,19 @@ public class AuditQueryService {
                 .toList();
         Map<Long, FlowPublication> publicationsById = publications.findAllById(publicationIds).stream()
                 .collect(Collectors.toMap(FlowPublication::getId, Function.identity()));
+        Map<Long, Integer> versionNumbers = versions.findNumbers(publicationsById.values().stream()
+                .flatMap(publication -> Stream.of(publication.getPreviousState(), publication.getNewState()))
+                .filter(Objects::nonNull)
+                .map(PublicationState::flowVersionId)
+                .collect(Collectors.toSet()));
         log.debug("Listed {} entries of the audit log", rows.size());
         return CursorPageResponse.of(
                 rows,
                 page,
                 AuditEvent::id,
-                event -> AuditMapper.toResponse(
-                        event, event.publicationId() == null ? null : publicationsById.get(event.publicationId())));
+                event -> AuditEventMapper.toResponse(
+                        event,
+                        event.publicationId() == null ? null : publicationsById.get(event.publicationId()),
+                        versionNumbers));
     }
 }

@@ -199,6 +199,62 @@ class AuditLogTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenSettingChanges_thenEntryHasTheNumbersOfTheVersions() {
+        ApiClient.Response first = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        long flowId = first.json().path("flowId").asLong();
+        ApiClient.Response second = finalizeNextVersion(flowId, BookingFlow.graph(serviceId));
+        publish(first);
+        publish(second);
+        switchOff(flowId);
+        JsonNode setting = setting(flowId, DEVELOPMENT);
+        admin.post(
+                settings(flowId, DEVELOPMENT) + "/" + setting.path("id").asLong() + "/remove",
+                Map.of("revision", setting.path("revision").asLong()));
+
+        List<JsonNode> entries = events("objectType=FLOW&environmentId=" + DEVELOPMENT);
+
+        assertThat(entries).extracting(event -> event.path("version").asInt()).containsExactly(2, 2, 2, 1);
+        assertThat(entries.get(2).path("changes").toString())
+                .contains("{\"field\":\"version\",\"before\":\"1\",\"after\":\"2\"}");
+        assertThat(entries.get(0).path("changes").toString())
+                .contains("{\"field\":\"version\",\"before\":\"2\",\"after\":null}");
+        assertThat(events("action=VERSION_FINALIZED"))
+                .extracting(event -> event.path("version").asInt())
+                .containsExactly(2, 1);
+        assertThat(events("action=FLOW_CREATED").get(0).path("version").isNull())
+                .isTrue();
+    }
+
+    @Test
+    void whenThingIsDeleted_thenAllOfItsEntriesKeepItsLastName() {
+        long projectId = createProject("Old name");
+        admin.patch("/api/v1/projects/" + projectId, Map.of("name", "Last name"));
+        admin.delete("/api/v1/projects/" + projectId);
+        long environmentId = admin.post("/api/v1/environments", Map.of("name", "Preview"))
+                .json()
+                .path("id")
+                .asLong();
+        admin.delete("/api/v1/environments/" + environmentId);
+        JsonNode draft = save(openNewFlow("Short-lived"), 0).json();
+        long flowId = draft.path("flowId").asLong();
+        admin.delete("/api/v1/flows/" + flowId + "/versions/" + draft.path("id").asLong());
+
+        assertThat(names("objectType=PROJECT&objectId=" + projectId))
+                .hasSizeGreaterThan(2)
+                .containsOnly("Last name");
+        assertThat(names("objectType=ENVIRONMENT&objectId=" + environmentId))
+                .hasSize(2)
+                .containsOnly("Preview");
+        assertThat(names("objectType=FLOW&objectId=" + flowId)).hasSize(4).containsOnly("Short-lived");
+    }
+
+    private List<String> names(String filter) {
+        return events(filter).stream()
+                .map(event -> event.path("objectName").asString(""))
+                .toList();
+    }
+
+    @Test
     void whenFiltersAreSet_thenAllOfThemApply() {
         long userId = createUser("asha@guardian.test", "MEMBER");
         admin.put("/api/v1/projects/" + MAIN + "/members/" + userId, Map.of("accessLevel", "MANAGER"));
