@@ -90,6 +90,13 @@ Spring Security talks to the provider. `SsoAccountService` alone decides which a
 
 People paste real requests. So nothing in `trial` stores or logs anything, and records with values of a request have a `toString` without them.
 
+## Slow statements
+
+While PostgreSQL or Redis is down or does not answer, a request gets its 503 within a few seconds, so that waiting requests do not use up all threads. The timeouts are in `application.yaml`. A statement of a request has to answer within 5 seconds, or its connection is closed and the change undone.
+
+- Migrations have their own connections without this limit (`MigrationConfig`), because one on a large table can take minutes. The instances that still run wait for its locks for 5 seconds and then answer 503.
+- Work in the background that can take longer sets a longer limit for its transaction, as `AuditEventRepository.removeBefore` does.
+
 ## Expensive work
 
 Compiling and evaluating the expressions of a whole flow can keep a processor busy for a second. `ExpressionWorkService` lets only a few calls do it at once, so that the delivery to SDKs never waits for people who use the console.
@@ -137,7 +144,7 @@ Classes log through SLF4J with Lombok's `@Slf4j`.
 
 Every line of a request carries its ID, which is returned as `X-Request-ID`. A caller can send its own ID in the same header.
 
-An expected failure is one line without a stack trace, however many requests it hits. `DataFailures` tells an outage of PostgreSQL or Redis from a lost race, and describes both without the values of the request. `OutageFilter` turns an outage into 503 wherever it happens, so nothing else catches one, except what has to go on without the data store.
+An expected failure is one line without a stack trace, however many requests it hits. `DataFailures` tells an outage of PostgreSQL or Redis from a lost race, and describes both without the values of the request. `OutageFilter` turns an outage into 503 wherever it happens, so nothing else catches one, except what has to go on without the data store. `WebMvcConfig` passes outages on to it, because Spring would take a connection that PostgreSQL closed for one that the client closed.
 
 Log IDs only, and the address of a client only when its network is not allowed. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
 

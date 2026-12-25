@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.SQLException;
 import java.util.List;
+import org.hibernate.TransactionException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.CannotAcquireLockException;
@@ -12,10 +13,21 @@ import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.RedisSystemException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.UnexpectedRollbackException;
 
 class DataFailuresTest {
+
+    @Test
+    void whenConnectionBreaksBeforeTransactionEnds_thenItIsOutageAndNotWhenDatabaseRefusesTheEnd() {
+        assertThat(DataFailures.isOutage(new JpaSystemException(new TransactionException(
+                        "Unable to rollback against JDBC Connection", new SQLException("Connection is closed")))))
+                .isTrue();
+        assertThat(DataFailures.isOutage(new JpaSystemException(new TransactionException(
+                        "Unable to commit against JDBC Connection", new SQLException("duplicate key", "23505")))))
+                .isFalse();
+    }
 
     @Test
     void whenStoreDoesNotAnswer_thenItIsAnOutageWhereverItIsInTheChain() {

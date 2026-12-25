@@ -1,14 +1,23 @@
 package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.prottayray.guardian.server.support.AgentClient;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
+import java.io.EOFException;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,14 +25,27 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @ExtendWith(OutputCaptureExtension.class)
 class OutageTest extends FlowIntegrationTest {
 
+    private static final int ROUNDS = 4;
+
     @Autowired
     @Qualifier("redis") private GenericContainer<?> redisContainer;
+
+    @Autowired
+    private PostgreSQLContainer postgresContainer;
+
+    @Autowired
+    @Qualifier("handlerExceptionResolver") private HandlerExceptionResolver exceptionResolver;
 
     // Each request waits for the timeout of Redis, so one test tries all kinds of them.
     @Test
@@ -36,12 +58,14 @@ class OutageTest extends FlowIntegrationTest {
         ApiClient visitor = anonymous();
         int before = output.getAll().length();
 
-        List<ApiClient.Response> responses = withoutRedis(() -> List.of(
-                admin.get("/api/v1/flows"),
-                admin.post(session(session) + "/validate", null),
-                visitor.login("admin@guardian.test", PASSWORD),
-                sdk.pull(null),
-                agent.send("tools/list", Map.of(), Map.of())));
+        List<ApiClient.Response> responses = without(
+                redisContainer,
+                () -> List.of(
+                        admin.get("/api/v1/flows"),
+                        admin.post(session(session) + "/validate", null),
+                        visitor.login("admin@guardian.test", PASSWORD),
+                        sdk.pull(null),
+                        agent.send("tools/list", Map.of(), Map.of())));
 
         assertThat(responses).allSatisfy(response -> {
             assertThat(response.status()).isEqualTo(503);
@@ -59,8 +83,8 @@ class OutageTest extends FlowIntegrationTest {
     void whenProbeFails_thenItIsOneLineInTheLog(CapturedOutput output) {
         ApiClient platform = anonymous();
 
-        int status =
-                withoutRedis(() -> platform.get("/actuator/health/readiness").status());
+        int status = without(
+                redisContainer, () -> platform.get("/actuator/health/readiness").status());
 
         assertThat(status).isEqualTo(503);
         assertThat(output)
@@ -68,13 +92,58 @@ class OutageTest extends FlowIntegrationTest {
                 .doesNotContain("\tat ");
     }
 
-    private <T> T withoutRedis(Supplier<T> calls) {
+    // More calls than the pool has connections, and the first ones use connections that nobody checks before.
+    @Test
+    void whenPostgresDoesNotAnswer_thenEveryRequestGets503WithinSecondsAndWorksAgainAfterwards(CapturedOutput output) {
+        SdkClient sdk = new SdkClient(
+                anonymous(), admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT));
+        ApiClient platform = anonymous();
+        List<Supplier<ApiClient.Response>> calls = List.of(
+                () -> admin.get("/api/v1/flows"),
+                () -> admin.get("/api/v1/auth/me"),
+                () -> anonymous().login("admin@guardian.test", PASSWORD),
+                () -> sdk.pull(null),
+                () -> platform.get("/actuator/health/readiness"));
+
+        Instant start = Instant.now();
+        List<Integer> statuses = without(postgresContainer, () -> atOnce(calls));
+
+        assertThat(statuses).hasSize(calls.size() * ROUNDS).containsOnly(503);
+        assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(12));
+        assertThat(output).doesNotContain("\tat ", "Failed to validate connection");
+        assertThat(atOnce(calls)).containsOnly(200, 204);
+    }
+
+    @Test
+    void whenPostgresClosesConnection_thenSpringDoesNotTakeItForTheClient() {
+        var failure = new CannotCreateTransactionException(
+                "Could not open JPA EntityManager", new SQLException("I/O error", "08006", new EOFException()));
+
+        assertThatThrownBy(() -> exceptionResolver.resolveException(
+                        new MockHttpServletRequest(), new MockHttpServletResponse(), new Object(), failure))
+                .isSameAs(failure);
+    }
+
+    private static List<Integer> atOnce(List<Supplier<ApiClient.Response>> calls) {
+        ExecutorService threads = Executors.newFixedThreadPool(calls.size() * ROUNDS);
+        try {
+            List<CompletableFuture<Integer>> answers = Collections.nCopies(ROUNDS, calls).stream()
+                    .flatMap(List::stream)
+                    .map(call -> CompletableFuture.supplyAsync(() -> call.get().status(), threads))
+                    .toList();
+            return answers.stream().map(CompletableFuture::join).toList();
+        } finally {
+            threads.shutdown();
+        }
+    }
+
+    private static <T> T without(GenericContainer<?> container, Supplier<T> calls) {
         var docker = DockerClientFactory.instance().client();
-        docker.pauseContainerCmd(redisContainer.getContainerId()).exec();
+        docker.pauseContainerCmd(container.getContainerId()).exec();
         try {
             return calls.get();
         } finally {
-            docker.unpauseContainerCmd(redisContainer.getContainerId()).exec();
+            docker.unpauseContainerCmd(container.getContainerId()).exec();
         }
     }
 }

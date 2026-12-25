@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import org.hibernate.TransactionException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -71,7 +72,15 @@ public final class DataFailures {
     private static boolean saysOutage(Throwable cause) {
         return !(cause instanceof ConcurrencyFailureException)
                         && OUTAGES.stream().anyMatch(type -> type.isInstance(cause))
-                || stateClass(cause).filter(OUTAGE_STATES::contains).isPresent();
+                || stateClass(cause).filter(OUTAGE_STATES::contains).isPresent()
+                || lostConnectionAtEnd(cause);
+    }
+
+    // The pool closes a broken connection. Ending its transaction then fails without a state.
+    private static boolean lostConnectionAtEnd(Throwable cause) {
+        return cause instanceof TransactionException
+                && cause.getCause() instanceof SQLException exception
+                && exception.getSQLState() == null;
     }
 
     private static Optional<String> stateClass(Throwable cause) {

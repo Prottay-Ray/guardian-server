@@ -5,6 +5,16 @@ spring:
     url: ${GUARDIAN_DB_URL:jdbc:postgresql://localhost:5432/guardian}
     username: ${GUARDIAN_DB_USERNAME:guardian}
     password: ${GUARDIAN_DB_PASSWORD:guardian}
+    # While PostgreSQL is down, a request gets its 503 after about 3 seconds instead of keeping a thread for 30.
+    hikari:
+      connection-timeout: 3000
+      validation-timeout: 1000
+      # In seconds. The last one ends statements that get no answer. MigrationConfig and AuditEventRepository say what
+      # may take longer.
+      data-source-properties:
+        connectTimeout: 2
+        loginTimeout: 3
+        socketTimeout: 5
   data:
     redis:
       host: ${GUARDIAN_REDIS_HOST:localhost}
@@ -81,11 +91,19 @@ logging:
     # Both write a stack trace for each probe while a data store is unavailable. RequestLoggingFilter logs one line.
     org.springframework.boot.data.redis.health: "off"
     org.springframework.boot.jdbc.health: "off"
+    # Both write about each connection of the pool that breaks, one of them with a stack trace. OutageFilter logs the
+    # outage itself.
+    com.zaxxer.hikari.pool.PoolBase: error
+    com.zaxxer.hikari.pool.ProxyConnection: error
     # Both write a stack trace with values of the request for each broken message. McpServlet logs one line.
     io.modelcontextprotocol.server.transport.HttpServletStatelessServerTransport: "off"
     io.modelcontextprotocol.server.DefaultMcpStatelessServerHandler: "off"
     # Repeats the values of a refused write, such as an email address. Guardian logs these failures itself.
     org.hibernate.orm.jdbc.error: "off"
+    # Writes the SQL with a stack trace when a connection breaks in a transaction. The caller gets the same failure.
+    org.hibernate.orm.session: "off"
+    # Writes a stack trace when the rollback fails too, which only happens when the connection is gone.
+    org.springframework.transaction.interceptor.TransactionInterceptor: "off"
     # Writes a stack trace for each sign-in while a data store is unavailable. OutageFilter logs one line.
     org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter: "off"
 

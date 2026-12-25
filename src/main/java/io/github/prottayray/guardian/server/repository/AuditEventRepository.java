@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.model.AuditOrigin;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -20,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -55,7 +58,11 @@ public class AuditEventRepository {
             """.formatted(
                     deletedName("e.object_type", "e.object_id"), deletedName("'ENVIRONMENT'", "e.environment_id"));
 
+    // A shorter retention can remove many entries at once.
+    private static final Duration LONGEST_REMOVAL = Duration.ofMinutes(10);
+
     private final JdbcClient jdbc;
+    private final JdbcOperations connections;
     private final JsonMapper jsonMapper;
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -116,12 +123,21 @@ public class AuditEventRepository {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public long removeBefore(Instant time) {
+        waitLongerForThisTransaction();
         long removed = jdbc.sql("select remove_audit_events(?)")
                 .param(Timestamp.from(time))
                 .query(Long.class)
                 .single();
         log.debug("Removed {} entries of the audit log", removed);
         return removed;
+    }
+
+    // The pool sets the usual timeout again when the connection comes back.
+    private void waitLongerForThisTransaction() {
+        connections.execute((ConnectionCallback<@Nullable Void>) connection -> {
+            connection.setNetworkTimeout(Runnable::run, Math.toIntExact(LONGEST_REMOVAL.toMillis()));
+            return null;
+        });
     }
 
     // The entry about the deletion has the last name. It is the newest entry of the object, so it is removed last.

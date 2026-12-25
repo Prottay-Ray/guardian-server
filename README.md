@@ -128,6 +128,8 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_MCP_ENABLED` | `false` | Lets [coding agents](#coding-agents) connect |
 | `GUARDIAN_MCP_URL` | `/mcp` below the console | Where coding agents reach Guardian, when that is another address |
 
+While PostgreSQL or Redis does not answer, Guardian answers 503 within a few seconds and works again by itself afterwards. Nothing has to be restarted. A parameter in `GUARDIAN_DB_URL`, such as `?socketTimeout=10`, replaces the timeout that Guardian sets. It then also applies to migrations.
+
 ### Behind a proxy
 
 Behind a proxy, every request comes from the address of the proxy. The proxy names the real one in `X-Forwarded-For`, but everyone can send this header. Guardian therefore only believes the proxies in `GUARDIAN_TRUSTED_PROXIES`, for example `10.0.3.7, 10.0.4.0/24, 2001:db8:1::/64`. Rate limits and allowed networks depend on it.
