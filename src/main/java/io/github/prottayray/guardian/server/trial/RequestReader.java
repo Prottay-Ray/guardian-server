@@ -25,6 +25,7 @@ final class RequestReader {
 
     private static final String BODY = "body";
     private static final String HEADERS = "headers";
+    private static final String SEPARATOR = "/";
 
     private RequestReader() {}
 
@@ -68,6 +69,7 @@ final class RequestReader {
         Map<String, Object> values = new HashMap<>();
         values.put("method", request.method());
         values.put("path", request.path() == null ? ValueView.UNREADABLE : request.path());
+        values.put("segments", request.path() == null ? ValueView.UNREADABLE : segmentsOf(request.path()));
         values.put(HEADERS, request.headers());
         values.put("query", request.query());
         values.put(BODY, valueOf(request.body(), request.bodyProblem()));
@@ -93,6 +95,11 @@ final class RequestReader {
         return values;
     }
 
+    // An encoded slash is still encoded here, so it does not separate two segments.
+    private static List<String> segmentsOf(String path) {
+        return SEPARATOR.equals(path) ? List.of() : List.of(path.substring(1).split(SEPARATOR));
+    }
+
     // Repeated slashes count as one. Null for a path with . or .., because a server follows them and Spring does not,
     // so nobody knows which handler comes.
     private static @Nullable String pathOf(String encoded) {
@@ -105,6 +112,8 @@ final class RequestReader {
             return null;
         }
         // An encoded slash belongs to the segment and does not separate two of them.
-        return names.stream().map(name -> name.replace("/", "%2F")).collect(Collectors.joining("/", "/", ""));
+        return names.stream()
+                .map(name -> name.replace(SEPARATOR, "%2F"))
+                .collect(Collectors.joining(SEPARATOR, SEPARATOR, ""));
     }
 }

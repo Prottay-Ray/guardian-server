@@ -11,6 +11,7 @@ final class UnknownFieldDetector {
     private static final Set<String> KNOWN_FIELDS = Set.of(
             CelVariables.REQUEST_METHOD,
             CelVariables.REQUEST_PATH,
+            CelVariables.REQUEST_SEGMENTS,
             CelVariables.REQUEST_HEADERS,
             "request.query",
             "request.body",

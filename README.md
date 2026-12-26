@@ -495,6 +495,8 @@ Expressions are in [CEL](https://cel.dev) and are checked when a version is fina
 - A matcher that tests neither the method nor the path gets the warning `BROAD_MATCHER`. When it reads a value that a request does not have, it fails and blocks a request that may have nothing to do with the flow.
 - When a version does not propagate context, lookups, index parameters and expressions that read `context` are rejected with `CONTEXT_NOT_PROPAGATED`.
 
+`request.segments` is the list of the parts of the path: `/trips/7/payment` gives `["trips", "7", "payment"]`. All of them are texts, so compare one with a value of the context as `request.segments[1] == string(context.tripId)`. An encoded slash stays `%2F` in its part. [`path-examples.json`](src/test/resources/path-examples.json) shows how paths are read.
+
 What an SDK refuses, the server has to refuse first. Otherwise a version could be published and then not work. [`expression-examples.json`](src/test/resources/expression-examples.json) contains expressions that the server and every SDK have to accept or refuse in the same way.
 
 #### Trying out a flow

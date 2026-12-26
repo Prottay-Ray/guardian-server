@@ -39,6 +39,19 @@ final class ExpressionNodes {
         };
     }
 
+    // The field whose element an expression takes by its place, such as "request.segments" in request.segments[1].
+    static Optional<String> listOf(CelExpr expression) {
+        boolean isElement = expression.exprKind().getKind() == Kind.CALL
+                && INDEX.equals(expression.call().function())
+                && textOf(expression.call().args().get(1)).isEmpty();
+        return isElement ? referenceOf(expression.call().args().get(0)) : Optional.empty();
+    }
+
+    static boolean isWholeNumber(CelExpr expression) {
+        return expression.exprKind().getKind() == Kind.CONSTANT
+                && expression.constant().getKind() == CelConstant.Kind.INT64_VALUE;
+    }
+
     static Optional<String> textOf(CelExpr expression) {
         boolean isText = expression.exprKind().getKind() == Kind.CONSTANT
                 && expression.constant().getKind() == CelConstant.Kind.STRING_VALUE;

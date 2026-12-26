@@ -68,6 +68,18 @@
     {
       "kind": "RESPONSE_VALIDATOR",
       "expression": "response.statusCode < 300 && response.body.id == context.id && request.method == 'POST'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "size(request.segments) == 3 && request.segments[0] == 'trips' && request.segments[2] == 'payment'"
+    },
+    {
+      "kind": "REQUEST_VALIDATOR",
+      "expression": "request.segments[1] == string(context.tripId)"
+    },
+    {
+      "kind": "LOOKUP_PARAMS",
+      "expression": "{'trip': [request.segments[1]]}"
     }
   ],
   "refused": [
@@ -224,6 +236,14 @@
     {
       "kind": "RESPONSE_VALIDATOR",
       "expression": "response.status == 200"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.segment[0] == 'trips'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.segments[1] == 7"
     }
   ]
 }

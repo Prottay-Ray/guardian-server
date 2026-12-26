@@ -29,6 +29,14 @@ final class ImpossibleComparisonDetector {
     }
 
     private static Optional<String> explain(CelExpr field, CelExpr value) {
+        if (ExpressionNodes.isWholeNumber(value)
+                && ExpressionNodes.listOf(field)
+                        .filter(CelVariables.REQUEST_SEGMENTS::equals)
+                        .isPresent()) {
+            long number = value.constant().int64Value();
+            return Optional.of("The parts of request.segments are texts, so compare with \"" + number
+                    + "\" instead of the number");
+        }
         String name = ExpressionNodes.referenceOf(field).orElse("");
         String text = ExpressionNodes.textOf(value).orElse("");
         if (CelVariables.REQUEST_METHOD.equals(name) && "HEAD".equalsIgnoreCase(text)) {

@@ -1,0 +1,21 @@
+{
+  "description": "How Guardian reads the path of a request, for request.path and request.segments. guardian-server and the SDKs both test against this file. Where path is null, every expression that reads either of them fails.",
+  "paths": [
+    {"target": "/trips/7/payment", "path": "/trips/7/payment", "segments": ["trips", "7", "payment"]},
+    {"target": "/", "path": "/", "segments": []},
+    {"target": "/trips", "path": "/trips", "segments": ["trips"]},
+    {"target": "/trips/", "path": "/trips", "segments": ["trips"]},
+    {"target": "//trips///7", "path": "/trips/7", "segments": ["trips", "7"]},
+    {"target": "/trips/7?part=/a/b", "path": "/trips/7", "segments": ["trips", "7"]},
+    {"target": "/a%2Fb/c", "path": "/a%2Fb/c", "segments": ["a%2Fb", "c"]},
+    {"target": "/a%2fb", "path": "/a%2Fb", "segments": ["a%2Fb"]},
+    {"target": "/caf%C3%A9/a%20b", "path": "/café/a b", "segments": ["café", "a b"]},
+    {"target": "/trips;v=1/7", "path": "/trips/7", "segments": ["trips", "7"]},
+    {"target": "/a%252Fb", "path": "/a%2Fb", "segments": ["a%2Fb"]},
+    {"target": "/a..b/...", "path": "/a..b/...", "segments": ["a..b", "..."]},
+    {"target": "/trips/../admin", "path": null, "segments": null},
+    {"target": "/trips/.", "path": null, "segments": null},
+    {"target": "/trips/%2e%2e/admin", "path": null, "segments": null},
+    {"target": "/%2E/trips", "path": null, "segments": null}
+  ]
+}
