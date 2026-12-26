@@ -33,6 +33,7 @@ The first release will be 1.0.0.
 - A Redis that comes back at another address is found within seconds
 - All flows that use a service, also those that somebody cannot open, with the Managers to ask
 - A warning when a service only monitors a flow that should block, by its own configuration
+- Whether instances that cannot use a version go on with an older one, or refuse requests now, for each flow in the list
 - A master key that is easy to guess stops the server at the start, with a message that says how to create one
 - Refused requests of SDKs cannot fill the log
 - Answers in time also when all applications start at once, for example after an outage

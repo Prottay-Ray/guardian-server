@@ -58,6 +58,15 @@ public record InstanceProblem(
         return MONITORED_BY_SERVICE.equals(code);
     }
 
+    // One without an older version is worse than one that did not say. Null also when there are no answers.
+    public static @Nullable Boolean worstOf(Stream<@Nullable Boolean> usesOlderVersion) {
+        List<Boolean> answers = usesOlderVersion.toList();
+        if (answers.contains(Boolean.FALSE)) {
+            return Boolean.FALSE;
+        }
+        return answers.isEmpty() || answers.contains(null) ? null : Boolean.TRUE;
+    }
+
     public static int countWithoutServerStorage(List<InstanceState> states) {
         return count(states.stream().filter(state -> state.serverSideStorage() == null));
     }
@@ -76,14 +85,9 @@ public record InstanceProblem(
         return problems;
     }
 
-    // The worst counts: one without an older version, then one that did not say.
     private static InstanceProblem ofVersion(String code, List<InstanceState.VersionState> versions) {
-        List<Boolean> answers = versions.stream()
-                .map(InstanceState.VersionState::usesOlderVersion)
-                .toList();
-        Boolean worst = answers.contains(null) ? null : Boolean.TRUE;
-        return new InstanceProblem(
-                code, null, null, versions.size(), answers.contains(Boolean.FALSE) ? Boolean.FALSE : worst);
+        Stream<Boolean> answers = versions.stream().map(InstanceState.VersionState::usesOlderVersion);
+        return new InstanceProblem(code, null, null, versions.size(), worstOf(answers));
     }
 
     private static void add(List<InstanceProblem> problems, String code, StageNode stage, int instances) {

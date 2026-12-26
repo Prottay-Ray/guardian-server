@@ -43,15 +43,12 @@ public final class FlowHealthMapper {
         return new FlowHealthResponse(
                 environmentId,
                 toProblems(reports),
-                count(
-                        reports.stream()
-                                .flatMap(report -> report.problems().stream())
-                                .filter(problem -> problem.stageKey() != null)
-                                .toList(),
-                        InstanceProblem::stageKey,
-                        InstanceProblem::stageName),
+                countFailingStages(reports),
                 countServices(reports, report -> report.problems().stream().anyMatch(InstanceProblem::stopsVersion)),
                 countServices(reports, report -> report.problems().stream().anyMatch(InstanceProblem::isMonitoring)),
+                InstanceProblem.worstOf(reports.stream()
+                        .flatMap(ServiceReport::problemsThatCanBlock)
+                        .map(InstanceProblem::usesOlderVersion)),
                 countServices(reports, report -> report.connectedInstances() == 0),
                 reports.stream().mapToInt(ServiceReport::silentInstances).sum(),
                 count(activity, StageActivityResponse::stageKey, StageActivityResponse::stageName)
@@ -88,6 +85,16 @@ public final class FlowHealthMapper {
                 .mapToInt(InstanceProblem::instances)
                 .max()
                 .orElse(0);
+    }
+
+    private static CountedNamesResponse countFailingStages(List<ServiceReport> reports) {
+        return count(
+                reports.stream()
+                        .flatMap(report -> report.problems().stream())
+                        .filter(problem -> problem.stageKey() != null)
+                        .toList(),
+                InstanceProblem::stageKey,
+                InstanceProblem::stageName);
     }
 
     private static CountedNamesResponse countServices(List<ServiceReport> reports, Predicate<ServiceReport> isMeant) {

@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.responsedto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public record FlowHealthResponse(
         long environmentId,
@@ -21,6 +22,13 @@ public record FlowHealthResponse(
                 description = "Services that only monitor the flow, by their own configuration, although a setting "
                         + "has the mode ENFORCE")
         CountedNamesResponse monitoringServices,
+
+        @Schema(
+                description = "The worst of all settings with the mode ENFORCE whose version instances cannot use. "
+                        + "False when at least one instance has no older version, so that it answers requests with 503 "
+                        + "now. True when all of them go on with an older one. Null when it is not known, or when "
+                        + "there is no such problem in ENFORCE")
+        @Nullable Boolean usesOlderVersion,
 
         @Schema(description = "Services of the flow without a connected instance, so nothing is checked there")
         CountedNamesResponse missingServices,

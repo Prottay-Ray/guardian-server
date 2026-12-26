@@ -106,6 +106,36 @@ class FlowHealthTest extends FlowIntegrationTest {
         assertSameAsRollout();
     }
 
+    // Requests are only refused in ENFORCE, so MONITOR says nothing. The answers come from two audiences.
+    @Test
+    void whenEnforcedVersionCannotBeUsed_thenTheWorstInstanceCounts() {
+        publish(version, DEVELOPMENT, "team-a");
+        SdkClient first = connect();
+        SdkClient second = new SdkClient(anonymous(), credential, "team-a").as("instance-2");
+        report(first, version, RULE_UNKNOWN + ",\"usesOlderVersion\":true", List.of(), List.of());
+        report(second, version, RULE_UNKNOWN + ",\"usesOlderVersion\":false", List.of(), List.of());
+        assertThat(olderVersion()).isEqualTo("null");
+
+        change(flowId, setting(flowId, DEVELOPMENT), Map.of("enforcementMode", "ENFORCE"));
+        assertThat(olderVersion()).isEqualTo("true");
+
+        change(flowId, setting(flowId, DEVELOPMENT, "team-a"), Map.of("enforcementMode", "ENFORCE"));
+        assertThat(olderVersion()).isEqualTo("false");
+
+        report(second, version, RULE_UNKNOWN, List.of(), List.of());
+        assertThat(olderVersion()).isEqualTo("null");
+
+        report(first, version, WORKS, List.of(), List.of());
+        report(second, version, WORKS, List.of(), List.of());
+        assertThat(olderVersion()).isEqualTo("null");
+    }
+
+    private String olderVersion() {
+        JsonNode answer = health(DEVELOPMENT).path("usesOlderVersion");
+        assertThat(answer.isMissingNode()).isFalse();
+        return answer.toString();
+    }
+
     @Test
     void whenServiceOnlyMonitorsEnforcedFlow_thenItIsNamedButDoesNotFail() {
         String monitored = WORKS + ",\"monitoredByService\":true";

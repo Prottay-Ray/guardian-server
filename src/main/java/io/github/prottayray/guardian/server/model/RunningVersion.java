@@ -14,6 +14,7 @@ public record RunningVersion(UUID randomId, FlowGraph graph, Map<Long, String> s
         return new ServiceReport(
                 service.serviceId(),
                 serviceNames.get(service.serviceId()),
+                mode,
                 affected.size(),
                 states.size(),
                 InstanceProblem.find(graph, randomId, service.serviceId(), mode, states));
