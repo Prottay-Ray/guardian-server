@@ -22,9 +22,8 @@ final class ContextRule implements FlowRule {
                     IssueCode.CONTEXT_NOT_PROPAGATED,
                     stage,
                     StageFields.RESOLUTION_POLICY,
-                    stage.identifier().resolutionPolicy()
-                            + " finds runs through the context, which this version does not propagate. "
-                            + "Use COOKIE_ONLY, or set contextPropagationEnabled to true");
+                    "A lookup finds runs through the context, which this version does not propagate. Let the client "
+                            + "send the run, or set contextPropagationEnabled to true");
         }
         expressions.resultsOf(stage).forEach((kind, result) -> {
             if (kind == ExpressionKind.INDEX_PARAMS || result.references().contains(CelVariables.CONTEXT)) {

@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.model.FlowFile;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.ServiceAvailability;
 import io.github.prottayray.guardian.server.model.ValidationIssue;
+import io.github.prottayray.guardian.server.support.Wording;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,7 +40,8 @@ class FlowCheckExamplesTest {
         FlowFile file = JSON.treeToValue(example.path("flow"), FlowFile.class);
         FlowGraph graph = FlowFileMapper.toGraph(file, SERVICES, FlowGraph.empty());
 
-        List<ValidationIssue> errors = FlowValidator.validate(graph, ALL_ACTIVE).errors();
+        List<ValidationIssue> errors =
+                Wording.check(FlowValidator.validate(graph, ALL_ACTIVE)).errors();
 
         assertThat(errors)
                 .as(example.path("case").asString() + ": " + errors)

@@ -31,9 +31,9 @@ final class IdentifierRule implements FlowRule {
                     stage,
                     StageFields.RESOLUTION_POLICY,
                     initializes
-                            ? "Only the start stage can use INITIALIZE. Use COOKIE_ONLY, IDENTIFIER_ONLY or "
-                                    + "COOKIE_OR_IDENTIFIER here"
-                            : "The start stage must use INITIALIZE, because no run exists before it");
+                            ? "Only the start stage can start a new run. Here, the run is sent by the client or found by "
+                                    + "lookup"
+                            : "The start stage must start a new run, because none exists before it");
         }
     }
 
@@ -44,9 +44,8 @@ final class IdentifierRule implements FlowRule {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.LOOKUP_PARAMS,
-                    policy
-                            + " requires lookup parameters, such as {\"payment\": [request.body.paymentId]}. Use COOKIE_ONLY to "
-                            + "find the run without them");
+                    "Finding the run by lookup requires lookup parameters, such as {\"payment\": "
+                            + "[request.body.paymentId]}. Without them, only the client can send it");
         }
     }
 }

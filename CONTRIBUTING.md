@@ -113,6 +113,8 @@ While PostgreSQL or Redis is down or does not answer, a request gets its 503 wit
 
 ## Rules for flows
 
+Messages say client-side and server-side storage, and never a value such as `COOKIE_ONLY` or the technology behind it. People read them in the console, and the tools explain the values to agents. `Wording` checks it in the tests.
+
 Each rule in `validator` is a `FlowRule`. It counts when a version is finalized, and **not** for versions that are finalized already. Otherwise a stricter rule in a new release would stop people from going back to a version that worked, at the moment when they need it. Only a rule against harm that can happen now answers `true` to `countsForFinalizedVersions`: a service that is inactive or not in the project, or a cookie that gives away the run of a user. It must not need the expressions, because publishing never waits for a busy server.
 
 ## Expensive work

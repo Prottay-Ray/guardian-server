@@ -18,6 +18,7 @@ import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.ValidationIssue;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
 import io.github.prottayray.guardian.server.support.BookingFlow;
+import io.github.prottayray.guardian.server.support.Wording;
 import java.util.List;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -83,7 +84,8 @@ class DraftValidatorTest {
     private static void assertRejected(UnaryOperator<StageNode> change, IssueCode code, String field) {
         FlowGraph graph = withStage(BookingFlow.graph(SERVICE), CREATE, change);
 
-        List<ValidationIssue> errors = DraftValidator.validate(graph, SERVICES).errors();
+        List<ValidationIssue> errors =
+                Wording.check(DraftValidator.validate(graph, SERVICES)).errors();
 
         assertThat(errors).singleElement().satisfies(issue -> {
             assertThat(issue.code()).isEqualTo(code);

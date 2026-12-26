@@ -17,25 +17,25 @@ A flow is the allowed order of requests, such as *create booking → pay → con
 
 `resolutionPolicy` says how the run is found:
 
-| Policy | Finds the run by | Use it for |
+| Policy | In the console and in messages | Use it for |
 |---|---|---|
-| `INITIALIZE` | Starts a new one | The first stage |
-| `COOKIE_ONLY` | The cookie of the browser | Almost every other stage |
-| `IDENTIFIER_ONLY` | A lookup with values of the request | A webhook, or another caller without the cookie |
-| `COOKIE_OR_IDENTIFIER` | The cookie, and a lookup when there is none | Both |
+| `INITIALIZE` | Starts a new run | The first stage |
+| `COOKIE_ONLY` | Sent by the client, in its cookie | Almost every other stage |
+| `IDENTIFIER_ONLY` | Found by lookup, with values of the request | A webhook, or another caller without the cookie |
+| `COOKIE_OR_IDENTIFIER` | Sent by the client, otherwise found by lookup | Both |
 
 A lookup needs an earlier stage that wrote the same group with `indexParams`, and that stage needs `SERVER`. The stage with the lookup needs `SERVER` too, unless it is a last one.
 
 ## Where a run is kept
 
-| `storagePolicy` | Kept in | Good for | Limits |
+| `storagePolicy` | In the console and in messages | Good for | Limits |
 |---|---|---|---|
-| `CLIENT` | An encrypted cookie | Stages before a user is known | An old cookie can be sent again, so a stage can be repeated. `ttlMs` is at most 24 hours |
-| `SERVER` | The Redis of the services | Everything critical, such as payments | Needs Redis |
+| `CLIENT` | Client-side: the client of the user keeps the run, encrypted in a cookie | Stages before a user is known | An old cookie can be sent again, so a stage can be repeated. `ttlMs` is at most 24 hours |
+| `SERVER` | Server-side: a store of the services keeps the run | Everything critical, such as payments | Needs a store, which is Redis today |
 
 - A stage counts exactly once when it or the stage before it uses `SERVER`. That also works for the last stage, such as the payment in *create → pay*.
 - When a `CLIENT` stage has several next stages and only one of them may be taken, use `SERVER` on each of them.
-- Use `CLIENT` for the first stage when anybody can send it. Otherwise anybody can fill Redis.
+- Use `CLIENT` for the first stage when anybody can send it. Otherwise anybody can fill the store.
 - A run ends at the latest 30 days after it started.
 
 ## Requests that several flows have

@@ -53,7 +53,7 @@
                     "SERVER",
                     null
                   ],
-                  "description": "Where the run is kept after this stage. Leave it out for the last stage"
+                  "description": "Where the run is kept after this stage. CLIENT is client-side storage, SERVER is server-side storage. A last stage has none, or SERVER to count exactly once"
                 },
                 "ttlMs": {
                   "type": [
@@ -89,7 +89,7 @@
                         "IDENTIFIER_ONLY",
                         "COOKIE_OR_IDENTIFIER"
                       ],
-                      "description": "How the run is found. INITIALIZE only for the first stage"
+                      "description": "How the run is found. INITIALIZE starts a new run, only at the first stage. COOKIE_ONLY: sent by the client. IDENTIFIER_ONLY: found by lookup. COOKIE_OR_IDENTIFIER: sent by the client, otherwise found by lookup"
                     },
                     "lookupParams": {
                       "type": [

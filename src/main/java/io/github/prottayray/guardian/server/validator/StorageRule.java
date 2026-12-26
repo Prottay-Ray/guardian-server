@@ -32,9 +32,9 @@ final class StorageRule implements FlowRule {
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.STORAGE_POLICY,
-                    "The run ends at this stage, so nothing is kept. Remove the TTL and whitelist, and the storage "
-                            + "policy unless it is SERVER, which makes the stage count exactly once. Or connect the "
-                            + "stage to a next one");
+                    "The run ends at this stage, so nothing is kept. Remove the TTL, the whitelist and client-side "
+                            + "storage. Server-side storage can stay, and makes the stage count exactly once. Or "
+                            + "connect the stage to a next one");
         }
     }
 
@@ -44,8 +44,9 @@ final class StorageRule implements FlowRule {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.STORAGE_POLICY,
-                    "A storage policy is required, because another stage follows. Use CLIENT to keep the run in "
-                            + "a cookie, or SERVER to keep it in Redis");
+                    "A storage policy is required, because another stage follows. Choose client-side storage, "
+                            + "where the client of the user keeps the run, or server-side storage, where a store of "
+                            + "your services keeps it");
         }
         if (stage.ttlMs() == null) {
             issues.error(
@@ -66,7 +67,7 @@ final class StorageRule implements FlowRule {
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.TTL_MS,
-                    "With CLIENT storage, the TTL is at most 24 hours. Use SERVER for longer waits");
+                    "With client-side storage, the TTL is at most 24 hours. Use server-side storage for longer waits");
         }
     }
 
@@ -89,7 +90,7 @@ final class StorageRule implements FlowRule {
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.INDEX_PARAMS,
-                    "Index parameters require SERVER storage. "
+                    "Index parameters require server-side storage. "
                             + (isEnd ? "The run ends at this stage, so remove them" : "Use it, or remove them"));
         }
     }

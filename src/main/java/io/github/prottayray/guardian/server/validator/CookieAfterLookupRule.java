@@ -17,8 +17,9 @@ final class CookieAfterLookupRule implements FlowRule {
                         IssueCode.COOKIE_AFTER_LOOKUP,
                         stage,
                         StageFields.STORAGE_POLICY,
-                        "The stage can find its run with a lookup, so CLIENT storage would give the run to whoever "
-                                + "sends the request. Use SERVER, or COOKIE_ONLY to find the run"));
+                        "The stage can find its run with a lookup, so client-side storage would give the run to "
+                                + "whoever sends the request. Use server-side storage, or a run that is sent by the "
+                                + "client"));
     }
 
     // It would give away runs of users.

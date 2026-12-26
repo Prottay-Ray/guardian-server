@@ -26,6 +26,7 @@ import io.github.prottayray.guardian.server.model.ValidationIssue;
 import io.github.prottayray.guardian.server.model.ValidationReport;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
 import io.github.prottayray.guardian.server.support.BookingFlow;
+import io.github.prottayray.guardian.server.support.Wording;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
@@ -97,7 +98,10 @@ class FlowValidatorTest {
                 .singleElement()
                 .asString()
                 .contains("Set repeatMax to 2 or more", "or remove the connector");
-        assertThat(messages(withoutStorage)).singleElement().asString().contains("CLIENT", "SERVER");
+        assertThat(messages(withoutStorage))
+                .singleElement()
+                .asString()
+                .contains("client-side storage", "server-side storage");
     }
 
     @Test
@@ -187,7 +191,7 @@ class FlowValidatorTest {
                 .satisfies(issue -> {
                     assertThat(issue.code()).isEqualTo(IssueCode.INVALID_STORAGE);
                     assertThat(issue.field()).isEqualTo("ttlMs");
-                    assertThat(issue.message()).contains("SERVER");
+                    assertThat(issue.message()).contains("Use server-side storage");
                 });
     }
 
@@ -251,7 +255,8 @@ class FlowValidatorTest {
             assertThat(issue.code()).isEqualTo(IssueCode.SERVER_STORAGE_AT_START);
             assertThat(issue.stageKey()).isEqualTo(CREATE);
             assertThat(issue.field()).isEqualTo("storagePolicy");
-            assertThat(issue.message()).contains("fill it", "Use CLIENT", "SERVER from the first critical one");
+            assertThat(issue.message())
+                    .contains("fill it", "Use client-side storage", "server-side storage from the first critical one");
         });
     }
 
@@ -645,7 +650,7 @@ class FlowValidatorTest {
     }
 
     private static ValidationReport validate(FlowGraph graph) {
-        return FlowValidator.validate(graph, ALL_ACTIVE);
+        return Wording.check(FlowValidator.validate(graph, ALL_ACTIVE));
     }
 
     private static List<String> messages(FlowGraph graph) {

@@ -28,15 +28,14 @@ final class ClientStorageRule implements FlowRule {
                     IssueCode.INEXACT_REPETITION,
                     stage,
                     StageFields.REPEAT_MAX,
-                    "With CLIENT storage, a browser can repeat the stage more often by sending an older cookie again. "
-                            + "Use SERVER to count exactly");
+                    "With client-side storage, a client can repeat the stage more often by sending an older state "
+                            + "again. Use server-side storage to count exactly");
         }
     }
 
-    // The first branch that uses Redis leaves a marker there, which stops every other one that uses it too. When no
-    // branch
-    // uses Redis, nothing could tell that another one was taken, and the author chose that. The way out is at the next
-    // stages, because SERVER at this one could let everybody fill Redis.
+    // The first branch with server-side storage leaves a marker there, which stops every other one that has it too.
+    // When no branch has it, nothing could tell that another one was taken, and the author chose that. The way out is
+    // at the next stages, because server-side storage at this one could let everybody fill it.
     private static void warnAboutInexactBranch(StageNode stage, FlowValidationContext context, IssueCollector issues) {
         List<StageNode> branches = context.successorsOf(stage).stream()
                 .filter(next -> !next.stageKey().equals(stage.stageKey()))
@@ -47,9 +46,9 @@ final class ClientStorageRule implements FlowRule {
                     IssueCode.INEXACT_BRANCH,
                     stage,
                     StageFields.STORAGE_POLICY,
-                    "With CLIENT storage, a browser can take several of the next stages by sending an older cookie "
-                            + "again. When only one of them may be taken, use SERVER on every next stage, also on a "
-                            + "last one");
+                    "With client-side storage, a client can take several of the next stages by sending an older "
+                            + "state again. When only one of them may be taken, use server-side storage on every next "
+                            + "stage, also on a last one");
         }
     }
 }

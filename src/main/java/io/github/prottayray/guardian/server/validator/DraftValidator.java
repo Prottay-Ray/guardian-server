@@ -90,15 +90,15 @@ public final class DraftValidator {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.RESOLUTION_POLICY,
-                    "A stage identifier needs a resolution policy. Use INITIALIZE for the start stage, and COOKIE_ONLY, "
-                            + "IDENTIFIER_ONLY or COOKIE_OR_IDENTIFIER for the others");
+                    "A stage identifier needs a resolution policy. The start stage starts a new run. For the "
+                            + "others, the run is sent by the client or found by lookup");
         } else if (identifier.lookupParams() != null && !policy.usesLookup()) {
             issues.error(
                     IssueCode.INVALID_RESOLUTION,
                     stage,
                     StageFields.LOOKUP_PARAMS,
-                    policy + " does not use lookup parameters. Remove them, or use IDENTIFIER_ONLY or "
-                            + "COOKIE_OR_IDENTIFIER");
+                    "This stage does not find its run by lookup. Remove the lookup parameters, or choose "
+                            + "to find the run by lookup");
         }
     }
 
