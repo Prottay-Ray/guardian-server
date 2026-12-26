@@ -11,8 +11,8 @@ import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
 import io.github.prottayray.guardian.server.security.SecurityProblemHandler;
 import io.github.prottayray.guardian.server.security.SignOutHandler;
 import io.github.prottayray.guardian.server.service.MeterService;
-import io.github.prottayray.guardian.server.service.RateLimitService;
 import io.github.prottayray.guardian.server.service.SessionService;
+import io.github.prottayray.guardian.server.service.SignInLimitService;
 import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -36,7 +36,7 @@ public class ConsoleSecurityConfig {
     private final SignOutHandler signOutHandler;
     private final SecurityProblemHandler problemHandler;
     private final ProblemResponseWriter problemWriter;
-    private final RateLimitService rateLimitService;
+    private final SignInLimitService signInLimits;
     private final SessionService sessionService;
     private final NetworkProperties networks;
     private final MeterService meters;
@@ -68,7 +68,7 @@ public class ConsoleSecurityConfig {
                         .authenticated())
                 .addFilterBefore(new ConsoleNetworkFilter(networks.consoleNetworks(), problemWriter), CsrfFilter.class)
                 .addFilterBefore(
-                        new LoginRateLimitFilter(rateLimitService, problemWriter, meters),
+                        new LoginRateLimitFilter(signInLimits, problemWriter, meters),
                         UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new SessionValidationFilter(sessionService), AuthorizationFilter.class)
                 .build();

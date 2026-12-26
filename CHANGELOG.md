@@ -21,6 +21,7 @@ The first release will be 1.0.0.
 - The parts of a path in expressions, to check that a request is about the same thing as its run
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Allowed networks for the console and for each service in an environment
+- Limits for wrong passwords with which nobody can lock somebody else out from one address
 - A time from which all services use a newly published version, so that a flow across services never mixes versions
 - A list of the connected instances of a service, and how many of them already have a change
 - What does not work in them: a stage that fits no handler of the application, a missing Redis, a version that they cannot use. And when each stage last got a request

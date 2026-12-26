@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.enums.RateLimitScope;
 import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.DataFailures;
+import io.github.prottayray.guardian.server.model.NetworkRange;
 import io.github.prottayray.guardian.server.properties.AuthProperties;
 import io.github.prottayray.guardian.server.repository.RateLimitRepository;
 import io.github.prottayray.guardian.server.util.Hashing;
@@ -53,6 +54,13 @@ public class RateLimitService {
         if (scope == RateLimitScope.PERSON) {
             return properties.triesPerPerson();
         }
+        return scope == RateLimitScope.ACCOUNT ? limitPerAccount(action) : properties.attemptsPerAccount();
+    }
+
+    private int limitPerAccount(RateLimitedAction action) {
+        if (action == RateLimitedAction.LOGIN) {
+            return properties.signInsPerAccount();
+        }
         return action == RateLimitedAction.FORGOT_PASSWORD
                 ? properties.requestedEmailsPerAccount()
                 : properties.attemptsPerAccount();
@@ -66,6 +74,10 @@ public class RateLimitService {
     }
 
     private static String keyOf(RateLimitScope scope, String subject) {
-        return scope == RateLimitScope.ACCOUNT ? Hashing.sha256Hex(subject) : subject;
+        if (scope == RateLimitScope.IP) {
+            return NetworkRange.clientOf(subject);
+        }
+        boolean namesAccount = scope == RateLimitScope.ACCOUNT || scope == RateLimitScope.ACCOUNT_AND_IP;
+        return namesAccount ? Hashing.sha256Hex(subject) : subject;
     }
 }

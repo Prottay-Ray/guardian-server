@@ -15,6 +15,7 @@ public record AuthProperties(
         @NotNull Duration resetTokenTtl,
         @NotNull Duration rateLimitWindow,
         @Min(1) int attemptsPerAccount,
+        @Min(1) int signInsPerAccount,
         @Min(1) int attemptsPerIp,
         @Min(1) int requestedEmailsPerAccount,
         @Min(1) int requestsPerAgent,

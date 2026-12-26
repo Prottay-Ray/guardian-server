@@ -144,7 +144,11 @@ guardian:
     setup-token-ttl: 24h
     reset-token-ttl: 30m
     rate-limit-window: 15m
+    # For sign-ins, this counts one account from one address.
     attempts-per-account: 10
+    # One account from all addresses. Low enough that nobody guesses a password of 12 characters, with 48,000 tries a
+    # day, and high enough that one address or a few cannot lock somebody out.
+    sign-ins-per-account: 500
     attempts-per-ip: 100
     # Anyone who knows an address can have links sent to it. The window is shorter than the validity of a link, so
     # whoever reaches this limit has a link that works.

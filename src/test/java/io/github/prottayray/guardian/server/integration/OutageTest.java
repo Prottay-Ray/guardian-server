@@ -127,7 +127,8 @@ class OutageTest extends FlowIntegrationTest {
                 () -> visitor.login("admin@guardian.test", PASSWORD).status());
 
         assertThat(status).isEqualTo(503);
-        assertThat(redis.keys("AUTH:RATE:login:*")).hasSize(2).allSatisfy(key -> {
+        // For the address, the account, and both together.
+        assertThat(redis.keys("AUTH:RATE:login:*")).hasSize(3).allSatisfy(key -> {
             assertThat(redis.opsForValue().get(key)).isEqualTo("0");
             assertThat(redis.getExpire(key)).isPositive();
         });

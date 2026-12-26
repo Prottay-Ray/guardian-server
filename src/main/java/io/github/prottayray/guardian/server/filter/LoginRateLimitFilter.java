@@ -1,15 +1,13 @@
 package io.github.prottayray.guardian.server.filter;
 
 import io.github.prottayray.guardian.server.constant.ApiPaths;
-import io.github.prottayray.guardian.server.enums.RateLimitScope;
-import io.github.prottayray.guardian.server.enums.RateLimitedAction;
 import io.github.prottayray.guardian.server.enums.SignInResult;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.DataFailures;
 import io.github.prottayray.guardian.server.security.LoginRequests;
 import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
 import io.github.prottayray.guardian.server.service.MeterService;
-import io.github.prottayray.guardian.server.service.RateLimitService;
+import io.github.prottayray.guardian.server.service.SignInLimitService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,7 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @RequiredArgsConstructor
 public class LoginRateLimitFilter extends OncePerRequestFilter {
 
-    private final RateLimitService rateLimitService;
+    private final SignInLimitService limits;
     private final ProblemResponseWriter problemWriter;
     private final MeterService meters;
 
@@ -39,8 +37,7 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         try {
-            rateLimitService.check(RateLimitedAction.LOGIN, RateLimitScope.IP, request.getRemoteAddr());
-            rateLimitService.check(RateLimitedAction.LOGIN, RateLimitScope.ACCOUNT, LoginRequests.account(request));
+            limits.check(LoginRequests.account(request), request.getRemoteAddr());
         } catch (ApiException exception) {
             meters.countSignIn(SignInResult.REJECTED);
             log.warn("Rejected login with {}", exception.getCode());
@@ -51,15 +48,9 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
         } catch (ServletException | IOException | RuntimeException exception) {
             if (DataFailures.isOutage(exception)) {
-                takeBack(request);
+                limits.takeBack(LoginRequests.account(request), request.getRemoteAddr());
             }
             throw exception;
         }
-    }
-
-    // Nobody checked the password. Otherwise people who try again during an outage would be locked out after it.
-    private void takeBack(HttpServletRequest request) {
-        rateLimitService.takeBack(RateLimitedAction.LOGIN, RateLimitScope.IP, request.getRemoteAddr());
-        rateLimitService.takeBack(RateLimitedAction.LOGIN, RateLimitScope.ACCOUNT, LoginRequests.account(request));
     }
 }

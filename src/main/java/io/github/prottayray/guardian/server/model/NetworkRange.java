@@ -21,6 +21,7 @@ public record NetworkRange(InetAddress firstAddress, int prefixLength) {
     private static final Pattern PREFIX_LENGTH = Pattern.compile("[0-9]{1,3}");
     private static final int IPV4_BITS = 32;
     private static final int IPV6_BITS = 128;
+    private static final int IPV6_CLIENT_BITS = 64;
 
     // Spring uses this method to read ranges from the configuration.
     public static NetworkRange of(String text) {
@@ -56,6 +57,15 @@ public record NetworkRange(InetAddress firstAddress, int prefixLength) {
                 || parseAddress(address.replaceFirst("%.*", ""))
                         .filter(parsed -> ranges.stream().anyMatch(range -> range.contains(parsed)))
                         .isPresent();
+    }
+
+    // Who counts as one client. A connection to the internet has 2^64 addresses of IPv6, and can use all of them.
+    public static String clientOf(String address) {
+        return parseAddress(address.replaceFirst("%.*", ""))
+                .map(parsed -> bitsOf(parsed) == IPV4_BITS
+                        ? format(parsed)
+                        : new NetworkRange(withoutHostBits(parsed, IPV6_CLIENT_BITS), IPV6_CLIENT_BITS).toString())
+                .orElse(address);
     }
 
     public boolean contains(InetAddress address) {
