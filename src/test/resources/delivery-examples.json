@@ -1,0 +1,608 @@
+{
+  "description": "What guardian-server answers to an SDK, and what an SDK reports. The server creates these flows and has to give exactly these answers, and an SDK has to read them. guardian-server owns this file. The service that asks is booking. IDs, times and snapshotId are examples, everything else is exact.",
+  "settings": [
+    {
+      "case": "Three flows. The first one switches from version 1 to 2 at effectiveAt. The second one is off. The published version of the third one has no stage in the service any more, so only runs from before use a version of it here.",
+      "answer": {
+        "contractVersion": "1",
+        "snapshotId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "deliveredAt": "2026-12-26T10:00:00.123456Z",
+        "environment": {
+          "id": 1,
+          "name": "Development",
+          "type": "DEVELOPMENT"
+        },
+        "audienceId": null,
+        "flows": [
+          {
+            "id": 1,
+            "projectId": 1,
+            "name": "Booking",
+            "enabled": true,
+            "enforcementMode": "ENFORCE",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000002",
+            "effectiveAt": "2026-12-26T10:00:30.123456Z",
+            "previousVersionId": "a0000000-0000-4000-8000-000000000001",
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000002",
+              "a0000000-0000-4000-8000-000000000001"
+            ]
+          },
+          {
+            "id": 2,
+            "projectId": 1,
+            "name": "Search",
+            "enabled": false,
+            "enforcementMode": "MONITOR",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000003",
+            "effectiveAt": "2026-12-26T09:00:00Z",
+            "previousVersionId": null,
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000003"
+            ]
+          },
+          {
+            "id": 3,
+            "projectId": 1,
+            "name": "Terms",
+            "enabled": true,
+            "enforcementMode": "DISABLED",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000005",
+            "effectiveAt": "2026-12-26T09:00:00Z",
+            "previousVersionId": "a0000000-0000-4000-8000-000000000004",
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000004"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "An audience without settings of its own gets those of the whole environment.",
+      "answer": {
+        "contractVersion": "1",
+        "snapshotId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "deliveredAt": "2026-12-26T10:00:00.123456Z",
+        "environment": {
+          "id": 1,
+          "name": "Development",
+          "type": "DEVELOPMENT"
+        },
+        "audienceId": "team-a",
+        "flows": [
+          {
+            "id": 1,
+            "projectId": 1,
+            "name": "Booking",
+            "enabled": true,
+            "enforcementMode": "ENFORCE",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000002",
+            "effectiveAt": "2026-12-26T10:00:30.123456Z",
+            "previousVersionId": "a0000000-0000-4000-8000-000000000001",
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000002",
+              "a0000000-0000-4000-8000-000000000001"
+            ]
+          },
+          {
+            "id": 2,
+            "projectId": 1,
+            "name": "Search",
+            "enabled": false,
+            "enforcementMode": "MONITOR",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000003",
+            "effectiveAt": "2026-12-26T09:00:00Z",
+            "previousVersionId": null,
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000003"
+            ]
+          },
+          {
+            "id": 3,
+            "projectId": 1,
+            "name": "Terms",
+            "enabled": true,
+            "enforcementMode": "DISABLED",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000005",
+            "effectiveAt": "2026-12-26T09:00:00Z",
+            "previousVersionId": "a0000000-0000-4000-8000-000000000004",
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000004"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "versions": [
+    {
+      "case": "All versions of the settings. A last stage has no TTL and can have SERVER. repeatMax is null when there is no limit. contextWhitelist is null when all values stay, and [] when none does.",
+      "ids": [
+        "a0000000-0000-4000-8000-000000000001",
+        "a0000000-0000-4000-8000-000000000002",
+        "a0000000-0000-4000-8000-000000000003",
+        "a0000000-0000-4000-8000-000000000004"
+      ],
+      "answer": {
+        "items": [
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000001",
+            "flowId": 1,
+            "version": 1,
+            "requires": [],
+            "contextPropagationEnabled": true,
+            "sharesRequests": false,
+            "stages": [
+              {
+                "stageKey": "10000000-0000-4000-8000-000000000001",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Create booking",
+                "type": "API",
+                "storagePolicy": "CLIENT",
+                "ttlMs": 900000,
+                "contextWhitelist": [
+                  "bookingId",
+                  "price"
+                ],
+                "identifier": {
+                  "requestMatcher": "request.method == 'POST' && request.path == '/bookings'",
+                  "resolutionPolicy": "INITIALIZE",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": "response.statusCode == 201 && has(response.body.bookingId)"
+                }
+              },
+              {
+                "stageKey": "10000000-0000-4000-8000-000000000004",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Confirm booking",
+                "type": "API",
+                "storagePolicy": null,
+                "ttlMs": null,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'POST' && request.path.matches('^/bookings/[^/]+/confirm$')",
+                  "resolutionPolicy": "COOKIE_ONLY",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": null
+                }
+              }
+            ],
+            "connectors": [
+              {
+                "fromStageKey": "10000000-0000-4000-8000-000000000001",
+                "toStageKey": "10000000-0000-4000-8000-000000000004"
+              }
+            ]
+          },
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000002",
+            "flowId": 1,
+            "version": 2,
+            "requires": [],
+            "contextPropagationEnabled": true,
+            "sharesRequests": true,
+            "stages": [
+              {
+                "stageKey": "10000000-0000-4000-8000-000000000001",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Create booking",
+                "type": "API",
+                "storagePolicy": "CLIENT",
+                "ttlMs": 900000,
+                "contextWhitelist": [
+                  "bookingId",
+                  "price"
+                ],
+                "identifier": {
+                  "requestMatcher": "request.method == 'POST' && request.path == '/bookings'",
+                  "resolutionPolicy": "INITIALIZE",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": "response.statusCode == 201 && has(response.body.bookingId)"
+                }
+              },
+              {
+                "stageKey": "10000000-0000-4000-8000-000000000002",
+                "serviceId": 2,
+                "serviceName": "payment",
+                "name": "Start payment",
+                "type": "API",
+                "storagePolicy": "SERVER",
+                "ttlMs": 1800000,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'POST' && request.path == '/payments'",
+                  "resolutionPolicy": "COOKIE_ONLY",
+                  "lookupParams": null,
+                  "indexParams": "{'payment': [context.paymentId], 'booking': [context.bookingId, 1]}"
+                },
+                "validator": {
+                  "delayMinMs": 1000,
+                  "delayMaxMs": 600000,
+                  "repeatMin": 1,
+                  "repeatMax": 3,
+                  "requestValidator": "request.body.bookingId == context.bookingId",
+                  "responseValidator": "response.statusCode < 300"
+                }
+              },
+              {
+                "stageKey": "10000000-0000-4000-8000-000000000003",
+                "serviceId": 2,
+                "serviceName": "payment",
+                "name": "Payment webhook",
+                "type": "API",
+                "storagePolicy": "SERVER",
+                "ttlMs": 2592000000,
+                "contextWhitelist": [],
+                "identifier": {
+                  "requestMatcher": "request.method == 'POST' && request.path == '/webhooks/payments'",
+                  "resolutionPolicy": "IDENTIFIER_ONLY",
+                  "lookupParams": "{'payment': [request.body.paymentId]}",
+                  "indexParams": "{'payment': [context.paymentId]}"
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 2,
+                  "repeatMax": null,
+                  "requestValidator": null,
+                  "responseValidator": null
+                }
+              },
+              {
+                "stageKey": "10000000-0000-4000-8000-000000000004",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Confirm booking",
+                "type": "API",
+                "storagePolicy": "SERVER",
+                "ttlMs": null,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'POST' && size(request.segments) == 3 && request.segments[0] == 'bookings' && request.segments[2] == 'confirm'",
+                  "resolutionPolicy": "COOKIE_OR_IDENTIFIER",
+                  "lookupParams": "{'payment': [request.query.payment]}",
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": "request.segments[1] == string(context.bookingId)",
+                  "responseValidator": null
+                }
+              },
+              {
+                "stageKey": "10000000-0000-4000-8000-000000000005",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Cancel booking",
+                "type": "API",
+                "storagePolicy": null,
+                "ttlMs": null,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'DELETE' && request.path.matches('^/bookings/[^/]+$')",
+                  "resolutionPolicy": "COOKIE_ONLY",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": null
+                }
+              }
+            ],
+            "connectors": [
+              {
+                "fromStageKey": "10000000-0000-4000-8000-000000000001",
+                "toStageKey": "10000000-0000-4000-8000-000000000002"
+              },
+              {
+                "fromStageKey": "10000000-0000-4000-8000-000000000002",
+                "toStageKey": "10000000-0000-4000-8000-000000000002"
+              },
+              {
+                "fromStageKey": "10000000-0000-4000-8000-000000000002",
+                "toStageKey": "10000000-0000-4000-8000-000000000003"
+              },
+              {
+                "fromStageKey": "10000000-0000-4000-8000-000000000002",
+                "toStageKey": "10000000-0000-4000-8000-000000000005"
+              },
+              {
+                "fromStageKey": "10000000-0000-4000-8000-000000000003",
+                "toStageKey": "10000000-0000-4000-8000-000000000003"
+              },
+              {
+                "fromStageKey": "10000000-0000-4000-8000-000000000003",
+                "toStageKey": "10000000-0000-4000-8000-000000000004"
+              }
+            ]
+          },
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000003",
+            "flowId": 2,
+            "version": 1,
+            "requires": [],
+            "contextPropagationEnabled": false,
+            "sharesRequests": false,
+            "stages": [
+              {
+                "stageKey": "20000000-0000-4000-8000-000000000001",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Search",
+                "type": "API",
+                "storagePolicy": "CLIENT",
+                "ttlMs": 60000,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'GET' && request.path == '/search'",
+                  "resolutionPolicy": "INITIALIZE",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": null
+                }
+              },
+              {
+                "stageKey": "20000000-0000-4000-8000-000000000002",
+                "serviceId": 2,
+                "serviceName": "payment",
+                "name": "Open",
+                "type": "API",
+                "storagePolicy": "CLIENT",
+                "ttlMs": 86400000,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'GET' && request.path == '/offers'",
+                  "resolutionPolicy": "COOKIE_ONLY",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": null
+                }
+              },
+              {
+                "stageKey": "20000000-0000-4000-8000-000000000003",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Reserve",
+                "type": "API",
+                "storagePolicy": null,
+                "ttlMs": null,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'POST' && request.path == '/reservations'",
+                  "resolutionPolicy": "COOKIE_ONLY",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": null
+                }
+              }
+            ],
+            "connectors": [
+              {
+                "fromStageKey": "20000000-0000-4000-8000-000000000001",
+                "toStageKey": "20000000-0000-4000-8000-000000000002"
+              },
+              {
+                "fromStageKey": "20000000-0000-4000-8000-000000000002",
+                "toStageKey": "20000000-0000-4000-8000-000000000003"
+              }
+            ]
+          },
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000004",
+            "flowId": 3,
+            "version": 1,
+            "requires": [],
+            "contextPropagationEnabled": true,
+            "sharesRequests": false,
+            "stages": [
+              {
+                "stageKey": "30000000-0000-4000-8000-000000000001",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Read terms",
+                "type": "API",
+                "storagePolicy": "CLIENT",
+                "ttlMs": 60000,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'GET' && request.path == '/terms'",
+                  "resolutionPolicy": "INITIALIZE",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": null
+                }
+              },
+              {
+                "stageKey": "30000000-0000-4000-8000-000000000002",
+                "serviceId": 1,
+                "serviceName": "booking",
+                "name": "Accept terms",
+                "type": "API",
+                "storagePolicy": null,
+                "ttlMs": null,
+                "contextWhitelist": null,
+                "identifier": {
+                  "requestMatcher": "request.method == 'POST' && request.path == '/terms'",
+                  "resolutionPolicy": "COOKIE_ONLY",
+                  "lookupParams": null,
+                  "indexParams": null
+                },
+                "validator": {
+                  "delayMinMs": 0,
+                  "delayMaxMs": null,
+                  "repeatMin": 1,
+                  "repeatMax": 1,
+                  "requestValidator": null,
+                  "responseValidator": null
+                }
+              }
+            ],
+            "connectors": [
+              {
+                "fromStageKey": "30000000-0000-4000-8000-000000000001",
+                "toStageKey": "30000000-0000-4000-8000-000000000002"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "An ID that the service may not load is left out.",
+      "ids": [
+        "a0000000-0000-4000-8000-000000000005"
+      ],
+      "answer": {
+        "items": []
+      }
+    }
+  ],
+  "errors": [
+    {
+      "case": "GET /sdk/v1/flows without a valid signature. The answer never says why.",
+      "status": 401,
+      "answer": {
+        "detail": "SDK authentication failed",
+        "status": 401,
+        "title": "Unauthorized",
+        "code": "SDK_AUTHENTICATION_FAILED"
+      }
+    },
+    {
+      "case": "GET /sdk/v1/flow-versions?ids=7. An ID has to be a UUID.",
+      "status": 400,
+      "answer": {
+        "detail": "The request is invalid",
+        "status": 400,
+        "title": "Bad Request",
+        "code": "INVALID_REQUEST",
+        "errors": [
+          {
+            "field": "ids",
+            "message": "is not a valid value"
+          }
+        ]
+      }
+    },
+    {
+      "case": "POST /sdk/v1/instance-state with a version that is not a UUID.",
+      "status": 400,
+      "answer": {
+        "detail": "Failed to read request",
+        "status": 400,
+        "title": "Bad Request",
+        "code": "INVALID_REQUEST"
+      }
+    }
+  ],
+  "instanceStates": [
+    {
+      "case": "A healthy instance without anything new.",
+      "request": {
+        "hasRedis": true,
+        "versions": [
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000002",
+            "problem": null,
+            "unhandledStageKeys": [],
+            "matchedStageKeys": []
+          }
+        ]
+      }
+    },
+    {
+      "case": "No Redis, a version with an unknown rule, a stage without a handler, and one with requests.",
+      "request": {
+        "hasRedis": false,
+        "versions": [
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000001",
+            "problem": "RULE_UNKNOWN",
+            "unhandledStageKeys": [],
+            "matchedStageKeys": []
+          },
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000002",
+            "problem": null,
+            "unhandledStageKeys": [
+              "10000000-0000-4000-8000-000000000004"
+            ],
+            "matchedStageKeys": [
+              "10000000-0000-4000-8000-000000000001"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "No flows. Fields of a version can be left out.",
+      "request": {
+        "hasRedis": true,
+        "versions": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+package io.github.prottayray.guardian.server.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.support.ApiClient;
+import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import io.github.prottayray.guardian.server.support.SdkClient;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.assertj.core.api.SoftAssertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+/*
+ * The flows of delivery-examples.json are created here, and the answers to an SDK have to be the ones in the file. SDKs
+ * test against the same file, so neither side can change the delivery alone.
+ */
+class DeliveryExamplesTest extends FlowIntegrationTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final JsonNode EXAMPLES = readExamples();
+
+    // From the IDs in the file to those in the database, and back.
+    private final Map<String, ApiClient.Response> versions = new HashMap<>();
+    private final Map<String, String> exampleIds = new HashMap<>();
+    private ApiClient.Response credential;
+
+    @BeforeEach
+    void createExamples() {
+        createService("payment");
+        for (JsonNode version : EXAMPLES.path("versions").get(0).path("answer").path("items")) {
+            create(version);
+        }
+        for (JsonNode flow : EXAMPLES.path("settings").get(0).path("answer").path("flows")) {
+            publish(flow);
+        }
+        credential = admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT);
+    }
+
+    @Test
+    void whenSettingsArePulled_thenAnswerIsTheExample() {
+        for (JsonNode example : EXAMPLES.path("settings")) {
+            JsonNode expected = example.path("answer");
+            JsonNode audience = expected.path("audienceId");
+
+            ObjectNode answer = (ObjectNode)
+                    named(sdk(audience.isNull() ? null : audience.asString()).pull(null));
+
+            assertThat(answer.path("snapshotId").asString()).matches("[0-9a-f]{64}");
+            answer.set("snapshotId", expected.path("snapshotId"));
+            copyTime("deliveredAt", expected, answer);
+            for (int index = 0; index < answer.path("flows").size(); index++) {
+                copyTime("effectiveAt", expected.path("flows").path(index), (ObjectNode)
+                        answer.path("flows").get(index));
+            }
+            assertSame(answer, expected);
+        }
+    }
+
+    @Test
+    void whenVersionsAreLoaded_thenAnswerIsTheExample() {
+        for (JsonNode example : EXAMPLES.path("versions")) {
+            Object[] ids = example.path("ids")
+                    .valueStream()
+                    .map(id -> randomId(versions.get(id.asString())))
+                    .toArray();
+
+            assertSame(named(sdk(null).load(ids)), example.path("answer"));
+        }
+    }
+
+    @Test
+    void whenRequestIsRefused_thenAnswerIsTheExample() {
+        List<ApiClient.Response> refused = List.of(
+                anonymous().get("/sdk/v1/flows"),
+                sdk(null).load("7"),
+                sdk(null).report("{\"hasRedis\":true,\"versions\":[{\"flowVersionId\":\"7\"}]}"));
+        SoftAssertions.assertSoftly(all -> {
+            for (int index = 0; index < refused.size(); index++) {
+                JsonNode example = EXAMPLES.path("errors").path(index);
+                all.assertThat(refused.get(index).status())
+                        .isEqualTo(example.path("status").asInt());
+                all.assertThat(refused.get(index).json()).isEqualTo(example.path("answer"));
+            }
+        });
+        assertThat(EXAMPLES.path("errors").size()).isEqualTo(refused.size());
+    }
+
+    @Test
+    void whenStateIsReported_thenEveryExampleIsAccepted() {
+        for (JsonNode example : EXAMPLES.path("instanceStates")) {
+            String request = example.path("request").toString();
+            for (Map.Entry<String, ApiClient.Response> version : versions.entrySet()) {
+                request = request.replace(version.getKey(), randomId(version.getValue()));
+            }
+            assertThat(sdk(null).report(request).status()).isEqualTo(204);
+        }
+    }
+
+    // The flows come one after another, and their versions in the order of the numbers.
+    private void create(JsonNode example) {
+        ObjectNode content = (ObjectNode) example.deepCopy();
+        content.remove(List.of("flowVersionId", "flowId", "version", "requires"));
+        content.path("stages").forEach(stage -> ((ObjectNode) stage).remove("serviceName"));
+        FlowGraph graph = JSON.treeToValue(content, FlowGraph.class);
+        long flowId = example.path("flowId").asLong();
+        ApiClient.Response version = example.path("version").asInt() == 1
+                ? finalizeNewFlow(nameOf(flowId), graph)
+                : finalizeNextVersion(flowId, graph);
+        assertThat(version.json().path("flowId").asLong()).isEqualTo(flowId);
+        remember(example.path("flowVersionId").asString(), version);
+    }
+
+    private void publish(JsonNode flow) {
+        String published = flow.path("publishedVersionId").asString();
+        JsonNode previous = flow.path("previousVersionId");
+        if (!previous.isNull()) {
+            publish(versions.get(previous.asString()));
+            jdbc.sql("update flow_setting_audience set effective_at = effective_at - interval '1 hour'")
+                    .update();
+        }
+        if (!versions.containsKey(published)) {
+            remember(published, withoutCaller(flow.path("id").asLong(), previous.asString()));
+        }
+        publish(versions.get(published));
+        long flowId = flow.path("id").asLong();
+        Map<String, Object> state =
+                Map.of("enforcementMode", flow.path("enforcementMode"), "enabled", flow.path("enabled"));
+        assertThat(change(flowId, setting(flowId, DEVELOPMENT), state).status()).isEqualTo(200);
+    }
+
+    // The next version of a flow, in which only the other service has stages.
+    private ApiClient.Response withoutCaller(long flowId, String exampleId) {
+        ApiClient.Response before = versions.get(exampleId);
+        String graph = admin.get("/api/v1/flows/" + flowId + "/versions/"
+                        + before.json().path("id").asLong())
+                .json()
+                .path("graph")
+                .toString()
+                .replace("\"serviceId\":1,", "\"serviceId\":2,");
+        return finalizeNextVersion(flowId, JSON.readValue(graph, FlowGraph.class));
+    }
+
+    private void remember(String exampleId, ApiClient.Response version) {
+        versions.put(exampleId, version);
+        exampleIds.put(randomId(version), exampleId);
+    }
+
+    private static String nameOf(long flowId) {
+        return EXAMPLES.path("settings")
+                .get(0)
+                .path("answer")
+                .path("flows")
+                .valueStream()
+                .filter(flow -> flow.path("id").asLong() == flowId)
+                .map(flow -> flow.path("name").asString())
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private JsonNode named(ApiClient.Response response) {
+        assertThat(response.status()).isEqualTo(200);
+        String text = response.text();
+        for (Map.Entry<String, String> id : exampleIds.entrySet()) {
+            text = text.replace(id.getKey(), id.getValue());
+        }
+        return JSON.readTree(text);
+    }
+
+    private static void copyTime(String field, JsonNode expected, ObjectNode answer) {
+        assertThat(answer.path(field).asString()).matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z");
+        answer.set(field, expected.path(field));
+    }
+
+    // As text, so that a difference is easy to see.
+    private static void assertSame(JsonNode answer, JsonNode expected) {
+        assertThat(answer.toPrettyString()).isEqualTo(expected.toPrettyString());
+    }
+
+    private SdkClient sdk(String audienceId) {
+        return new SdkClient(anonymous(), credential, audienceId);
+    }
+
+    private static JsonNode readExamples() {
+        InputStream file = DeliveryExamplesTest.class.getResourceAsStream("/delivery-examples.json");
+        assertThat(file).isNotNull();
+        return JSON.readTree(file);
+    }
+}
