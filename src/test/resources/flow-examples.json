@@ -1617,6 +1617,45 @@
         {"request": {"method": "POST", "target": "/choose"}, "expected": {"outcome": "DONE", "stageKey": "choose"}},
         {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
       ]
+    },
+    {
+      "name": "a last stage can have server-side storage, and nothing of the run stays",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "storagePolicy": "SERVER"},
+          {"stageKey": "cancel", "requestMatcher": "request.method == 'POST' && request.path == '/cancel'", "storagePolicy": "SERVER"}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "book", "to": "cancel"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}},
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"request": {"method": "POST", "target": "/pay"}, "response": {"status": 500}, "expected": {"outcome": "NOT_DONE", "stageKey": "pay", "rule": "RESPONSE_STATUS", "runAfter": {"stageKey": "book", "stageCount": 1, "storagePolicy": "CLIENT", "expiresAfterMs": 1800000, "context": {}}}},
+        {"request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": null}},
+        {"request": {"method": "POST", "target": "/cancel"}, "expected": {"outcome": "BLOCKED", "stageKey": "cancel", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "RUN"}}
+      ]
+    },
+    {
+      "name": "a check compares a part of the path, which is always a text",
+      "flow": {
+        "stages": [
+          {"stageKey": "plan", "requestMatcher": "request.method == 'POST' && request.path == '/trips'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && size(request.segments) == 3 && request.segments[2] == 'payment'", "requestValidator": "request.segments[1] == string(context.tripId)"}
+        ],
+        "connectors": [
+          {"from": "plan", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/trips"}, "stores": {"tripId": 7}, "expected": {"outcome": "DONE", "stageKey": "plan"}},
+        {"request": {"method": "POST", "target": "/trips/payment"}, "expected": {"outcome": "NO_STAGE"}},
+        {"request": {"method": "POST", "target": "/trips/8/payment"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "REQUEST_CHECK"}},
+        {"request": {"method": "POST", "target": "//trips/7;a=b/payment/"}, "expected": {"outcome": "DONE", "stageKey": "pay", "runAfter": null}}
+      ]
     }
   ]
 }
