@@ -14,6 +14,9 @@ public interface FlowSettingRepository extends JpaRepository<FlowSetting, Long> 
     List<FlowSetting> findByFlowIdInOrderByEnvironmentIdAscIdAsc(Collection<Long> flowIds);
 
     @EntityGraph(attributePaths = "audiences")
+    List<FlowSetting> findByIdInOrderByEnvironmentIdAscIdAsc(Collection<Long> ids);
+
+    @EntityGraph(attributePaths = "audiences")
     List<FlowSetting> findByFlowIdAndEnvironmentId(long flowId, long environmentId);
 
     Optional<FlowSetting> findByIdAndFlowIdAndEnvironmentId(long id, long flowId, long environmentId);

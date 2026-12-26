@@ -148,10 +148,13 @@ public class VersionDeliveryRepository {
         return deliveries;
     }
 
-    // The flows that check requests of a service now, or whose earlier versions still do for older runs.
-    public List<Long> findFlowIdsWithService(long serviceId) {
-        List<Long> flowIds = jdbc.sql("""
-                        select distinct s.flow_id
+    /*
+     * The settings with which flows check requests of a service now, or with earlier versions for older runs. A version
+     * belongs to the settings of its audience. When that has none any more, it belongs to all of them.
+     */
+    public List<Long> findSettingIdsWithService(long serviceId) {
+        List<Long> settingIds = jdbc.sql("""
+                        select distinct s.id
                         from flow_setting s
                           join flow_version_delivery d on d.flow_id = s.flow_id and d.environment_id = s.environment_id
                             and (d.flow_version_id = s.flow_version_id
@@ -159,14 +162,18 @@ public class VersionDeliveryRepository {
                         where s.enabled and exists (
                           select 1 from stage
                           where stage.flow_version_id = d.flow_version_id and stage.service_id = :serviceId)
-                        order by s.flow_id
+                          and coalesce((
+                            select bool_or(a.setting_id = s.id) from flow_setting_audience a
+                            where a.flow_id = d.flow_id and a.environment_id = d.environment_id
+                              and a.audience_id = d.audience_id), true)
+                        order by s.id
                         """)
                 .param(DAYS, DAYS_AFTER_LAST_USE)
                 .param("serviceId", serviceId)
                 .query(Long.class)
                 .list();
-        log.debug("Service {} is in {} flows that are switched on", serviceId, flowIds.size());
-        return flowIds;
+        log.debug("Service {} is in {} settings that are switched on", serviceId, settingIds.size());
+        return settingIds;
     }
 
     private JdbcClient.StatementSpec prepare(SdkIdentity caller, String sql) {

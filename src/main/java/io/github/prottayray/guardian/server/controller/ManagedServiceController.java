@@ -62,8 +62,10 @@ public class ManagedServiceController {
     @GetMapping("/{id}/usage")
     @Operation(
             operationId = "getServiceUsage",
-            summary = "Say which projects use a service",
-            description = "Names all of them, but only those of their flows that the caller can see.")
+            summary = "Say which projects and flows use a service",
+            description =
+                    "Names all of them, also those that the caller cannot open, because each flow can block requests "
+                            + "of the service. Says whom to ask about these.")
     ServiceUsageResponse getUsage(@PathVariable long id, Caller caller) {
         return serviceOverviewService.findUsage(id, caller);
     }

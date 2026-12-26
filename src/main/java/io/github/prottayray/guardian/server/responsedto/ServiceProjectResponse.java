@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.responsedto;
 
-import io.github.prottayray.guardian.server.model.FlowReference;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
@@ -15,8 +14,7 @@ public record ServiceProjectResponse(
         @Schema(description = "Whether the caller can open the project")
         boolean visible,
 
-        @Schema(description = "The flows that check requests of the service now, as far as the caller can see them")
-        List<FlowReference> flows,
-
-        @Schema(description = "Whether there are more such flows, which the caller cannot see")
-        boolean hasHiddenFlows) {}
+        @Schema(
+                description =
+                        "All flows that check requests of the service now, also those that the caller cannot open")
+        List<ServiceFlowResponse> flows) {}
