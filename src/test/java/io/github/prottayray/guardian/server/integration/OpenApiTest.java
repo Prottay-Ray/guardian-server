@@ -104,7 +104,7 @@ class OpenApiTest extends FlowIntegrationTest {
         assertMatches("/sdk/v1/flows", settings);
         assertMatches(
                 "/sdk/v1/flow-versions", sdk.load(versionIds(settings.json()).toArray()));
-        sdk.report("{\"hasRedis\":false,\"versions\":[]}");
+        sdk.report("{\"serverSideStorage\":null,\"versions\":[]}");
         String service = "/api/v1/services/" + serviceId;
         long flowId = settings.json().path("flows").get(0).path("id").asLong();
         assertMatches("/api/v1/services/{serviceId}/connections", admin.get(service + "/connections"));

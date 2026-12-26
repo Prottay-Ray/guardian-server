@@ -5,8 +5,11 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-// What an instance last said about itself.
-public record InstanceState(boolean hasRedis, List<VersionState> versions) {
+/*
+ * What an instance last said about itself. The type of its server-side storage is only kept, and null says that it has
+ * none.
+ */
+public record InstanceState(@Nullable String serverSideStorage, List<VersionState> versions) {
 
     public record VersionState(UUID versionId, @Nullable String problem, List<UUID> unhandledStageKeys) {}
 

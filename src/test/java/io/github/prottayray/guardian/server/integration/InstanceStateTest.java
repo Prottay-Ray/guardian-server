@@ -18,6 +18,10 @@ import tools.jackson.databind.JsonNode;
 
 class InstanceStateTest extends FlowIntegrationTest {
 
+    // A type that this server does not know.
+    private static final String ANY_STORAGE = "\"POSTGRES\"";
+    private static final String NO_STORAGE = "null";
+
     private ApiClient.Response version;
     private String versionId;
     private long flowId;
@@ -46,12 +50,12 @@ class InstanceStateTest extends FlowIntegrationTest {
 
     @Test
     void whenStageFitsNoHandler_thenRolloutNamesIt() {
-        assertThat(sdk.report(state(true, versionId, "null", List.of(CREATE), List.of()))
+        assertThat(sdk.report(state(ANY_STORAGE, versionId, "null", List.of(CREATE), List.of()))
                         .status())
                 .isEqualTo(204);
         SdkClient other = sdk.as("instance-2");
         other.pull(null);
-        other.report(state(true, versionId, "null", List.of(CREATE), List.of()));
+        other.report(state(ANY_STORAGE, versionId, "null", List.of(CREATE), List.of()));
 
         JsonNode service = rollout().path("items").get(0);
 
@@ -64,19 +68,19 @@ class InstanceStateTest extends FlowIntegrationTest {
 
     @Test
     void whenVersionCannotBeUsed_thenRolloutSaysWhyUntilTheNextReport() {
-        sdk.report(state(true, versionId, "\"RULE_UNKNOWN\"", List.of(), List.of()));
+        sdk.report(state(ANY_STORAGE, versionId, "\"RULE_UNKNOWN\"", List.of(), List.of()));
         JsonNode problem = rollout().path("items").get(0).path("problems").get(0);
         assertThat(problem.path("code").asString()).isEqualTo("RULE_UNKNOWN");
         assertThat(problem.path("stageKey").isNull()).isTrue();
 
-        sdk.report(state(true, versionId, "null", List.of(), List.of()));
+        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of()));
         assertThat(rollout().path("items").get(0).path("problems").isEmpty()).isTrue();
     }
 
     @Test
     void whenStageGetsRequest_thenItsTimeStaysAfterLaterReports() {
-        sdk.report(state(true, versionId, "null", List.of(), List.of(CREATE)));
-        sdk.report(state(true, versionId, "null", List.of(), List.of()));
+        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE)));
+        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of()));
 
         JsonNode stages = rollout().path("stages");
 
@@ -86,15 +90,15 @@ class InstanceStateTest extends FlowIntegrationTest {
     }
 
     @Test
-    void whenInstanceHasNoRedis_thenOnlyStagesThatNeedItAreNamed() {
-        sdk.report(state(false, versionId, "null", List.of(), List.of()));
+    void whenInstanceHasNoServerSideStorage_thenOnlyStagesThatNeedItAreNamed() {
+        sdk.report(state(NO_STORAGE, versionId, "null", List.of(), List.of()));
 
         JsonNode problems = rollout().path("items").get(0).path("problems");
 
         // The first stage keeps its run in the cookie. The last one gets it from Redis.
         assertThat(problems)
                 .extracting(problem -> problem.path("code").asString())
-                .containsOnly("REDIS_MISSING");
+                .containsOnly("SERVER_STORAGE_MISSING");
         assertThat(problems)
                 .extracting(problem -> problem.path("stageKey").asString())
                 .contains(INITIATE.toString(), COMPLETE.toString())
@@ -102,13 +106,13 @@ class InstanceStateTest extends FlowIntegrationTest {
     }
 
     @Test
-    void whenInstancesHaveNoRedis_thenCheckBeforePublishingWarnsButPublishingWorks() {
+    void whenInstancesHaveNoServerSideStorage_thenCheckBeforePublishingWarnsButPublishingWorks() {
         assertThat(check(DEVELOPMENT, "").path("warnings").isEmpty()).isTrue();
-        sdk.report(state(false, versionId, "null", List.of(), List.of()));
+        sdk.report(state(NO_STORAGE, versionId, "null", List.of(), List.of()));
 
         JsonNode warning = check(DEVELOPMENT, "").path("warnings").get(0);
 
-        assertThat(warning.path("code").asString()).isEqualTo("REDIS_MISSING");
+        assertThat(warning.path("code").asString()).isEqualTo("SERVER_STORAGE_MISSING");
         assertThat(warning.path("serviceId").asLong()).isEqualTo(serviceId);
         assertThat(warning.path("instances").asInt()).isEqualTo(1);
         assertThat(check(STAGING, "").path("warnings").isEmpty()).isTrue();
@@ -125,9 +129,9 @@ class InstanceStateTest extends FlowIntegrationTest {
         String foreign = randomId(finalizeNewFlow("Other", BookingFlow.graph(otherService)));
         SdkClient stranger = connectTo(otherService, null);
 
-        stranger.report(state(false, versionId, "\"VERSION_INVALID\"", List.of(CREATE), List.of(CREATE)));
-        sdk.report(state(true, foreign, "\"VERSION_INVALID\"", List.of(CREATE), List.of(CREATE)));
-        sdk.report(state(true, versionId, "null", List.of(UUID.randomUUID()), List.of(UUID.randomUUID())));
+        stranger.report(state(NO_STORAGE, versionId, "\"VERSION_INVALID\"", List.of(CREATE), List.of(CREATE)));
+        sdk.report(state(ANY_STORAGE, foreign, "\"VERSION_INVALID\"", List.of(CREATE), List.of(CREATE)));
+        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(UUID.randomUUID()), List.of(UUID.randomUUID())));
 
         assertThat(rollout().path("items").get(0).path("problems").isEmpty()).isTrue();
         assertThat(rollout().path("stages"))
@@ -136,7 +140,7 @@ class InstanceStateTest extends FlowIntegrationTest {
 
     @Test
     void whenInstanceNeverAskedForSettings_thenItsReportTakesNoSpace() {
-        sdk.as("unknown").report(state(true, versionId, "null", List.of(), List.of(CREATE)));
+        sdk.as("unknown").report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE)));
 
         assertThat(redis.keys("SDK:INSTANCE_STATE:*")).isEmpty();
         assertThat(redis.keys("SDK:STAGE_REQUESTS:*")).isEmpty();
@@ -148,12 +152,14 @@ class InstanceStateTest extends FlowIntegrationTest {
 
         for (String body : List.of(
                 "{}",
-                "{\"hasRedis\":true,\"versions\":[{\"flowVersionId\":\"7\"}]}",
-                state(true, versionId, "\"user 7\"", List.of(), List.of()),
-                "{\"hasRedis\":true,\"versions\":[" + tooMany + "]}")) {
+                "{\"serverSideStorage\":\"redis://user:secret\",\"versions\":[]}",
+                "{\"serverSideStorage\":\"REDIS\",\"versions\":[{\"flowVersionId\":\"7\"}]}",
+                state(ANY_STORAGE, versionId, "\"user 7\"", List.of(), List.of()),
+                "{\"serverSideStorage\":\"REDIS\",\"versions\":[" + tooMany + "]}")) {
             assertThat(sdk.report(body).code()).isEqualTo("INVALID_REQUEST");
         }
-        assertThat(sdk.report("{\"hasRedis\":true,\"versions\":[],\"later\":1}").status())
+        assertThat(sdk.report("{\"serverSideStorage\":\"REDIS\",\"versions\":[],\"later\":1}")
+                        .status())
                 .isEqualTo(204);
     }
 
@@ -176,9 +182,9 @@ class InstanceStateTest extends FlowIntegrationTest {
     }
 
     private static String state(
-            boolean hasRedis, String versionId, String problem, List<UUID> unhandled, List<UUID> matched) {
-        return "{\"hasRedis\":%s,\"versions\":[{\"flowVersionId\":\"%s\",\"problem\":%s,\"unhandledStageKeys\":%s,\"matchedStageKeys\":%s}]}"
-                .formatted(hasRedis, versionId, problem, list(unhandled), list(matched));
+            String storage, String versionId, String problem, List<UUID> unhandled, List<UUID> matched) {
+        return "{\"serverSideStorage\":%s,\"versions\":[{\"flowVersionId\":\"%s\",\"problem\":%s,\"unhandledStageKeys\":%s,\"matchedStageKeys\":%s}]}"
+                .formatted(storage, versionId, problem, list(unhandled), list(matched));
     }
 
     private static String list(List<UUID> keys) {

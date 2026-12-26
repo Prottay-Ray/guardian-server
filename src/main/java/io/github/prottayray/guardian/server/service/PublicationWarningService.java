@@ -8,8 +8,8 @@ import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.InstanceProblemMapper;
 import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.FlowGraph;
-import io.github.prottayray.guardian.server.model.RedisUse;
 import io.github.prottayray.guardian.server.model.SdkInstance;
+import io.github.prottayray.guardian.server.model.ServerStorageUse;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
@@ -53,9 +53,9 @@ public class PublicationWarningService {
         FlowVersion version = versions.findByIdAndFlowId(versionId, flowId)
                 .orElseThrow(() -> new ResourceNotFoundException("Flow version"));
         FlowGraph graph = graphs.read(version);
-        Set<UUID> needRedis = RedisUse.stagesThatNeedIt(graph);
+        Set<UUID> needStorage = ServerStorageUse.stagesThatNeedIt(graph);
         Set<Long> serviceIds = graph.stages().stream()
-                .filter(stage -> needRedis.contains(stage.stageKey()))
+                .filter(stage -> needStorage.contains(stage.stageKey()))
                 .map(StageNode::serviceId)
                 .collect(Collectors.toSet());
         List<FlowSetting> current = settings.findByFlowIdAndEnvironmentId(flowId, environmentId);
@@ -70,16 +70,16 @@ public class PublicationWarningService {
             ManagedService service, long environmentId, Collection<String> audienceIds, List<FlowSetting> current) {
         ServiceEnvironment place = new ServiceEnvironment(service.getId(), environmentId);
         List<SdkInstance> affected = instances.findPlanned(place, current, audienceIds);
-        int withoutRedis = InstanceProblemMapper.countWithoutRedis(instances.findStates(place, affected));
-        return withoutRedis == 0
+        int withoutStorage = InstanceProblemMapper.countWithoutServerStorage(instances.findStates(place, affected));
+        return withoutStorage == 0
                 ? Optional.empty()
                 : Optional.of(new PublicationWarningResponse(
-                        InstanceProblemMapper.REDIS_MISSING,
-                        "The flow keeps runs in Redis, but instances of " + service.getName()
-                                + " have none for Guardian. When the flow is enforced, they answer its requests with "
-                                + "503. Configure Redis for the service first",
+                        InstanceProblemMapper.SERVER_STORAGE_MISSING,
+                        "The flow needs server-side storage, but instances of " + service.getName()
+                                + " have none. When the flow is enforced, they answer its requests with 503. Set "
+                                + "guardian.redis.url for the service first",
                         service.getId(),
                         service.getName(),
-                        withoutRedis));
+                        withoutStorage));
     }
 }

@@ -5,13 +5,19 @@ import io.github.prottayray.guardian.server.constant.Limits;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 // A newer SDK can send more, and what this server knows still counts.
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InstanceStateRequest(
-        @Schema(description = "Whether the instance has a Redis for runs. True also while that Redis is down") @NotNull Boolean hasRedis,
+        @Schema(
+                description =
+                        "The type of the server-side storage that is set up for runs, also while it is down. Null for none. The server does not have to know the type",
+                example = "REDIS")
+        @Pattern(regexp = "[A-Z][A-Z0-9_]{0,63}") @Nullable String serverSideStorage,
 
         @Schema(
                 description =

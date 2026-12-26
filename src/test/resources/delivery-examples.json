@@ -562,7 +562,7 @@
     {
       "case": "A healthy instance without anything new.",
       "request": {
-        "hasRedis": true,
+        "serverSideStorage": "REDIS",
         "versions": [
           {
             "flowVersionId": "a0000000-0000-4000-8000-000000000002",
@@ -574,9 +574,9 @@
       }
     },
     {
-      "case": "No Redis, a version with an unknown rule, a stage without a handler, and one with requests.",
+      "case": "No server-side storage, a version with an unknown rule, a stage without a handler, and one with requests.",
       "request": {
-        "hasRedis": false,
+        "serverSideStorage": null,
         "versions": [
           {
             "flowVersionId": "a0000000-0000-4000-8000-000000000001",
@@ -600,7 +600,7 @@
     {
       "case": "No flows. Fields of a version can be left out.",
       "request": {
-        "hasRedis": true,
+        "serverSideStorage": "REDIS",
         "versions": []
       }
     }

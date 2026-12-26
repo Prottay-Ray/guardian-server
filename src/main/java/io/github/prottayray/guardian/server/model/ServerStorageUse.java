@@ -8,10 +8,11 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// Which stages need the Redis of the SDK: those whose run can be there before or after them, and those with a lookup.
-public final class RedisUse {
+// Which stages need the server-side storage of their services: those whose run can be there before or after them, and
+// those with a lookup.
+public final class ServerStorageUse {
 
-    private RedisUse() {}
+    private ServerStorageUse() {}
 
     public static Set<UUID> stagesThatNeedIt(FlowGraph graph) {
         FlowTopology topology = new FlowTopology(graph);

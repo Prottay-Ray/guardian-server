@@ -80,7 +80,7 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
         List<ApiClient.Response> refused = List.of(
                 anonymous().get("/sdk/v1/flows"),
                 sdk(null).load("7"),
-                sdk(null).report("{\"hasRedis\":true,\"versions\":[{\"flowVersionId\":\"7\"}]}"));
+                sdk(null).report("{\"serverSideStorage\":\"REDIS\",\"versions\":[{\"flowVersionId\":\"7\"}]}"));
         SoftAssertions.assertSoftly(all -> {
             for (int index = 0; index < refused.size(); index++) {
                 JsonNode example = EXAMPLES.path("errors").path(index);

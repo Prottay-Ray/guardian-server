@@ -52,7 +52,7 @@ public class InstanceStateService {
                 .filter(version -> keysByVersion.containsKey(version.flowVersionId()))
                 .map(version -> toState(version, keysByVersion.get(version.flowVersionId())))
                 .toList();
-        states.record(service, caller.instanceId(), new InstanceState(report.hasRedis(), known));
+        states.record(service, caller.instanceId(), new InstanceState(report.serverSideStorage(), known));
         recordRequests(caller, report, own);
     }
 

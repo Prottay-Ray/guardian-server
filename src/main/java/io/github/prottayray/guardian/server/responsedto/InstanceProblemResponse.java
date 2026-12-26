@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 public record InstanceProblemResponse(
         @Schema(
                 description =
-                        "REDIS_MISSING: the stage needs a Redis for runs, and the instances have none. STAGE_UNHANDLED: the "
+                        "SERVER_STORAGE_MISSING: the stage needs server-side storage, and the instances have none. STAGE_UNHANDLED: the "
                                 + "matcher of the stage fits no handler of the application. Without a stage, why the "
                                 + "instances cannot use the version: NOT_LOADED, RULE_UNKNOWN, EXPRESSION_INVALID, "
                                 + "VERSION_INVALID, or another code of a later SDK",

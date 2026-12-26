@@ -2,7 +2,7 @@ package io.github.prottayray.guardian.server.mapper;
 
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.InstanceState;
-import io.github.prottayray.guardian.server.model.RedisUse;
+import io.github.prottayray.guardian.server.model.ServerStorageUse;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.responsedto.InstanceProblemResponse;
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 // Puts together what instances of one service say about a version.
 public final class InstanceProblemMapper {
 
-    public static final String REDIS_MISSING = "REDIS_MISSING";
+    public static final String SERVER_STORAGE_MISSING = "SERVER_STORAGE_MISSING";
     public static final String STAGE_UNHANDLED = "STAGE_UNHANDLED";
 
     private InstanceProblemMapper() {}
@@ -32,12 +32,12 @@ public final class InstanceProblemMapper {
                 .sorted()
                 .forEach(code -> problems.add(new InstanceProblemResponse(
                         code, null, null, count(versions.stream().filter(version -> code.equals(version.problem()))))));
-        int withoutRedis = countWithoutRedis(states);
-        Set<UUID> needRedis = RedisUse.stagesThatNeedIt(graph);
+        int withoutStorage = countWithoutServerStorage(states);
+        Set<UUID> needStorage = ServerStorageUse.stagesThatNeedIt(graph);
         for (StageNode stage : graph.stages()) {
             if (Objects.equals(stage.serviceId(), serviceId)) {
                 UUID key = stage.stageKey();
-                add(problems, REDIS_MISSING, stage, needRedis.contains(key) ? withoutRedis : 0);
+                add(problems, SERVER_STORAGE_MISSING, stage, needStorage.contains(key) ? withoutStorage : 0);
                 add(
                         problems,
                         STAGE_UNHANDLED,
@@ -49,8 +49,8 @@ public final class InstanceProblemMapper {
         return List.copyOf(problems);
     }
 
-    public static int countWithoutRedis(List<InstanceState> states) {
-        return count(states.stream().filter(state -> !state.hasRedis()));
+    public static int countWithoutServerStorage(List<InstanceState> states) {
+        return count(states.stream().filter(state -> state.serverSideStorage() == null));
     }
 
     private static void add(List<InstanceProblemResponse> problems, String code, StageNode stage, int instances) {
