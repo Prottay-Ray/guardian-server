@@ -420,6 +420,8 @@ The master key encrypts the secrets of all credentials, and nothing else. To rep
 
 The next key is then `GUARDIAN_SECRETS_KEYS_K3`. An ID has lower case letters and digits, and is never used for another key.
 
+A secret only works for the service and the environment it was made for, also when somebody copies it in the database. Secrets from before 1.0 were only bound to their service. Step 3 binds them to their environment too, also without a new key.
+
 - **A key that is removed too early** stops the server at the start, with a message that names the key and the number of credentials. So does another key under the same ID. Instances that still run are not affected.
 - **When nobody has the key any more**, name it in `GUARDIAN_LOST_MASTER_KEYS=k1`. The server then starts, and refuses the services whose credentials used it until somebody rotates them.
 - Copies of the database from before step 3 still need the old key. Keep it in a safe place for as long as you keep them.

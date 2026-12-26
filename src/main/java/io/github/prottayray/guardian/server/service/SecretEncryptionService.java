@@ -12,21 +12,23 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /*
- * Ciphertext format: v1.<master key id>.<base64url(nonce || ciphertext || tag)>
- * The service ID is authenticated, so a ciphertext copied to another service cannot be decrypted.
+ * Ciphertext format: v2.<master key id>.<base64url(nonce || ciphertext || tag)>
+ * The service and the environment are authenticated, so a ciphertext copied to another one cannot be decrypted. In v1,
+ * from before the first release, only the service is. Encrypting it again turns it into v2.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class SecretEncryptionService {
 
-    private static final String VERSION = "v1";
-    private static final Pattern FORMAT = Pattern.compile(VERSION + "\\.([^.]+)\\.([^.]+)");
+    private static final String VERSION = "v2";
+    private static final String VERSION_WITHOUT_ENVIRONMENT = "v1";
+    private static final Pattern FORMAT = Pattern.compile("(?<version>v[12])\\.(?<key>[^.]+)\\.(?<payload>[^.]+)");
 
     private final MasterKeyRing masterKeys;
 
-    public String encrypt(long serviceId, byte[] secret) {
-        byte[] payload = AesGcm.encrypt(masterKeys.activeKey(), secret, associatedData(serviceId));
+    public String encrypt(long serviceId, long environmentId, byte[] secret) {
+        byte[] payload = AesGcm.encrypt(masterKeys.activeKey(), secret, associatedData(serviceId, environmentId));
         String ciphertext = String.join(".", VERSION, masterKeys.getActiveKeyId(), Base64Url.encode(payload));
         log.debug("Encrypted a secret of service {} with master key {}", serviceId, masterKeys.getActiveKeyId());
         return ciphertext;
@@ -35,14 +37,14 @@ public class SecretEncryptionService {
     public byte[] decrypt(ServiceCredential credential) {
         Matcher parts = read(credential);
         SecretKey key = masterKeys
-                .find(parts.group(1))
+                .find(parts.group("key"))
                 .orElseThrow(() -> new IllegalStateException(
                         "The master key of credential " + credential.getId() + " is not configured"));
-        return AesGcm.decrypt(key, Base64Url.decode(parts.group(2)), associatedData(credential.getServiceId()));
+        return AesGcm.decrypt(key, Base64Url.decode(parts.group("payload")), associatedData(credential, parts));
     }
 
     public String keyIdOf(ServiceCredential credential) {
-        return read(credential).group(1);
+        return read(credential).group("key");
     }
 
     public boolean hasKeyOf(ServiceCredential credential) {
@@ -71,7 +73,17 @@ public class SecretEncryptionService {
         return matcher;
     }
 
-    private static byte[] associatedData(long serviceId) {
-        return ("guardian:service:" + serviceId).getBytes(StandardCharsets.UTF_8);
+    private static byte[] associatedData(ServiceCredential credential, Matcher parts) {
+        return VERSION_WITHOUT_ENVIRONMENT.equals(parts.group("version"))
+                ? bytesOf("guardian:service:" + credential.getServiceId())
+                : associatedData(credential.getServiceId(), credential.getEnvironmentId());
+    }
+
+    private static byte[] associatedData(long serviceId, long environmentId) {
+        return bytesOf("guardian:service:" + serviceId + ":environment:" + environmentId);
+    }
+
+    private static byte[] bytesOf(String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 }

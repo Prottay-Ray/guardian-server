@@ -38,7 +38,7 @@ class CredentialTest extends IntegrationTest {
         assertThat(jdbc.sql("select secret_ciphertext from service_credential")
                         .query(String.class)
                         .single())
-                .startsWith("v1.k1.")
+                .startsWith("v2.k1.")
                 .doesNotContain(secret);
         assertThat(admin.get(credentials).json().toString())
                 .doesNotContain(secret)

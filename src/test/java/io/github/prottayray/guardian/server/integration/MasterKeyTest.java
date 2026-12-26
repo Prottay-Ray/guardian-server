@@ -14,10 +14,15 @@ import io.github.prottayray.guardian.server.service.SecretEncryptionService;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
+import io.github.prottayray.guardian.server.util.AesGcm;
+import io.github.prottayray.guardian.server.util.Base64Url;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,7 +67,7 @@ class MasterKeyTest extends IntegrationTest {
         sdk = new SdkClient(anonymous(), issued);
         ServiceCredential credential = credential();
         setCiphertext(encryptionWith("k1", Map.of("k1", K1))
-                .encrypt(credential.getServiceId(), encryption.decrypt(credential)));
+                .encrypt(credential.getServiceId(), credential.getEnvironmentId(), encryption.decrypt(credential)));
     }
 
     @Test
@@ -79,7 +84,7 @@ class MasterKeyTest extends IntegrationTest {
                 .isTrue();
         assertThat(moved.json().path("items").get(1).path("credentials").asLong())
                 .isEqualTo(1);
-        assertThat(credential().getSecretCiphertext()).startsWith("v1.k2.");
+        assertThat(credential().getSecretCiphertext()).startsWith("v2.k2.");
         assertThat(sdk.pull(null).status()).isEqualTo(200);
         assertThatCode(() -> start("k2", Map.of("k2", K2), List.of())).doesNotThrowAnyException();
         String entries = "/api/v1/audit-events?action=SECRETS_RE_ENCRYPTED";
@@ -94,12 +99,29 @@ class MasterKeyTest extends IntegrationTest {
         assertThat(admin.get(entries).json().path("items").size()).isEqualTo(1);
     }
 
+    // Such a secret could still be copied to another environment.
+    @Test
+    void whenSecretHasTheOldFormat_thenItWorksAndMovingWritesTheNewOne() {
+        ServiceCredential credential = credential();
+        byte[] payload = AesGcm.encrypt(
+                new SecretKeySpec(Base64.getDecoder().decode(K2), "AES"),
+                encryption.decrypt(credential),
+                ("guardian:service:" + credential.getServiceId()).getBytes(StandardCharsets.UTF_8));
+        setCiphertext("v1.k2." + Base64Url.encode(payload));
+        assertThat(sdk.pull(null).status()).isEqualTo(200);
+
+        assertThat(admin.post(KEYS + "/re-encrypt", null).status()).isEqualTo(200);
+
+        assertThat(credential().getSecretCiphertext()).startsWith("v2.k2.");
+        assertThat(sdk.pull(null).status()).isEqualTo(200);
+    }
+
     @Test
     void whenPasswordWasNotConfirmedLately_thenSecretsStayAsTheyAre() {
         forgetPasswordConfirmations();
 
         assertThat(admin.post(KEYS + "/re-encrypt", null).code()).isEqualTo("REAUTHENTICATION_REQUIRED");
-        assertThat(credential().getSecretCiphertext()).startsWith("v1.k1.");
+        assertThat(credential().getSecretCiphertext()).startsWith("v2.k1.");
     }
 
     @Test
@@ -130,13 +152,13 @@ class MasterKeyTest extends IntegrationTest {
 
     @Test
     void whenKeyOfCredentialIsMissing_thenOnlyThisServiceIsRefused() {
-        setCiphertext(credential().getSecretCiphertext().replace("v1.k1.", "v1.k0."));
+        setCiphertext(credential().getSecretCiphertext().replace("v2.k1.", "v2.k0."));
 
         assertThat(sdk.pull(null).status()).isEqualTo(401);
         assertThat(admin.get(KEYS).json().path("items").get(0).path("status").asString())
                 .isEqualTo("MISSING");
         admin.post(KEYS + "/re-encrypt", null);
-        assertThat(credential().getSecretCiphertext()).startsWith("v1.k0.");
+        assertThat(credential().getSecretCiphertext()).startsWith("v2.k0.");
     }
 
     // The other change read the credential before the secrets moved, and writes it afterwards.
@@ -151,7 +173,7 @@ class MasterKeyTest extends IntegrationTest {
             credential.retire(Instant.now().plusSeconds(60));
         });
 
-        assertThat(credential().getSecretCiphertext()).startsWith("v1.k2.");
+        assertThat(credential().getSecretCiphertext()).startsWith("v2.k2.");
         assertThat(credential().getExpiresAt()).isNotNull();
         assertThat(sdk.pull(null).status()).isEqualTo(200);
     }

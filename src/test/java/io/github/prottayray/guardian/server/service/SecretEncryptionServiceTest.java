@@ -17,33 +17,47 @@ class SecretEncryptionServiceTest {
     private static final String KEY_1 = key((byte) 1);
     private static final String KEY_2 = key((byte) 2);
     private static final byte[] SECRET = {1, 2, 3, 4};
+    // Written by the version before v2, for service 7 with KEY_1.
+    private static final String WITHOUT_ENVIRONMENT = "v1.k1._7HPQ48UIv2AJcqkkPYQAI0X9xlSUrFMYzDXfMrsto4";
 
     @Test
     void whenSecretIsEncrypted_thenItCanBeDecrypted() {
         SecretEncryptionService encryption = encryptionWith("k1", Map.of("k1", KEY_1));
-        String ciphertext = encryption.encrypt(7, SECRET);
+        String ciphertext = encryption.encrypt(7, 1, SECRET);
 
-        assertThat(encryption.decrypt(credential(7, ciphertext))).isEqualTo(SECRET);
-        assertThat(encryption.encrypt(7, SECRET)).isNotEqualTo(ciphertext);
+        assertThat(encryption.decrypt(credential(7, 1, ciphertext))).isEqualTo(SECRET);
+        assertThat(encryption.encrypt(7, 1, SECRET)).isNotEqualTo(ciphertext);
     }
 
     @Test
     void whenMasterKeyIsRotated_thenOlderSecretsStayReadable() {
-        String ciphertext = encryptionWith("k1", Map.of("k1", KEY_1)).encrypt(7, SECRET);
+        String ciphertext = encryptionWith("k1", Map.of("k1", KEY_1)).encrypt(7, 1, SECRET);
 
         SecretEncryptionService rotated = encryptionWith("k2", Map.of("k1", KEY_1, "k2", KEY_2));
 
-        assertThat(rotated.decrypt(credential(7, ciphertext))).isEqualTo(SECRET);
-        assertThat(rotated.encrypt(7, SECRET)).startsWith("v1.k2.");
+        assertThat(rotated.decrypt(credential(7, 1, ciphertext))).isEqualTo(SECRET);
+        assertThat(rotated.encrypt(7, 1, SECRET)).startsWith("v2.k2.");
     }
 
     @Test
-    void whenCiphertextIsMovedToAnotherService_thenDecryptionFails() {
+    void whenCiphertextIsMoved_thenDecryptionFails() {
         SecretEncryptionService encryption = encryptionWith("k1", Map.of("k1", KEY_1));
-        String ciphertext = encryption.encrypt(7, SECRET);
+        String ciphertext = encryption.encrypt(7, 1, SECRET);
 
-        assertThatThrownBy(() -> encryption.decrypt(credential(8, ciphertext)))
+        assertThatThrownBy(() -> encryption.decrypt(credential(8, 1, ciphertext)))
                 .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> encryption.decrypt(credential(7, 3, ciphertext)))
+                .isInstanceOf(IllegalStateException.class);
+        // The format cannot be changed to the one that says nothing about the environment.
+        assertThatThrownBy(() -> encryption.decrypt(credential(7, 3, ciphertext.replaceFirst("v2", "v1"))))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void whenSecretIsFromBeforeEnvironmentsWereBound_thenItStaysReadable() {
+        SecretEncryptionService encryption = encryptionWith("k1", Map.of("k1", KEY_1));
+
+        assertThat(encryption.decrypt(credential(7, 1, WITHOUT_ENVIRONMENT))).isEqualTo(SECRET);
     }
 
     @Test
@@ -59,8 +73,8 @@ class SecretEncryptionServiceTest {
         return new SecretEncryptionService(new MasterKeyRing(new SecretsProperties(activeKeyId, keys, List.of())));
     }
 
-    private static ServiceCredential credential(long serviceId, String ciphertext) {
-        return ServiceCredential.issue(serviceId, 1, ciphertext, Instant.EPOCH);
+    private static ServiceCredential credential(long serviceId, long environmentId, String ciphertext) {
+        return ServiceCredential.issue(serviceId, environmentId, ciphertext, Instant.EPOCH);
     }
 
     private static String key(byte value) {

@@ -45,9 +45,11 @@ public interface ServiceCredentialRepository extends JpaRepository<ServiceCreden
     List<ServiceCredential> findOneUsableForEachMasterKey(Instant now);
 
     @Query(nativeQuery = true, value = """
-            select * from service_credential where split_part(secret_ciphertext, '.', 2) <> :keyId order by id for update
+            select * from service_credential
+            where split_part(secret_ciphertext, '.', 2) <> :keyId or secret_ciphertext like 'v1.%'
+            order by id for update
             """)
-    List<ServiceCredential> findEncryptedWithOtherKeyThan(String keyId);
+    List<ServiceCredential> findWithOtherKeyOrOldFormat(String keyId);
 
     @Modifying
     @Query("update ServiceCredential c set c.secretCiphertext = :ciphertext where c.id = :id")

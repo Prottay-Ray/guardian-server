@@ -82,10 +82,10 @@ public class MasterKeyService implements ApplicationRunner {
     public MasterKeyListResponse reEncrypt(Caller caller) {
         caller.requirePerson();
         Map<String, Long> movedFrom = new TreeMap<>();
-        for (ServiceCredential credential : credentials.findEncryptedWithOtherKeyThan(masterKeys.getActiveKeyId())) {
+        for (ServiceCredential credential : credentials.findWithOtherKeyOrOldFormat(masterKeys.getActiveKeyId())) {
             if (secretEncryption.isReadable(credential)) {
-                String ciphertext =
-                        secretEncryption.encrypt(credential.getServiceId(), secretEncryption.decrypt(credential));
+                String ciphertext = secretEncryption.encrypt(
+                        credential.getServiceId(), credential.getEnvironmentId(), secretEncryption.decrypt(credential));
                 credentials.replaceCiphertext(credential.getId(), ciphertext);
                 movedFrom.merge(secretEncryption.keyIdOf(credential), 1L, Long::sum);
             }

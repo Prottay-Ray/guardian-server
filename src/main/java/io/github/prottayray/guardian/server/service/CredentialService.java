@@ -141,7 +141,7 @@ public class CredentialService {
 
     private IssuedCredentialResponse issue(ManagedService service, long environmentId, Instant now) {
         byte[] secret = SecureRandomBytes.generate(SECRET_BYTES);
-        String ciphertext = secretEncryption.encrypt(service.getId(), secret);
+        String ciphertext = secretEncryption.encrypt(service.getId(), environmentId, secret);
         ServiceCredential credential =
                 credentials.save(ServiceCredential.issue(service.getId(), environmentId, ciphertext, now));
         log.info(
