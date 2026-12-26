@@ -93,12 +93,13 @@ class AgentToolsTest extends FlowIntegrationTest {
 
     @Test
     void whenAgentAddsStage_thenOtherStagesKeepTheirKeyAndPlace() {
-        ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        ApiClient.Response version =
+                finalizeNewFlow("Booking", BookingFlow.sharingRequests(BookingFlow.graph(serviceId)));
         long flowId = version.json().path("flowId").asLong();
         moveStages();
         ObjectNode graph = (ObjectNode)
                 agent.call("explain_flow", Map.of("flowId", flowId)).result().path("graph");
-        assertThat(graph.toString()).doesNotContain("position");
+        assertThat(graph.toString()).doesNotContain("position").contains("\"sharesRequests\":true");
         ObjectNode receipt = graph.withArray("stages").get(4).deepCopy().asObject();
         receipt.put("stageKey", "receipt").put("name", "Receipt");
         receipt.withObject("identifier").put("requestMatcher", "request.method == 'GET' && request.path == '/receipt'");
@@ -112,15 +113,16 @@ class AgentToolsTest extends FlowIntegrationTest {
                 "save_draft", Map.of("flowId", flowId, "versionId", versionId(version), "revision", 0, "graph", graph));
 
         assertThat(saved.failed()).as(saved.text()).isFalse();
+        assertThat(jdbc.sql("select count(*) from flow_version where shares_requests")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(2);
         assertThat(jdbc.sql("select count(*) from stage s join flow_version v on v.id = s.flow_version_id "
                                 + "where v.version = 2 and position_x = 700 and position_y = 50")
                         .query(Long.class)
                         .single())
                 .isEqualTo(5);
-        assertThat(jdbc.sql("select position_y from stage where name = 'Receipt'")
-                        .query(Double.class)
-                        .single())
-                .isGreaterThan(50);
+        assertThat(positionOf("Receipt")).isGreaterThan(50);
     }
 
     @Test
@@ -414,6 +416,13 @@ class AgentToolsTest extends FlowIntegrationTest {
     }
 
     // A finalized version cannot change, so the test has to go around the trigger.
+    private double positionOf(String stage) {
+        return jdbc.sql("select position_y from stage where name = ?")
+                .param(stage)
+                .query(Double.class)
+                .single();
+    }
+
     private void moveStages() {
         jdbc.sql("alter table stage disable trigger user").update();
         jdbc.sql("update stage set position_x = 700, position_y = 50").update();

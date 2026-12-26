@@ -36,7 +36,7 @@ public final class BookingFlow {
                 new Connector(INITIATE, PROCESS),
                 new Connector(PROCESS, VERIFY),
                 new Connector(VERIFY, COMPLETE));
-        return new FlowGraph(true, stages, connectors);
+        return new FlowGraph(true, false, stages, connectors);
     }
 
     // Every stage finds its run through the cookie, because lookups need the context.
@@ -50,7 +50,7 @@ public final class BookingFlow {
                                 new IdentifierSpec(
                                         stage.identifier().requestMatcher(), ResolutionPolicy.COOKIE_ONLY, null, null)))
                 .toList();
-        return new FlowGraph(false, stages, graph.connectors());
+        return new FlowGraph(false, false, stages, graph.connectors());
     }
 
     private static StageNode createBooking(long serviceId) {
@@ -89,13 +89,17 @@ public final class BookingFlow {
         List<StageNode> stages = graph.stages().stream()
                 .map(stage -> stage.stageKey().equals(key) ? change.apply(stage) : stage)
                 .toList();
-        return new FlowGraph(graph.contextPropagationEnabled(), stages, graph.connectors());
+        return new FlowGraph(graph.contextPropagationEnabled(), graph.sharesRequests(), stages, graph.connectors());
+    }
+
+    public static FlowGraph sharingRequests(FlowGraph graph) {
+        return new FlowGraph(graph.contextPropagationEnabled(), true, graph.stages(), graph.connectors());
     }
 
     public static FlowGraph withConnector(FlowGraph graph, UUID from, UUID to) {
         List<Connector> connectors = new ArrayList<>(graph.connectors());
         connectors.add(new Connector(from, to));
-        return new FlowGraph(graph.contextPropagationEnabled(), graph.stages(), connectors);
+        return new FlowGraph(graph.contextPropagationEnabled(), graph.sharesRequests(), graph.stages(), connectors);
     }
 
     public static StageNode withIdentifier(StageNode stage, IdentifierSpec identifier) {

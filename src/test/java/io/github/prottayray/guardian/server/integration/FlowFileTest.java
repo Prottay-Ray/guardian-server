@@ -56,8 +56,8 @@ class FlowFileTest extends FlowIntegrationTest {
         List<Connector> connectors = new ArrayList<>(graph.connectors());
         Collections.reverse(stages);
         Collections.reverse(connectors);
-        ApiClient.Response second =
-                finalizeNextVersion(first.json().path("flowId").asLong(), new FlowGraph(true, stages, connectors));
+        ApiClient.Response second = finalizeNextVersion(
+                first.json().path("flowId").asLong(), new FlowGraph(true, false, stages, connectors));
 
         ApiClient.Response file = export(first);
 
@@ -84,6 +84,14 @@ class FlowFileTest extends FlowIntegrationTest {
         assertThat(create.path("contextWhitelist").isArray()).isTrue();
         assertThat(file.json().path("stages").get(1).has("contextWhitelist")).isFalse();
         assertThat(file.json().path("stages").get(4).has("validator")).isFalse();
+    }
+
+    @Test
+    void whenVersionSharesRequests_thenFileSaysSo() {
+        FlowGraph graph = BookingFlow.sharingRequests(BookingFlow.graph(serviceId));
+
+        assertThat(export(finalizeNewFlow("Booking", graph)).text())
+                .contains("  \"contextPropagationEnabled\": true,\n  \"sharesRequests\": true,\n");
     }
 
     @Test

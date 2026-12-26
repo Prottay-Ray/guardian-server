@@ -37,6 +37,10 @@ A lookup needs an earlier stage that wrote the same group with `indexParams`, an
 - Use `CLIENT` for the first stage when anybody can send it. Otherwise anybody can fill Redis.
 - A run ends at the latest 30 days after it started.
 
+## Requests that several flows have
+
+When a request is a stage of several flows, each of them checks it. An enforced flow without a run for it blocks the request, also when another flow has one. For flows that share a request, such as one payment page for hotels and tours, set `sharesRequests` to `true` in each of them. Then a flow without a run does not block when another enforced flow of the same project, with a run from before, allows the request. A flow that has a run always checks it.
+
 ## Expressions
 
 They are in [CEL](https://cel.dev).

@@ -507,6 +507,7 @@ What an SDK refuses, the server has to refuse first. Otherwise a version could b
 The body contains up to 20 `steps`. Each has a raw request, and optionally what the application answers, what it stores in the context, and the time since the step before. The answer says for every step what Guardian does when the flow is enforced, which rule failed, and which values an expression read. `startAfter` begins with a run that already did a stage.
 
 - Nothing is stored, and no value gets into a log, a metric or the audit log. No application gets a request. Still use invented values rather than real personal data.
+- Only this flow is looked at. When its version has `sharesRequests`, a request without a run is still shown as blocked, although another flow of the project can allow it.
 - `NO_STAGE` means that the request goes through without a check. `matchers` then contains the matchers that came closest.
 - `sendsCookie: false` is a caller without the cookie of the browser, such as a webhook. A stage with a lookup then searches the runs that the earlier steps started. `lookup` in the answer has the values it looked for, the values by which each run could be found, and why there was no result: nothing matched, several runs matched, or an expression gave no values. The number 5 is not the text "5".
 - When a lookup finds a run that cannot go on, the caller gets the same `FLOW_RUN_NOT_FOUND` as for no run, so that nobody can try out values. `rule` says what really failed.
@@ -535,6 +536,12 @@ The server has its own implementation of the rules. [`flow-examples.json`](src/t
 #### Names of stages
 
 Two stages of a version cannot have the same name, because logs, metrics and tests use it to say which stage they mean. Upper and lower case and spaces at the ends make no difference. The error is `DUPLICATE_NAME`. A draft can still be saved, and a version that was finalized before this rule still works and can be published.
+
+#### Requests that several flows have
+
+A request can be a stage of several flows, and then each of them checks it. An enforced flow without a run for the request blocks it, also when another flow has one. That is safe, but wrong for flows that share a page, such as one payment page for hotels and tours.
+
+A version with `sharesRequests` gives way: without a run for a request, it does not block when another enforced flow of the **same project** allows the request with a run from before it. A flow that has a run always checks it, and when no flow has one, the request is blocked. Set it in every flow that shares the request. It is off when it is missing.
 
 #### Repetition
 

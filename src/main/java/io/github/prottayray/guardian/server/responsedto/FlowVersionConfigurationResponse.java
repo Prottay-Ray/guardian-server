@@ -18,5 +18,12 @@ public record FlowVersionConfigurationResponse(
         List<String> requires,
 
         boolean contextPropagationEnabled,
+
+        @Schema(
+                description =
+                        "Whether another enforced flow of the same project can allow a request for which this flow "
+                                + "has no run")
+        boolean sharesRequests,
+
         List<StageConfigurationResponse> stages,
         List<ConnectorConfigurationResponse> connectors) {}

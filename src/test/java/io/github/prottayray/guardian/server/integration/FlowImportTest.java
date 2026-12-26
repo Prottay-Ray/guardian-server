@@ -30,7 +30,8 @@ class FlowImportTest extends FlowIntegrationTest {
     void whenExportedFileIsImported_thenItGivesTheSameFileAgain() {
         ApiClient.Response original = finalizeNewFlow(
                 "Booking",
-                BookingFlow.withConnector(BookingFlow.graph(serviceId), BookingFlow.CREATE, BookingFlow.COMPLETE));
+                BookingFlow.sharingRequests(BookingFlow.withConnector(
+                        BookingFlow.graph(serviceId), BookingFlow.CREATE, BookingFlow.COMPLETE)));
         String file = export(original);
 
         ApiClient.Response asNewFlow = importFile(admin, file, Map.of("projectId", MAIN));
@@ -58,6 +59,18 @@ class FlowImportTest extends FlowIntegrationTest {
 
         assertThat(JSON.readTree(export(version)))
                 .isEqualTo(JSON.readTree(EXAMPLE.replace("\"version\": 3,", "\"version\": 1,")));
+    }
+
+    @Test
+    void whenFileDoesNotSayWhetherItSharesRequests_thenItDoesNot() {
+        createServices();
+
+        String older = EXAMPLE.replace("  \"sharesRequests\": false,\n", "");
+        ApiClient.Response session = importFile(admin, older, Map.of("projectId", MAIN));
+
+        assertThat(older).isNotEqualTo(EXAMPLE);
+        assertThat(session.status()).as(session.text()).isEqualTo(201);
+        assertThat(graphOf(session).sharesRequests()).isFalse();
     }
 
     @Test

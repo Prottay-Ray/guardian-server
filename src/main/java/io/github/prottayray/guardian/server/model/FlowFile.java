@@ -20,6 +20,8 @@ public record FlowFile(
         @NotBlank @Size(max = Limits.NAME_LENGTH) String name,
         @Nullable Integer version,
         @NotNull Boolean contextPropagationEnabled,
+        // Missing in files from before it existed, and then false.
+        @Nullable Boolean sharesRequests,
         @NotNull @Size(max = Limits.STAGES_PER_FLOW) List<@NotNull @Valid FileStage> stages,
         @NotNull @Size(max = Limits.CONNECTORS_PER_FLOW) List<@NotNull @Valid FileConnector> connectors) {
 

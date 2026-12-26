@@ -131,6 +131,7 @@ class FlowTrialTest {
     void whenNothingMatches_thenClosestMatchersComeFirst() {
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 List.of(
                         first(BOOK_MATCHER),
                         stage(
@@ -163,6 +164,7 @@ class FlowTrialTest {
     void whenStagesOfSeveralServicesMatch_thenServiceHasToBeChosen() {
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 List.of(
                         first(BOOK_MATCHER),
                         stage(
@@ -186,6 +188,7 @@ class FlowTrialTest {
     void whenMatcherOfAnotherServiceFails_thenServiceThatMatchesIsTaken() {
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 List.of(
                         first(BOOK_MATCHER),
                         stage(
@@ -212,8 +215,8 @@ class FlowTrialTest {
     }
 
     private static void assertCannotTry(IdentifierSpec identifier, TrialRule rule) {
-        FlowGraph graph =
-                new FlowGraph(true, List.of(first(BOOK_MATCHER), stage(PAY, BOOKING_SERVICE, identifier)), List.of());
+        FlowGraph graph = new FlowGraph(
+                true, false, List.of(first(BOOK_MATCHER), stage(PAY, BOOKING_SERVICE, identifier)), List.of());
 
         TriedStep result = tryOut(graph, null, post("/pay", "")).get(0);
 
@@ -225,6 +228,7 @@ class FlowTrialTest {
     void whenStorageIsMissing_thenRunCannotGoOn() {
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 List.of(
                         new StageNode(BOOK, 1L, null, null, null, null, null, null, null, starting(BOOK_MATCHER), null),
                         paying(null)),
@@ -273,7 +277,7 @@ class FlowTrialTest {
                 null,
                 starting(BOOK_MATCHER),
                 null);
-        FlowGraph graph = new FlowGraph(true, List.of(start, paying(null)), List.of(new Connector(BOOK, PAY)));
+        FlowGraph graph = new FlowGraph(true, false, List.of(start, paying(null)), List.of(new Connector(BOOK, PAY)));
         TrialStep step =
                 new TrialStep(null, null, null, request("/book", ""), null, Map.of("id", "b1", "email", "a@b.c"));
 
@@ -325,7 +329,7 @@ class FlowTrialTest {
                         starting("false && request.path.matches('^/" + number + "([a-z]{1000}){8}$')")))
                 .toList();
 
-        assertThatThrownBy(() -> tryOut(new FlowGraph(true, stages, List.of()), null, post("/pay", "")))
+        assertThatThrownBy(() -> tryOut(new FlowGraph(true, false, stages, List.of()), null, post("/pay", "")))
                 .isInstanceOfSatisfying(
                         ApiException.class,
                         exception -> assertThat(exception.getCode()).isEqualTo(ErrorCode.TOO_MUCH_WORK));
@@ -366,7 +370,8 @@ class FlowTrialTest {
     }
 
     private static FlowGraph bookingFlow(String check) {
-        return new FlowGraph(true, List.of(first(BOOK_MATCHER), paying(check)), List.of(new Connector(BOOK, PAY)));
+        return new FlowGraph(
+                true, false, List.of(first(BOOK_MATCHER), paying(check)), List.of(new Connector(BOOK, PAY)));
     }
 
     private static StageNode first(String matcher) {

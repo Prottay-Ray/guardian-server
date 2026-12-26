@@ -33,6 +33,7 @@ public final class FlowFileMapper {
                 flow.getName(),
                 version.getVersion(),
                 version.isContextPropagationEnabled(),
+                version.isSharesRequests(),
                 graph.stages().stream()
                         .sorted(Comparator.comparing(stage -> order.indexOf(stage.stageKey())))
                         .map(stage -> toStage(stage, serviceNames.get(stage.serviceId())))
@@ -78,7 +79,8 @@ public final class FlowFileMapper {
                 .map(connector -> new Connector(toKey(connector.fromStageKey()), toKey(connector.toStageKey())))
                 .distinct()
                 .toList();
-        return StageLayout.arrange(new FlowGraph(file.contextPropagationEnabled(), stages, connectors), previous);
+        return StageLayout.arrange(
+                new FlowGraph(file.contextPropagationEnabled(), file.sharesRequests(), stages, connectors), previous);
     }
 
     // An exported file has the keys of the flow. Any other text always gives the same key, so that versions which were

@@ -21,6 +21,25 @@ import tools.jackson.databind.JsonNode;
 class FlowBuilderTest extends FlowIntegrationTest {
 
     @Test
+    void whenFlowSharesRequests_thenEveryStepOfEditingKeepsIt() {
+        ApiClient.Response strict = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        long flowId = strict.json().path("flowId").asLong();
+        assertThat(strict.json().path("sharesRequests").asBoolean()).isFalse();
+        ApiClient.Response sharing =
+                finalizeNextVersion(flowId, BookingFlow.sharingRequests(BookingFlow.graph(serviceId)));
+        assertThat(sharing.json().path("sharesRequests").asBoolean()).isTrue();
+
+        JsonNode reopened =
+                admin.get("/api/v1/editor-sessions/" + openFlow(flowId)).json();
+        assertThat(reopened.path("graph").path("sharesRequests").asBoolean()).isTrue();
+        JsonNode diff = admin.get("/api/v1/flows/" + flowId + "/versions/diff?from="
+                        + strict.json().path("id").asLong() + "&to="
+                        + sharing.json().path("id").asLong())
+                .json();
+        assertThat(diff.path("changedSettings").toString()).isEqualTo("[\"sharesRequests\"]");
+    }
+
+    @Test
     void whenGraphIsEdited_thenNothingIsWrittenToPostgres() {
         String session = openNewFlow("Booking");
         ApiClient.Response edited = putGraph(session, 0, BookingFlow.graph(serviceId));
@@ -82,7 +101,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
     void whenDraftIsIncomplete_thenItCanBeSavedButNotFinalized() {
         String session = openNewFlow("Booking");
         FlowGraph graph = BookingFlow.graph(serviceId);
-        putGraph(session, 0, new FlowGraph(true, graph.stages(), List.of()));
+        putGraph(session, 0, new FlowGraph(true, false, graph.stages(), List.of()));
 
         assertThat(save(session, 1).status()).isEqualTo(200);
         ApiClient.Response finalized = finalizeVersion(session, 1);
@@ -103,7 +122,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
                 .filter(stage -> !stage.stageKey().equals(COMPLETE))
                 .toList();
 
-        JsonNode result = putGraph(session, 0, new FlowGraph(true, remaining, graph.connectors()))
+        JsonNode result = putGraph(session, 0, new FlowGraph(true, false, remaining, graph.connectors()))
                 .json();
 
         assertThat(result.path("graph").path("connectors").size()).isEqualTo(3);
@@ -115,7 +134,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
         List<StageNode> duplicated = new ArrayList<>(graph.stages());
         duplicated.add(graph.stages().get(0));
 
-        assertThat(putGraph(openNewFlow("Booking"), 0, new FlowGraph(true, duplicated, null))
+        assertThat(putGraph(openNewFlow("Booking"), 0, new FlowGraph(true, false, duplicated, null))
                         .status())
                 .isEqualTo(400);
     }

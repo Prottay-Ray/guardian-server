@@ -59,7 +59,7 @@ class FlowValidatorTest {
 
     @Test
     void whenFlowHasSingleStage_thenItIsRejected() {
-        FlowGraph graph = new FlowGraph(true, List.of(valid.stages().get(0)), List.of());
+        FlowGraph graph = new FlowGraph(true, false, List.of(valid.stages().get(0)), List.of());
 
         assertThat(codes(graph)).contains(IssueCode.START_COUNT, IssueCode.NO_END);
     }
@@ -78,7 +78,7 @@ class FlowValidatorTest {
     void whenFlowHasTwoStarts_thenMessageNamesThem() {
         List<Connector> connectors = List.of(new Connector(CREATE, COMPLETE), new Connector(INITIATE, COMPLETE));
 
-        assertThat(messages(new FlowGraph(true, valid.stages(), connectors)))
+        assertThat(messages(new FlowGraph(true, false, valid.stages(), connectors)))
                 .anySatisfy(
                         message -> assertThat(message).contains("has 2: \"Create booking\", \"Initiate payment\"."));
     }
@@ -104,6 +104,7 @@ class FlowValidatorTest {
     void whenStageIsDisconnected_thenItIsUnreachable() {
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 valid.stages(),
                 List.of(
                         new Connector(CREATE, INITIATE),
@@ -120,6 +121,7 @@ class FlowValidatorTest {
     void whenCycleHasNoExit_thenPathToEndIsMissing() {
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 valid.stages(),
                 List.of(
                         new Connector(CREATE, INITIATE),
@@ -492,7 +494,7 @@ class FlowValidatorTest {
     @Test
     void whenContextIsNotPropagated_thenEveryUseOfItIsRejected() {
         FlowGraph graph = withStage(
-                new FlowGraph(false, valid.stages(), valid.connectors()),
+                new FlowGraph(false, false, valid.stages(), valid.connectors()),
                 COMPLETE,
                 stage -> withValidator(
                         stage,

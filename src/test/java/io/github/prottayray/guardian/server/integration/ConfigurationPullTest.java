@@ -155,6 +155,24 @@ class ConfigurationPullTest extends FlowIntegrationTest {
                 .isEqualTo(id);
     }
 
+    @Test
+    void whenVersionSharesRequests_thenItIsDeliveredWithTheProject() {
+        FlowGraph graph = BookingFlow.graph(serviceId);
+        String strict = publishNew("Strict", graph);
+        String sharing = publishNew("Sharing", BookingFlow.sharingRequests(graph));
+
+        JsonNode flows = sdk.pull(null).json().path("flows");
+        JsonNode items = sdk.load(strict, sharing).json().path("items");
+
+        long projectId =
+                jdbc.sql("select min(id) from project").query(Long.class).single();
+        assertThat(flows).allMatch(flow -> flow.path("projectId").asLong() == projectId);
+        assertThat(items)
+                .hasSize(2)
+                .allMatch(item -> item.path("sharesRequests").asBoolean()
+                        == item.path("flowVersionId").asString().equals(sharing));
+    }
+
     private static Object[] randomIds(int count) {
         return Stream.generate(UUID::randomUUID).limit(count).toArray();
     }

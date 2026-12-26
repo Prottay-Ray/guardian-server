@@ -20,6 +20,13 @@
             ],
             "description": "Whether values of the application are carried from stage to stage. true when left out"
           },
+          "sharesRequests": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether another flow of the project can allow a request when this flow has no run for it. false when left out"
+          },
           "stages": {
             "type": "array",
             "maxItems": 200,

@@ -64,7 +64,7 @@ public class VersionDeliveryRepository {
 
     public List<DeliveredFlow> findFlows(SdkIdentity caller) {
         List<DeliveredFlow> flows = prepare(caller, DELIVERED + """
-                        select f.id, f.name, s.enabled, s.enforcement_mode, used.effective_at,
+                        select f.id, f.project_id, f.name, s.enabled, s.enforcement_mode, used.effective_at,
                           published.random_id published_id, previous.random_id previous_id, versions.random_ids
                         from (
                             select d.flow_id, array_agg(v.random_id order by v.id desc) random_ids
@@ -178,6 +178,7 @@ public class VersionDeliveryRepository {
         Array versionIds = row.getArray("random_ids");
         return new DeliveredFlow(
                 row.getLong("id"),
+                row.getLong("project_id"),
                 row.getString("name"),
                 row.getBoolean("enabled"),
                 EnforcementMode.valueOf(row.getString("enforcement_mode")),

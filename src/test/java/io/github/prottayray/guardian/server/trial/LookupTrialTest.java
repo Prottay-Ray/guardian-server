@@ -136,6 +136,7 @@ class LookupTrialTest {
         StageNode early = webhookStage(null, LOOKUP);
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 List.of(payStage(StoragePolicy.SERVER, INDEX), confirmStage(), early),
                 List.of(new Connector(PAY, CONFIRM), new Connector(CONFIRM, WEBHOOK)));
 
@@ -150,6 +151,7 @@ class LookupTrialTest {
     void whenRunWouldGoIntoCookieAfterLookup_thenStorageIsNamed() {
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 List.of(
                         payStage(StoragePolicy.SERVER, INDEX),
                         webhookStage(StoragePolicy.CLIENT, LOOKUP),
@@ -169,6 +171,7 @@ class LookupTrialTest {
                 stage(CONFIRM, StoragePolicy.CLIENT, identifier("/start", ResolutionPolicy.INITIALIZE, null, null));
         FlowGraph graph = new FlowGraph(
                 true,
+                false,
                 List.of(
                         start,
                         stage(PAY, StoragePolicy.SERVER, identifier("/pay", ResolutionPolicy.COOKIE_ONLY, null, INDEX)),
@@ -207,6 +210,7 @@ class LookupTrialTest {
     private static FlowGraph flow(StoragePolicy storage, String lookupParams, String indexParams) {
         return new FlowGraph(
                 true,
+                false,
                 List.of(payStage(storage, indexParams), webhookStage(null, lookupParams)),
                 List.of(new Connector(PAY, WEBHOOK)));
     }

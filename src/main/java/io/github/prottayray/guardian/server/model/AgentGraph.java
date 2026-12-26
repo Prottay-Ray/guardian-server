@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record AgentGraph(
         @Nullable Boolean contextPropagationEnabled,
+        @Nullable Boolean sharesRequests,
         @NotNull @Size(max = Limits.STAGES_PER_FLOW) List<@NotNull @Valid Stage> stages,
         @NotNull @Size(max = Limits.CONNECTORS_PER_FLOW) List<@NotNull @Valid Connection> connectors) {
 

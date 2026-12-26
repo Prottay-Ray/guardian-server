@@ -44,7 +44,7 @@ public final class StageLayout {
                             : stage.at(before.positionX(), before.positionY());
                 })
                 .toList();
-        return new FlowGraph(graph.contextPropagationEnabled(), stages, graph.connectors());
+        return new FlowGraph(graph.contextPropagationEnabled(), graph.sharesRequests(), stages, graph.connectors());
     }
 
     private static List<List<StageNode>> newRows(FlowGraph graph, Map<UUID, StageNode> known) {

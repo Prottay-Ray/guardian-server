@@ -16,6 +16,7 @@ The first release will be 1.0.0.
 - Trying out a flow, saved or not: requests that a person writes are played against it, and the answer says what Guardian would do and why. That includes the runs that a webhook finds by a value
 - Publishing to environments and audiences, with a history
 - Protected environments, where only managers and administrators change something: Production, and every other one that an administrator chooses
+- Flows of a project that share a request, such as one payment page for hotels and tours
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Allowed networks for the console and for each service in an environment
 - A time from which all services use a newly published version, so that a flow across services never mixes versions

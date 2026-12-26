@@ -40,6 +40,8 @@ public class FlowVersion extends AuditableEntity {
     private long revision;
     private boolean contextPropagationEnabled;
 
+    private boolean sharesRequests;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private FlowVersionStatus status;
@@ -77,6 +79,7 @@ public class FlowVersion extends AuditableEntity {
 
     private void apply(VersionContent content) {
         contextPropagationEnabled = content.graph().contextPropagationEnabled();
+        sharesRequests = content.graph().sharesRequests();
         status = FlowVersionStatus.DRAFT;
         savedBySessionId = content.sessionId();
         savedEditRevision = content.editRevision();

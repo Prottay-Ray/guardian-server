@@ -26,7 +26,7 @@ class StageSequenceTest {
         UUID high = UUID.fromString("f0000000-0000-4000-8000-000000000001");
         UUID low = UUID.fromString("10000000-0000-4000-8000-000000000001");
 
-        assertThat(StageSequence.of(new FlowGraph(true, List.of(stage(high), stage(low)), List.of())))
+        assertThat(StageSequence.of(new FlowGraph(true, false, List.of(stage(high), stage(low)), List.of())))
                 .containsExactly(low, high);
     }
 
@@ -39,7 +39,7 @@ class StageSequenceTest {
                 .distinct()
                 .map(number -> stage(key(number)))
                 .toList();
-        return StageSequence.of(new FlowGraph(true, stages, parsed)).stream()
+        return StageSequence.of(new FlowGraph(true, false, stages, parsed)).stream()
                 .map(UUID::getLeastSignificantBits)
                 .toList();
     }

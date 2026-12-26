@@ -30,7 +30,7 @@ class StageLayoutTest {
 
     @Test
     void whenStageWasThereBefore_thenItStaysAndNewOnesComeBelow() {
-        FlowGraph before = new FlowGraph(true, List.of(stage(0).at(70, 500)), List.of());
+        FlowGraph before = new FlowGraph(true, false, List.of(stage(0).at(70, 500)), List.of());
         FlowGraph arranged = StageLayout.arrange(graph(3, "1-0", "0-2"), before);
 
         assertThat(arranged.stages().get(0).positionX()).isEqualTo(70);
@@ -44,6 +44,7 @@ class StageLayoutTest {
     private static FlowGraph graph(int stages, String... connectors) {
         return new FlowGraph(
                 true,
+                false,
                 IntStream.range(0, stages).mapToObj(StageLayoutTest::stage).toList(),
                 Arrays.stream(connectors)
                         .map(connector -> connector.split("-"))

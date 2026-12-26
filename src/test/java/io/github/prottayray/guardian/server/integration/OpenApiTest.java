@@ -216,7 +216,7 @@ class OpenApiTest extends FlowIntegrationTest {
     private FlowGraph incompleteGraph() {
         FlowGraph graph = BookingFlow.withStage(
                 BookingFlow.graph(serviceId), BookingFlow.CREATE, stage -> BookingFlow.withIdentifier(stage, null));
-        return new FlowGraph(true, graph.stages(), List.of());
+        return new FlowGraph(true, false, graph.stages(), List.of());
     }
 
     private void assertMatches(String path, ApiClient.Response response) {

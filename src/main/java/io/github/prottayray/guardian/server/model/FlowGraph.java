@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.model;
 
 import io.github.prottayray.guardian.server.constant.Limits;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -16,17 +17,25 @@ import java.util.stream.Collectors;
  */
 public record FlowGraph(
         Boolean contextPropagationEnabled,
+
+        @Schema(
+                description =
+                        "Whether another enforced flow of the same project can allow a request for which this flow "
+                                + "has no run. False when missing")
+        Boolean sharesRequests,
+
         @Size(max = Limits.STAGES_PER_FLOW) List<@NotNull @Valid StageNode> stages,
         @Size(max = Limits.CONNECTORS_PER_FLOW) List<@NotNull @Valid Connector> connectors) {
 
     public FlowGraph {
         contextPropagationEnabled = Objects.requireNonNullElse(contextPropagationEnabled, true);
+        sharesRequests = Objects.requireNonNullElse(sharesRequests, false);
         connectors = Objects.requireNonNullElse(connectors, List.of());
         stages = resolveRepetitions(Objects.requireNonNullElse(stages, List.of()), connectors);
     }
 
     public static FlowGraph empty() {
-        return new FlowGraph(null, null, null);
+        return new FlowGraph(null, null, null, null);
     }
 
     public Set<UUID> stageKeys() {
@@ -64,6 +73,6 @@ public record FlowGraph(
                 .filter(connector -> keys.contains(connector.fromStageKey()) && keys.contains(connector.toStageKey()))
                 .distinct()
                 .toList();
-        return new FlowGraph(contextPropagationEnabled, stages, connected);
+        return new FlowGraph(contextPropagationEnabled, sharesRequests, stages, connected);
     }
 }

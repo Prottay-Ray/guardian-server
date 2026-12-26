@@ -39,7 +39,7 @@ public final class AgentGraphMapper {
                         connector.fromStageKey().toString(),
                         connector.toStageKey().toString()))
                 .toList();
-        return new AgentGraph(graph.contextPropagationEnabled(), stages, connectors);
+        return new AgentGraph(graph.contextPropagationEnabled(), graph.sharesRequests(), stages, connectors);
     }
 
     // Stages of the previous graph keep their key and place. New ones get a key, and a place below all others.
@@ -63,7 +63,8 @@ public final class AgentGraphMapper {
                 .toList();
         Map<UUID, String> agentKeys =
                 keys.entrySet().stream().collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
-        FlowGraph unplaced = new FlowGraph(graph.contextPropagationEnabled(), stages, connectors);
+        FlowGraph unplaced =
+                new FlowGraph(graph.contextPropagationEnabled(), graph.sharesRequests(), stages, connectors);
         return new KeyedGraph(StageLayout.arrange(unplaced, previous), agentKeys);
     }
 

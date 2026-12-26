@@ -31,6 +31,7 @@ public class FlowGraphReader {
         log.debug("Read flow version {} with {} stages", version.getId(), stageRows.size());
         return new FlowGraph(
                 version.isContextPropagationEnabled(),
+                version.isSharesRequests(),
                 stageRows.stream().map(StageMapper::toNode).toList(),
                 toConnectors(connectorRows, stageRows));
     }

@@ -31,7 +31,7 @@ class FlowGraphTest {
 
         assertThat(validatorOf(graph).repeatMax()).isNull();
         FlowGraph withoutConnector =
-                new FlowGraph(true, graph.stages(), BookingFlow.graph(1).connectors());
+                new FlowGraph(true, false, graph.stages(), BookingFlow.graph(1).connectors());
         assertThat(validatorOf(withoutConnector).repeatMax()).isEqualTo(1);
     }
 
@@ -41,7 +41,7 @@ class FlowGraphTest {
         List<StageNode> stages = Collections.singletonList(null);
         List<Connector> connectors = Collections.singletonList(null);
 
-        assertThat(new FlowGraph(true, stages, connectors).stages()).isEqualTo(stages);
+        assertThat(new FlowGraph(true, false, stages, connectors).stages()).isEqualTo(stages);
     }
 
     private static ValidatorSpec validatorOf(FlowGraph graph) {

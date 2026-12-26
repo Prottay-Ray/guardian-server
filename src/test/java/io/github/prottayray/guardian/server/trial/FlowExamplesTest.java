@@ -129,6 +129,7 @@ class FlowExamplesTest {
         JsonNode all = withDefaults("flow", flow);
         return new FlowGraph(
                 all.get("contextPropagationEnabled").booleanValue(),
+                false,
                 elementsOf(all.get("stages"))
                         .map(stage -> toStage(withDefaults("stage", stage)))
                         .toList(),

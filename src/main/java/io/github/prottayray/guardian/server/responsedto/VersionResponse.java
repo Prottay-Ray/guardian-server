@@ -19,6 +19,13 @@ public record VersionResponse(
         long revision,
         FlowVersionStatus status,
         boolean contextPropagationEnabled,
+
+        @Schema(
+                description =
+                        "Whether another enforced flow of the same project can allow a request for which this flow "
+                                + "has no run")
+        boolean sharesRequests,
+
         @Nullable Long createdBy,
         @Nullable String createdByName,
         @Nullable Long modifiedBy,

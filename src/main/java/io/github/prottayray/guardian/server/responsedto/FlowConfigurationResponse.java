@@ -9,6 +9,10 @@ import org.jspecify.annotations.Nullable;
 
 public record FlowConfigurationResponse(
         long id,
+
+        @Schema(description = "Flows only share requests with flows of the same project")
+        long projectId,
+
         String name,
         boolean enabled,
         EnforcementMode enforcementMode,

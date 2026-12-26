@@ -43,6 +43,7 @@ public final class FlowMapper {
                 version.getRevision(),
                 version.getStatus(),
                 version.isContextPropagationEnabled(),
+                version.isSharesRequests(),
                 version.getCreatedBy(),
                 names.of(version.getCreatedBy()),
                 version.getModifiedBy(),

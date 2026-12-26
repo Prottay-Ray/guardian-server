@@ -34,6 +34,7 @@ public final class ConfigurationMapper {
                 // Every SDK knows the rules of 1.0. A later rule adds its name here for the versions that use it.
                 List.of(),
                 version.isContextPropagationEnabled(),
+                version.isSharesRequests(),
                 stages.stream()
                         .map(stage -> toResponse(stage, serviceNames.get(stage.getServiceId())))
                         .toList(),
@@ -46,6 +47,7 @@ public final class ConfigurationMapper {
     public static FlowConfigurationResponse toResponse(DeliveredFlow flow) {
         return new FlowConfigurationResponse(
                 flow.id(),
+                flow.projectId(),
                 flow.name(),
                 flow.enabled(),
                 flow.enforcementMode(),
