@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -79,8 +80,14 @@ class InstanceStateTest extends FlowIntegrationTest {
 
     @Test
     void whenStageGetsRequest_thenItsTimeStaysAfterLaterReports() {
-        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE)));
+        assertThat(sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE)))
+                        .status())
+                .isEqualTo(204);
         sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of()));
+        assertThat(redis.keys("SDK:STAGE_REQUESTS:*"))
+                .singleElement()
+                .satisfies(
+                        key -> assertThat(redis.getExpire(key, TimeUnit.DAYS)).isBetween(89L, 90L));
 
         JsonNode stages = rollout().path("stages");
 

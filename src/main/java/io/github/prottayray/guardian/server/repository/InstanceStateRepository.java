@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.repository;
 import io.github.prottayray.guardian.server.constant.RedisKeys;
 import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -14,6 +15,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,7 +59,9 @@ public class InstanceStateRepository {
         String key = key(environmentId, flowId);
         redis.opsForHash()
                 .putAll(key, stageKeys.stream().distinct().collect(Collectors.toMap(UUID::toString, stage -> minute)));
-        redis.expire(key, REQUESTS_KEPT);
+        // The template would send EXPIRE, for which the user of Redis has no right.
+        redis.execute((RedisCallback<Boolean>) connection ->
+                connection.keyCommands().pExpire(key.getBytes(StandardCharsets.UTF_8), REQUESTS_KEPT.toMillis()));
         log.debug("Recorded requests to {} stages of flow {}", stageKeys.size(), flowId);
     }
 
