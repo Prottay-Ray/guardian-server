@@ -104,7 +104,7 @@ public class SdkInstanceRepository {
     }
 
     // The braces keep both keys on the same node of a cluster.
-    private static String key(ServiceEnvironment service) {
+    static String key(ServiceEnvironment service) {
         return RedisKeys.SDK_INSTANCES + "{" + service.serviceId() + ":" + service.environmentId() + "}";
     }
 }

@@ -31,7 +31,11 @@ public class AffectedInstanceService {
     private final InstanceStateRepository states;
 
     public List<SdkInstance> find(ServiceEnvironment place, List<FlowSetting> settings, FlowSetting setting) {
-        return instances.findConnected(place).stream()
+        return select(instances.findConnected(place), settings, setting);
+    }
+
+    public List<SdkInstance> select(List<SdkInstance> connected, List<FlowSetting> settings, FlowSetting setting) {
+        return connected.stream()
                 .filter(instance -> setting.equals(findSetting(settings, instance)))
                 .toList();
     }

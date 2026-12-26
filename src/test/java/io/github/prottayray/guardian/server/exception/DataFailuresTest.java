@@ -12,6 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.RedisSystemException;
+import org.springframework.data.redis.connection.RedisPipelineException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.transaction.CannotCreateTransactionException;
@@ -35,6 +36,7 @@ class DataFailuresTest {
                         new QueryTimeoutException("Redis command timed out"),
                         new RedisConnectionFailureException("Unable to connect"),
                         new RedisSystemException("Error in execution", new IllegalStateException()),
+                        new RedisPipelineException(new IllegalStateException()),
                         new CannotCreateTransactionException("Could not open JPA EntityManager"),
                         new IllegalStateException(new SQLException("terminating connection", "57P01"))))
                 .allMatch(DataFailures::isOutage)

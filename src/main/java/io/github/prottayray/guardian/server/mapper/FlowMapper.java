@@ -4,12 +4,15 @@ import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.model.ActorNames;
+import io.github.prottayray.guardian.server.responsedto.FlowHealthResponse;
+import io.github.prottayray.guardian.server.responsedto.FlowListItemResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowSettingResponse;
 import io.github.prottayray.guardian.server.responsedto.ProjectSummaryResponse;
 import io.github.prottayray.guardian.server.responsedto.VersionResponse;
 import io.github.prottayray.guardian.server.responsedto.VersionSummaryResponse;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public final class FlowMapper {
 
@@ -32,6 +35,21 @@ public final class FlowMapper {
                 settings,
                 flow.getCreatedAt(),
                 flow.getModifiedAt());
+    }
+
+    public static FlowListItemResponse toListItem(FlowResponse flow, @Nullable List<FlowHealthResponse> health) {
+        return new FlowListItemResponse(
+                flow.id(),
+                flow.name(),
+                flow.description(),
+                flow.status(),
+                flow.project(),
+                flow.accessLevel(),
+                flow.newestVersion(),
+                flow.settings(),
+                flow.createdAt(),
+                flow.modifiedAt(),
+                health);
     }
 
     public static VersionResponse toResponse(FlowVersion version, ActorNames names) {

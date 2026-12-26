@@ -17,7 +17,6 @@ import io.github.prottayray.guardian.server.responsedto.ServiceConnectionsRespon
 import io.github.prottayray.guardian.server.responsedto.ServiceInstanceListResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -29,9 +28,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class SdkInstanceService {
-
-    // An SDK asks at least every 30 seconds, so three requests are missing.
-    private static final Duration CONNECTED = Duration.ofSeconds(90);
 
     private final ManagedServiceRepository services;
     private final ServiceAccessService serviceAccess;
@@ -63,14 +59,14 @@ public class SdkInstanceService {
         }
         Instant now = clock.instant();
         return new ServiceInstanceListResponse(instances.find(service, now).stream()
-                .map(instance -> SdkInstanceMapper.toResponse(instance, isConnected(instance, now)))
+                .map(instance -> SdkInstanceMapper.toResponse(instance, instance.isConnected(now)))
                 .toList());
     }
 
     public List<SdkInstance> findConnected(ServiceEnvironment service) {
         Instant now = clock.instant();
         return instances.find(service, now).stream()
-                .filter(instance -> isConnected(instance, now))
+                .filter(instance -> instance.isConnected(now))
                 .toList();
     }
 
@@ -82,7 +78,7 @@ public class SdkInstanceService {
         Instant now = clock.instant();
         List<SdkInstance> found = instances.find(new ServiceEnvironment(serviceId, environment.getId()), now);
         int connected = (int)
-                found.stream().filter(instance -> isConnected(instance, now)).count();
+                found.stream().filter(instance -> instance.isConnected(now)).count();
         return new ServiceConnectionResponse(
                 environment.getId(),
                 connected,
@@ -93,9 +89,5 @@ public class SdkInstanceService {
         if (!services.existsById(serviceId)) {
             throw new ResourceNotFoundException("Service");
         }
-    }
-
-    private static boolean isConnected(SdkInstance instance, Instant now) {
-        return instance.lastSeenAt().isAfter(now.minus(CONNECTED));
     }
 }

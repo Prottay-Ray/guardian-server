@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.constant.RedisKeys;
+import io.github.prottayray.guardian.server.model.FlowEnvironment;
 import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import java.nio.charset.StandardCharsets;
@@ -56,7 +57,7 @@ public class InstanceStateRepository {
     // To the minute, so that nobody can tell from it which request it was.
     public void recordRequests(long environmentId, long flowId, Collection<UUID> stageKeys, Instant now) {
         String minute = now.truncatedTo(ChronoUnit.MINUTES).toString();
-        String key = key(environmentId, flowId);
+        String key = key(new FlowEnvironment(flowId, environmentId));
         redis.opsForHash()
                 .putAll(key, stageKeys.stream().distinct().collect(Collectors.toMap(UUID::toString, stage -> minute)));
         // The template would send EXPIRE, for which the user of Redis has no right.
@@ -66,21 +67,24 @@ public class InstanceStateRepository {
     }
 
     public Map<UUID, Instant> findLastRequests(long environmentId, long flowId) {
-        Map<UUID, Instant> found =
-                redis.<String, String>opsForHash().entries(key(environmentId, flowId)).entrySet().stream()
-                        .collect(Collectors.toMap(
-                                entry -> UUID.fromString(entry.getKey()), entry -> Instant.parse(entry.getValue())));
+        Map<UUID, Instant> found = redis
+                .<String, String>opsForHash()
+                .entries(key(new FlowEnvironment(flowId, environmentId)))
+                .entrySet()
+                .stream()
+                .collect(Collectors.toMap(
+                        entry -> UUID.fromString(entry.getKey()), entry -> Instant.parse(entry.getValue())));
         log.debug("Found requests to {} stages of flow {}", found.size(), flowId);
         return found;
     }
 
     // The braces keep the keys of a service on the same node of a cluster, so that they can be read at once.
-    private static String key(ServiceEnvironment service, String instanceId) {
+    static String key(ServiceEnvironment service, String instanceId) {
         return RedisKeys.SDK_INSTANCE_STATE + "{" + service.serviceId() + ":" + service.environmentId() + "}:"
                 + instanceId;
     }
 
-    private static String key(long environmentId, long flowId) {
-        return RedisKeys.SDK_STAGE_REQUESTS + environmentId + ":" + flowId;
+    static String key(FlowEnvironment flow) {
+        return RedisKeys.SDK_STAGE_REQUESTS + flow.environmentId() + ":" + flow.flowId();
     }
 }

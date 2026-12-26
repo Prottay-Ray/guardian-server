@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.mapper.InstanceProblemMapper;
 import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.InstanceProblem;
 import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
@@ -39,6 +40,7 @@ public class ServiceRolloutService {
                 affected.size(),
                 affectedInstances.countUpdated(setting, version, affected),
                 reported.size(),
-                InstanceProblemMapper.toProblems(graph, version.getRandomId(), service.getId(), reported));
+                InstanceProblemMapper.toResponses(
+                        InstanceProblem.find(graph, version.getRandomId(), service.getId(), reported)));
     }
 }

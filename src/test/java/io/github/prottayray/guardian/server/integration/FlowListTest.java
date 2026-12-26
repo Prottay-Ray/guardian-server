@@ -14,6 +14,7 @@ import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 class FlowListTest extends FlowIntegrationTest {
 
@@ -35,7 +36,9 @@ class FlowListTest extends FlowIntegrationTest {
         assertThat(flow.path("newestVersion").path("id").asLong()).isEqualTo(draftId);
         assertThat(flow.path("newestVersion").path("version").asInt()).isEqualTo(2);
         assertThat(flow.path("newestVersion").path("status").asString()).isEqualTo("DRAFT");
-        assertThat(admin.get(FLOWS + "/" + flowId).json()).isEqualTo(flow);
+        // Only the list says whether the flow works.
+        assertThat(((ObjectNode) flow).without("health"))
+                .isEqualTo(admin.get(FLOWS + "/" + flowId).json());
     }
 
     @Test

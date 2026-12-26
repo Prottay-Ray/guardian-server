@@ -5,9 +5,9 @@ import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
-import io.github.prottayray.guardian.server.mapper.InstanceProblemMapper;
 import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.InstanceProblem;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServerStorageUse;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
@@ -70,11 +70,11 @@ public class PublicationWarningService {
             ManagedService service, long environmentId, Collection<String> audienceIds, List<FlowSetting> current) {
         ServiceEnvironment place = new ServiceEnvironment(service.getId(), environmentId);
         List<SdkInstance> affected = instances.findPlanned(place, current, audienceIds);
-        int withoutStorage = InstanceProblemMapper.countWithoutServerStorage(instances.findStates(place, affected));
+        int withoutStorage = InstanceProblem.countWithoutServerStorage(instances.findStates(place, affected));
         return withoutStorage == 0
                 ? Optional.empty()
                 : Optional.of(new PublicationWarningResponse(
-                        InstanceProblemMapper.SERVER_STORAGE_MISSING,
+                        InstanceProblem.SERVER_STORAGE_MISSING,
                         "The flow needs server-side storage, but instances of " + service.getName()
                                 + " have none. When the flow is enforced, they answer its requests with 503. Set "
                                 + "guardian.redis.url for the service first",

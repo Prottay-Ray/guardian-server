@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.model.Connector;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.repository.StageConnectorRepository;
 import io.github.prottayray.guardian.server.repository.StageRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -25,15 +26,32 @@ public class FlowGraphReader {
     private final StageConnectorRepository connectors;
 
     public FlowGraph read(FlowVersion version) {
-        List<Long> versionIds = List.of(version.getId());
-        List<Stage> stageRows = stages.findByVersions(versionIds);
-        List<StageConnector> connectorRows = connectors.findByVersions(versionIds);
-        log.debug("Read flow version {} with {} stages", version.getId(), stageRows.size());
+        return readAll(List.of(version)).get(version.getId());
+    }
+
+    // By the ID of the version.
+    public Map<Long, FlowGraph> readAll(Collection<FlowVersion> versions) {
+        List<Long> versionIds = versions.stream().map(FlowVersion::getId).toList();
+        Map<Long, List<Stage>> stageRows =
+                stages.findByVersions(versionIds).stream().collect(Collectors.groupingBy(Stage::getFlowVersionId));
+        Map<Long, List<StageConnector>> connectorRows = connectors.findByVersions(versionIds).stream()
+                .collect(Collectors.groupingBy(StageConnector::getFlowVersionId));
+        log.debug("Read the graphs of flow versions {}", versionIds);
+        return versions.stream()
+                .collect(Collectors.toMap(
+                        FlowVersion::getId,
+                        version -> toGraph(
+                                version,
+                                stageRows.getOrDefault(version.getId(), List.of()),
+                                connectorRows.getOrDefault(version.getId(), List.of()))));
+    }
+
+    private static FlowGraph toGraph(FlowVersion version, List<Stage> stages, List<StageConnector> connectors) {
         return new FlowGraph(
                 version.isContextPropagationEnabled(),
                 version.isSharesRequests(),
-                stageRows.stream().map(StageMapper::toNode).toList(),
-                toConnectors(connectorRows, stageRows));
+                stages.stream().map(StageMapper::toNode).toList(),
+                toConnectors(connectors, stages));
     }
 
     private static List<Connector> toConnectors(List<StageConnector> connectors, List<Stage> stages) {

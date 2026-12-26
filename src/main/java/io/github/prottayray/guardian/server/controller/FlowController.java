@@ -8,10 +8,11 @@ import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.FlowSearchRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
+import io.github.prottayray.guardian.server.responsedto.FlowListItemResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationResponse;
+import io.github.prottayray.guardian.server.service.FlowListService;
 import io.github.prottayray.guardian.server.service.FlowQueryService;
-import io.github.prottayray.guardian.server.service.FlowSearchService;
 import io.github.prottayray.guardian.server.service.FlowService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,18 +33,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FlowController {
 
-    private final FlowSearchService flowSearchService;
+    private final FlowListService flowListService;
     private final FlowQueryService flowQueryService;
     private final FlowService flowService;
 
     @GetMapping
-    @Operation(operationId = "listFlows", summary = "Search the flows that the caller can see")
+    @Operation(
+            operationId = "listFlows",
+            summary = "Search the flows that the caller can see",
+            description =
+                    "Says for each flow what does not work where it is on. The rollout of a flow has the details.")
     @ApiErrors(ErrorCode.INVALID_CURSOR)
-    CursorPageResponse<FlowResponse> list(
+    CursorPageResponse<FlowListItemResponse> list(
             @ParameterObject @Valid FlowSearchRequest search,
             @ParameterObject @Valid CursorPageRequest page,
             Caller caller) {
-        return flowSearchService.search(search, page, caller);
+        return flowListService.list(search, page, caller);
     }
 
     @GetMapping("/{flowId}")

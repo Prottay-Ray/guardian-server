@@ -14,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.RecoverableDataAccessException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.data.redis.RedisSystemException;
+import org.springframework.data.redis.connection.RedisPipelineException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.TransactionTimedOutException;
 
@@ -28,6 +29,7 @@ public final class DataFailures {
             RecoverableDataAccessException.class,
             TransientDataAccessException.class,
             RedisSystemException.class,
+            RedisPipelineException.class,
             CannotCreateTransactionException.class,
             TransactionTimedOutException.class);
     // The connection, the resources and the operators of PostgreSQL.

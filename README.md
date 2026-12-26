@@ -371,11 +371,13 @@ Guardian knows from the requests of the SDKs which instances of a service are ru
 | `GET /api/v1/services/{serviceId}/connections` | Is the service connected, and in which environments? | Everyone |
 | `GET /api/v1/services/{serviceId}/environments/{environmentId}/instances` | Which instances, from which address, with which credential and version of the SDK? | Administrators |
 | `GET /api/v1/flows/{flowId}/environments/{environmentId}/rollout` | How many instances already have the current settings of the flow? What does not work there, and when did each stage last get a request? | Everyone who can see the flow |
+| `GET /api/v1/flows` | The same in short for each flow in the list, in `health`: which problems there are, which services are not connected, and whether anything is known | Everyone, for the flows they can see |
 | `GET /api/v1/flows/{flowId}/environments/{environmentId}/publication-check?versionId=` | What could connected instances not do with this version? | Everyone who can see the flow |
 
 - An instance is connected when it asked for the settings in the last 90 seconds. An SDK asks at least every 30 seconds.
 - An instance has a change when it confirms it with its next request. So it is counted up to 30 seconds later than it really has it.
 - **A flow can look right and still protect nothing**, for example when the path in a matcher has a typing error. So an SDK reports what it sees after every change and every 5 minutes: whether it has server-side storage and of which type, which versions it cannot use and why, which stages fit no handler of the application, and which got a request. The rollout has these `problems` by service and stage. `reportingInstances` says how many instances it is about. Nothing is known about the others.
+- The list of flows and the rollout decide with the same code, so they never disagree. While Redis does not answer, `health` is null in the list, and nothing is known.
 - A report has no value of a request and nothing about a user. The server keeps it for 15 minutes, and the time of the last request to a stage for 90 days, to the minute. An instance can only report about its own stages, in versions that it receives.
 - A stage needs server-side storage when it or a stage before it uses `SERVER`, or when it has a lookup. The check before publishing warns when connected instances have none. It does not stop anybody, because somebody may set it up next.
 - Before limiting the allowed networks of a service, compare them with the addresses of its instances. Before revoking a credential, see whether an instance still uses it.

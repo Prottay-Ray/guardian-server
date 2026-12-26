@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.model;
 
+import java.time.Duration;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
@@ -15,4 +16,12 @@ public record SdkInstance(
         @Nullable String sdkName,
         @Nullable String sdkVersion,
         @Nullable String snapshotId,
-        Instant lastSeenAt) {}
+        Instant lastSeenAt) {
+
+    // An SDK asks at least every 30 seconds, so three requests are missing.
+    private static final Duration CONNECTED = Duration.ofSeconds(90);
+
+    public boolean isConnected(Instant now) {
+        return lastSeenAt.isAfter(now.minus(CONNECTED));
+    }
+}
