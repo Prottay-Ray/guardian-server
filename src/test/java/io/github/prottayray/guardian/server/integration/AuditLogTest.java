@@ -20,9 +20,13 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.JsonNode;
 
+@ExtendWith(OutputCaptureExtension.class)
 class AuditLogTest extends FlowIntegrationTest {
 
     private static final String EVENTS = "/api/v1/audit-events";
@@ -107,7 +111,7 @@ class AuditLogTest extends FlowIntegrationTest {
     }
 
     @Test
-    void whenThingsHappen_thenEachLeavesItsEntry() {
+    void whenThingsHappen_thenEachLeavesItsEntry(CapturedOutput output) {
         changeAccounts();
         changeAgentTokens();
         changeServicesAndEnvironments();
@@ -126,7 +130,12 @@ class AuditLogTest extends FlowIntegrationTest {
         String log = jdbc.sql("select string_agg(row_to_json(e)::text, ' ') from audit_event e")
                 .query(String.class)
                 .single();
-        assertThat(log)
+        String lines = output.getAll()
+                .lines()
+                .filter(line -> line.contains(" guardian.audit "))
+                .collect(Collectors.joining("\n"));
+        assertThat(lines).contains(found);
+        assertThat(log + lines)
                 .doesNotContain(
                         "@guardian.test", PASSWORD, PasswordLinkClient.NEW_PASSWORD, "Secret text", "Asha", "secret");
     }

@@ -23,17 +23,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuditService {
 
     private final AuditEventRepository events;
+    private final AuditLineService lines;
 
     public void record(AuditEntry entry) {
         record(entry, AuditOrigin.current());
     }
 
-    // Every change that lasts comes through here. So this stops an agent also where nobody thought of it.
     public void record(AuditEntry entry, AuditOrigin origin) {
+        add(entry, origin, null);
+    }
+
+    // Every change that lasts comes through here. So this stops an agent also where nobody thought of it.
+    private void add(AuditEntry entry, AuditOrigin origin, @Nullable FlowPublication publication) {
         if (!entry.action().isOpenToAgents()) {
             Caller.current().ifPresent(Caller::requirePerson);
         }
-        events.add(entry, origin);
+        lines.writeAfterCommit(events.add(entry, origin), entry, origin, publication);
         log.debug("Recorded {}", entry.action());
     }
 
@@ -61,9 +66,10 @@ public class AuditService {
         AuditAction action = publication.getNewState() == null
                 ? AuditAction.SETTING_REMOVED
                 : publication.getPreviousState() == null ? AuditAction.SETTING_CREATED : AuditAction.SETTING_UPDATED;
-        record(AuditEntry.of(action, publication.getFlowId())
+        AuditEntry entry = AuditEntry.of(action, publication.getFlowId())
                 .inEnvironment(publication.getEnvironmentId())
-                .withPublication(publication.getId()));
+                .withPublication(publication.getId());
+        add(entry, AuditOrigin.current(), publication);
     }
 
     // A request that changes nothing leaves no entry.

@@ -187,6 +187,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_SDK_URL` | empty | Where services reach Guardian, for example `https://guardian.example.com`. The console shows it to people who connect a service |
 | `GUARDIAN_METRICS_PORT` | off | The port for [metrics](#metrics), for example `9090` |
 | `GUARDIAN_AUDIT_RETENTION` | `365d` | How long the [audit log](#audit-log) keeps its entries. More than 30 days |
+| `GUARDIAN_AUDIT_LOG_LINES` | `true` | Writes each entry of the audit log [also into the log of the server](#audit-entries-in-the-log) |
 | `GUARDIAN_SSO_ENABLED` | `false` | Turns on [single sign-on](#single-sign-on) |
 | `GUARDIAN_CONSOLE_NETWORKS` | empty | Limits the console to these addresses and ranges. See [Allowed networks](#allowed-networks) |
 | `GUARDIAN_API_DOCS_ENABLED` | `false` | Serves the [description of the API](#api) |
@@ -341,7 +342,39 @@ The audit log answers who did what, when, and from where. It covers sign-ins, al
 - `objectDeleted` says that the object does not exist any more.
 - Up to 500 failed sign-ins to existing accounts are recorded per hour, and up to 100 with an address that does not exist. After that, one entry says that others are missing. The address that somebody entered is not kept, because it could be a password in the wrong field.
 - `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`, with the `agentTokenId`) and from what Guardian did itself (`SYSTEM`).
-- Whoever has the password of the database can still switch off its checks. To rule that out, copy the entries regularly to a system that database administrators cannot change.
+- Whoever has the password of the database can still switch off its checks. To rule that out, collect [their lines in the log](#audit-entries-in-the-log) in a system that database administrators cannot change.
+
+#### Audit entries in the log
+
+Each entry is also one line in the log of the server, at `INFO`, from the logger `guardian.audit`. After a restore from a backup, the entries since the backup are gone from the database, and only these lines say what happened since. So collect the log of all instances in a central place, and keep it at least as long as your backups.
+
+```text
+2026-12-27T09:14:03.512Z  INFO 1 --- [guardian-server] [     request-12] [4f1c…] guardian.audit                           : {"id":812,"at":"2026-12-27T09:14:03.498113Z","action":"SETTING_UPDATED","actorType":"PERSON","actorId":3,"address":"10.0.0.7","requestId":"4f1c…","objectType":"FLOW","objectId":7,"environmentId":3,"settingId":21,"version":4,"publicationId":95,"changes":[{"field":"enforcementMode","before":"MONITOR","after":"ENFORCE"}]}
+```
+
+- The message is JSON with the fields of `GET /api/v1/audit-events`, without the names of things and people. A field without a value is left out. `settingId` is only here, and says which setting of the flow changed.
+- A line is written after the change is saved, so there is none for a change that failed. When an instance is killed in the moment between, a line can be missing.
+- What people enter cannot start a new line or look like another entry, because everything special in it is escaped.
+- The same is left out as in the audit log: passwords, tokens, secrets, email addresses, descriptions and the names of people. The address of the client is in the line. `GUARDIAN_AUDIT_RETENTION` does not apply to the log, so its own retention has to fit your rules on personal data.
+- `GUARDIAN_AUDIT_LOG_LINES=false` switches the lines off. The audit log itself stays on.
+
+This finds all credentials that were revoked and all settings that changed since a time, in UTC. It needs `sed` and [`jq`](https://jqlang.org):
+
+```bash
+sed -nE 's/^[^ ]+ +INFO [0-9]+ --- (\[[^]]*\] )+guardian\.audit +: (\{.*\})$/\2/p' guardian.log |
+  jq -c 'select(.at >= "2026-12-27T08:00:00" and (.action | test("^(CREDENTIAL_REVOKED|SETTING_.*)$")))'
+```
+
+| Changed since the backup | `action` | Where |
+|---|---|---|
+| Credentials | `CREDENTIAL_REVOKED`, `CREDENTIAL_ROTATED`, `CREDENTIAL_ISSUED` | `objectId` is the service. The `credentialId` in `changes` has the old one in `before` and the new one in `after` |
+| Settings: mode, version, audiences, on or off | `SETTING_CREATED`, `SETTING_UPDATED`, `SETTING_REMOVED` | `objectId` is the flow, with `environmentId` and `settingId` |
+| Accounts that were deactivated or got another role | `USER_UPDATED` | `objectId` is the person, with `status` or `role` in `changes` |
+| Access that was taken away | `PROJECT_MEMBER_REMOVED`, `FLOW_MEMBER_REMOVED` | `objectId` is the project or flow, `affectedUserId` the person |
+| Tokens of coding agents | `AGENT_TOKEN_REVOKED` | `objectId` is the token |
+| Allowed networks | `ALLOWED_NETWORKS_REPLACED` | `objectId` is the service, with `networks` in `changes` |
+
+What was created after the backup is not in the restored database, and its ID can be given to something else.
 
 ### Coding agents
 

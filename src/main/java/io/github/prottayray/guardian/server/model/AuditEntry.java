@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.model;
 
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.AuditObject;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -14,6 +15,9 @@ public record AuditEntry(
         @Nullable Long environmentId,
         List<AuditChange> changes,
         @Nullable Long publicationId) {
+
+    // What the database adds.
+    public record Stored(long id, Instant at) {}
 
     public static AuditEntry of(AuditAction action, @Nullable Long objectId) {
         Long affectedUserId = action.getObject() == AuditObject.USER ? objectId : null;

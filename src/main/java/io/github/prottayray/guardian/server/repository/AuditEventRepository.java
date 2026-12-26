@@ -69,12 +69,13 @@ public class AuditEventRepository {
     private final JsonMapper jsonMapper;
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void add(AuditEntry entry, AuditOrigin origin) {
-        jdbc.sql("""
+    public AuditEntry.Stored add(AuditEntry entry, AuditOrigin origin) {
+        AuditEntry.Stored stored = jdbc.sql("""
                         insert into audit_event (
                           action, actor_type, system_part, actor_id, agent_token_id, address, request_id, object_type, object_id,
                           affected_user_id, environment_id, changes, publication_id)
                         values (?, ?::audit_actor, ?, ?, ?, ?::inet, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                        returning id, at
                         """)
                 .params(
                         entry.action().name(),
@@ -90,8 +91,11 @@ public class AuditEventRepository {
                         entry.environmentId(),
                         jsonMapper.writeValueAsString(entry.changes()),
                         entry.publicationId())
-                .update();
+                .query((row, number) -> new AuditEntry.Stored(
+                        row.getLong("id"), row.getTimestamp("at").toInstant()))
+                .single();
         log.debug("Added {} of object {} to the audit log", entry.action(), entry.objectId());
+        return stored;
     }
 
     // Everything a caller sends is bound as a parameter.

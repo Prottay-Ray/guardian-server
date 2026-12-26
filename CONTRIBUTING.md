@@ -159,6 +159,8 @@ To measure this, a client has to give up after 5 seconds and try again as the SD
 
 Every change that lasts records an `AuditAction` through `AuditService`, in the transaction of the change. What no person decided names the `SystemPart` that did. `AuditMapper` says which fields of an entity are kept, and `AuditEventMapper` turns an entry into the response. Never add a secret, a password, a token or an email address. `AuditLogTest` fails when an endpoint is missing in its lists, or an action is never recorded. The names of the actions are part of the API and never change. An action that deletes something ends with `_DELETED` and records its name, which all older entries about it then show.
 
+`AuditLineService` writes each entry also into the log, after the commit. Others search in these lines, so the logger `guardian.audit` writes nothing else, and the fields of `AuditLine` never change their names. `AuditLineTest` finds them with the expression that the README gives.
+
 ## Data model
 
 [docs/data-model.md](docs/data-model.md) describes the tables and what the database guarantees. A migration that adds or changes a table updates it.
@@ -201,7 +203,7 @@ Every line of a request carries its ID, which is returned as `X-Request-ID`. A c
 
 An expected failure is one line without a stack trace, however many requests it hits. `DataFailures` tells an outage of PostgreSQL or Redis from a lost race, and describes both without the values of the request. `OutageFilter` turns an outage into 503 wherever it happens, so nothing else catches one, except what has to go on without the data store. `WebMvcConfig` passes outages on to it, because Spring would take a connection that PostgreSQL closed for one that the client closed.
 
-Log IDs only, and the address of a client only when a request of an SDK is refused. `RejectionLogService` writes these lines, and limits them. Its reasons only contain what is in the database, never a value that a caller can choose freely. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
+Apart from the lines of the audit log, log IDs only, and the address of a client only when a request of an SDK is refused. `RejectionLogService` writes these lines, and limits them. Its reasons only contain what is in the database, never a value that a caller can choose freely. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
 
 ## Tests
 

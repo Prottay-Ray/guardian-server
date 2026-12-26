@@ -189,6 +189,7 @@ guardian:
     port: ${GUARDIAN_METRICS_PORT:0}
   audit:
     retention: ${GUARDIAN_AUDIT_RETENTION:365d}
+    log-lines: ${GUARDIAN_AUDIT_LOG_LINES:true}
   smtp:
     enabled: ${GUARDIAN_SMTP_ENABLED:false}
     host: ${GUARDIAN_SMTP_HOST:}

@@ -39,6 +39,7 @@ The first release will be 1.0.0.
 - Small downloads for SDKs: compressed, and only with what the service needs. A service with 200 flows starts with 67 KB
 - Metrics in the Prometheus format, on a port of their own
 - An audit log of who did what, when and from where, also when Guardian acted itself
+- Each entry of the audit log also as a line of JSON in the log of the server, so that a restore from a backup does not lose what happened since
 - Updates without an interruption, and a way back to the previous release
 - Several instances behind a load balancer, without sticky sessions
 - A server for coding agents such as Claude Code, which can explain, write and publish flows, but never change what runs in Production and other protected environments. It is off unless an administrator turns it on, and everything an agent did is marked
