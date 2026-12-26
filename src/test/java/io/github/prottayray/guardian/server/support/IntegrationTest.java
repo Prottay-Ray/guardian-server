@@ -62,10 +62,13 @@ public abstract class IntegrationTest {
     }
 
     private void clearStores() {
-        jdbc.sql("alter table audit_event disable trigger user").update();
-        jdbc.sql("truncate app_user, service, flow, flow_version restart identity cascade")
-                .update();
-        jdbc.sql("alter table audit_event enable trigger user").update();
+        // Triggers protect what a finalized version and the history consist of. Only a superuser can switch them off.
+        jdbc.sql("""
+                        do $$ begin
+                          set local session_replication_role = replica;
+                          truncate app_user, service, flow, flow_version restart identity cascade;
+                        end $$
+                        """).update();
         jdbc.sql("""
                         insert into environment (name, type)
                         values ('Development', 'DEVELOPMENT'), ('Staging', 'STAGING'), ('Production', 'PRODUCTION')
