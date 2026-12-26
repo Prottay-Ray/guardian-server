@@ -59,13 +59,14 @@ class AllowedNetworkTest extends FlowIntegrationTest {
 
     @Test
     void whenAddressIsNotAllowed_thenAnswerIsLikeAnyOtherAndLogHasTheReason(CapturedOutput output) {
+        forgetRejections();
         replace("10.0.0.0/8");
 
         ApiClient.Response refused = pullFrom(OUTSIDE);
         ApiClient.Response unknown = sdk.pull(null, Map.of("X-Service-Name", "unknown"));
 
         assertThat(refused.json()).isEqualTo(unknown.json());
-        assertThat(output).contains(OUTSIDE + " is not in an allowed network");
+        assertThat(output).contains("Rejected SDK request from " + OUTSIDE + ": address in no allowed network of ");
     }
 
     @Test

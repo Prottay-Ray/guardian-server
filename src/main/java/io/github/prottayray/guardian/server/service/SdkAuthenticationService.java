@@ -46,15 +46,15 @@ public class SdkAuthenticationService {
                 .orElseThrow(() -> new SdkAuthenticationException(SdkRejection.SERVICE, "unknown or inactive service"));
         ServiceCredential credential = credentials
                 .findByIdAndServiceId(parseNumber(request.credentialId()), service.getId())
-                .filter(candidate -> candidate.isUsableAt(clock.instant()))
-                .filter(candidate ->
-                        environments.existsByIdAndStatus(candidate.getEnvironmentId(), EntityStatus.ACTIVE))
                 .orElseThrow(() -> new SdkAuthenticationException(
-                        SdkRejection.CREDENTIAL, "unknown, expired or revoked credential, or inactive environment"));
+                        SdkRejection.CREDENTIAL, "unknown credential of service " + service.getId()));
+        requireUsable(credential);
         requireAllowedNetwork(new ServiceEnvironment(service.getId(), credential.getEnvironmentId()), address);
         requireMasterKey(credential);
-        requireSignature(request.sign(secretEncryption.decrypt(credential)), signature);
-        reserveNonce(credential.getId(), request.nonce());
+        if (!isSame(request.sign(secretEncryption.decrypt(credential)), signature)) {
+            throw new SdkAuthenticationException(SdkRejection.SIGNATURE, "signature mismatch" + of(credential));
+        }
+        requireNewNonce(credential, request);
         log.debug("Authenticated service {} with credential {}", service.getId(), credential.getId());
         return new SdkIdentity(
                 service.getId(),
@@ -72,12 +72,19 @@ public class SdkAuthenticationService {
         }
     }
 
+    private void requireUsable(ServiceCredential credential) {
+        if (!credential.isUsableAt(clock.instant())
+                || !environments.existsByIdAndStatus(credential.getEnvironmentId(), EntityStatus.ACTIVE)) {
+            throw new SdkAuthenticationException(
+                    SdkRejection.CREDENTIAL, "expired, revoked or inactive environment" + of(credential));
+        }
+    }
+
     private void requireAllowedNetwork(ServiceEnvironment target, String address) {
         List<NetworkRange> ranges =
                 allowedNetworks.find(target).stream().map(AllowedNetwork::range).toList();
         if (!NetworkRange.allows(ranges, address)) {
-            throw new SdkAuthenticationException(
-                    SdkRejection.NETWORK, "%s is not in an allowed network of %s".formatted(address, target));
+            throw new SdkAuthenticationException(SdkRejection.NETWORK, "address in no allowed network of " + target);
         }
     }
 
@@ -90,18 +97,20 @@ public class SdkAuthenticationService {
         }
     }
 
-    private static void requireSignature(String expected, String actual) {
-        if (!MessageDigest.isEqual(
-                expected.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8))) {
-            throw new SdkAuthenticationException(SdkRejection.SIGNATURE, "signature mismatch");
-        }
+    private static boolean isSame(String expected, String actual) {
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8));
     }
 
-    private void reserveNonce(long credentialId, String nonce) {
+    private static String of(ServiceCredential credential) {
+        return " of credential %d of service %d".formatted(credential.getId(), credential.getServiceId());
+    }
+
+    private void requireNewNonce(ServiceCredential credential, SignedRequest request) {
         // A timestamp can be one skew ahead and stay valid until one skew behind, hence twice the skew.
         Duration ttl = properties.timestampSkew().multipliedBy(2).plusSeconds(1);
-        if (!nonces.reserve(credentialId, nonce, ttl)) {
-            throw new SdkAuthenticationException(SdkRejection.NONCE, "nonce reuse");
+        if (!nonces.reserve(credential.getId(), request.nonce(), ttl)) {
+            throw new SdkAuthenticationException(SdkRejection.NONCE, "nonce reuse" + of(credential));
         }
     }
 

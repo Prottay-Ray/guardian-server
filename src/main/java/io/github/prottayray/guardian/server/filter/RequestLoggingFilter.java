@@ -24,6 +24,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestLoggingFilter extends OncePerRequestFilter {
 
+    // A filter that writes its own line about a request sets this attribute.
+    static final String LOGGED_ELSEWHERE = RequestLoggingFilter.class.getName() + ".LOGGED_ELSEWHERE";
+
     private static final Pattern VALID_REQUEST_ID = Pattern.compile("[A-Za-z0-9._-]{1,64}");
 
     // Unexpected failures are only logged with their request ID and rethrown, so every type has to be caught.
@@ -50,9 +53,9 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
     private static void logCompletion(HttpServletRequest request, HttpServletResponse response, long startedAt) {
         // Probes come every few seconds, and only matter when they fail.
         boolean isProbe = request.getRequestURI().startsWith(ApiPaths.ACTUATOR);
-        Level level = isProbe && response.getStatus() < HttpServletResponse.SC_INTERNAL_SERVER_ERROR
-                ? Level.DEBUG
-                : Level.INFO;
+        boolean isQuiet = isProbe && response.getStatus() < HttpServletResponse.SC_INTERNAL_SERVER_ERROR
+                || request.getAttribute(LOGGED_ELSEWHERE) != null;
+        Level level = isQuiet ? Level.DEBUG : Level.INFO;
         long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
         log.atLevel(level)
                 .log(

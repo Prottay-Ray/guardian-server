@@ -190,7 +190,7 @@ Every line of a request carries its ID, which is returned as `X-Request-ID`. A c
 
 An expected failure is one line without a stack trace, however many requests it hits. `DataFailures` tells an outage of PostgreSQL or Redis from a lost race, and describes both without the values of the request. `OutageFilter` turns an outage into 503 wherever it happens, so nothing else catches one, except what has to go on without the data store. `WebMvcConfig` passes outages on to it, because Spring would take a connection that PostgreSQL closed for one that the client closed.
 
-Log IDs only, and the address of a client only when its network is not allowed. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
+Log IDs only, and the address of a client only when a request of an SDK is refused. `RejectionLogService` writes these lines, and limits them. Its reasons only contain what is in the database, never a value that a caller can choose freely. Never log passwords, tokens, secrets, signatures, emails, query strings or request bodies.
 
 ## Tests
 

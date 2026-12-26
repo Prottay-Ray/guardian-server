@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.security.CachedBodyRequest;
 import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
 import io.github.prottayray.guardian.server.security.SignedRequestParser;
 import io.github.prottayray.guardian.server.service.MeterService;
+import io.github.prottayray.guardian.server.service.RejectionLogService;
 import io.github.prottayray.guardian.server.service.SdkAuthenticationService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -29,13 +30,14 @@ public class SdkAuthenticationFilter extends OncePerRequestFilter {
     private final SdkAuthenticationService authenticationService;
     private final ProblemResponseWriter problemWriter;
     private final MeterService meters;
+    private final RejectionLogService rejections;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         byte[] body = request.getInputStream().readNBytes(Limits.SDK_BODY_BYTES + 1);
         if (body.length > Limits.SDK_BODY_BYTES) {
-            log.warn("Rejected SDK request with a body over {} bytes", Limits.SDK_BODY_BYTES);
+            reject(request, "body over " + Limits.SDK_BODY_BYTES + " bytes");
             problemWriter.write(response, ErrorCode.INVALID_REQUEST, "The request body is too large");
             return;
         }
@@ -43,11 +45,17 @@ public class SdkAuthenticationFilter extends OncePerRequestFilter {
             authenticate(request, body);
         } catch (SdkAuthenticationException exception) {
             meters.countSdkRejection(exception.getRejection());
-            log.warn("Rejected SDK request: {}", exception.getReason());
+            reject(request, exception.getReason());
             problemWriter.write(response, exception.getCode(), exception.getMessage());
             return;
         }
         chain.doFilter(new CachedBodyRequest(request, body), response);
+    }
+
+    // One line for each request would let everybody fill the log.
+    private void reject(HttpServletRequest request, String reason) {
+        rejections.record(reason, request.getRemoteAddr());
+        request.setAttribute(RequestLoggingFilter.LOGGED_ELSEWHERE, true);
     }
 
     private void authenticate(HttpServletRequest request, byte[] body) {

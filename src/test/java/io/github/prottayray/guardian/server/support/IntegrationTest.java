@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.support;
 
+import io.github.prottayray.guardian.server.service.RejectionLogService;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -36,6 +37,9 @@ public abstract class IntegrationTest {
 
     protected final StringRedisTemplate redis = RedisServer.unlimited();
 
+    @Autowired
+    private RejectionLogService rejections;
+
     @LocalServerPort
     private int port;
 
@@ -59,6 +63,12 @@ public abstract class IntegrationTest {
     @AfterEach
     void verifyThatErrorsAreDocumented() {
         ErrorDocumentation.verify();
+    }
+
+    // Otherwise a request that was refused in the test before is only counted. The first call counts what is new.
+    protected void forgetRejections() {
+        rejections.summarize();
+        rejections.summarize();
     }
 
     private void clearStores() {

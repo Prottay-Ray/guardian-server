@@ -437,6 +437,8 @@ Guardian can send password links through any SMTP server. This is optional. With
 - A mail server that is down does not affect the health of Guardian. Administrators then receive the link to pass on. The reason of a failed email is in the log, without the address.
 - The templates are in `src/main/resources/email`. They use the colours of the console, in light and dark. After a change, look at them in light, dark and on a narrow screen. Outlook for Windows has its own rules in comments that start with `[if mso]`.
 - An email greets people by their name, but leaves it out when it contains an address or a number that an email program would turn into a link.
+For refused requests of SDKs, the log has the address, the reason, and the ID of the credential when it exists. The first one is a line of its own. More of the same are counted, and written as one line per minute. After 100 different ones in a minute, the others are only counted together. So nobody can fill the log with wrong signatures.
+
 
 ### Master key
 

@@ -80,6 +80,7 @@ class RequestLoggingTest extends IntegrationTest {
 
     @Test
     void whenSdkRequestIsSigned_thenSecretAndSignatureAreNotLogged(CapturedOutput output) {
+        forgetRejections();
         ApiClient admin = signedInAs("ADMIN");
         long serviceId = admin.post("/api/v1/services", Map.of("name", "booking"))
                 .json()
@@ -93,8 +94,33 @@ class RequestLoggingTest extends IntegrationTest {
         assertThat(sdk.send("GET", null, null, headers).status()).isEqualTo(200);
         assertThat(sdk.send("GET", null, null, headers).status()).isEqualTo(401);
         assertThat(output)
-                .contains("Rejected SDK request: nonce reuse")
+                .contains("Rejected SDK request from 127.0.0.1: nonce reuse of credential ")
                 .doesNotContain(credential.json().path("secret").asString(), headers.get("X-Signature"), nonce);
+    }
+
+    @Test
+    void whenManyRequestsHaveWrongSignature_thenLogSaysWhoButOnlyOnce(CapturedOutput output) {
+        forgetRejections();
+        ApiClient admin = signedInAs("ADMIN");
+        long serviceId = admin.post("/api/v1/services", Map.of("name", "booking"))
+                .json()
+                .path("id")
+                .asLong();
+        SdkClient sdk = new SdkClient(
+                anonymous(), admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT));
+        for (int attempt = 0; attempt < 30; attempt++) {
+            Map<String, String> headers = sdk.sign("GET", null, "", System.currentTimeMillis(), SdkClient.newNonce());
+            headers.put("X-Signature", "wrong");
+            assertThat(sdk.send("GET", null, null, headers).status()).isEqualTo(401);
+        }
+
+        assertThat(output.getAll().lines().filter(line -> line.contains("signature mismatch of credential ")))
+                .singleElement()
+                .satisfies(line -> assertThat(line).contains(" WARN ", "from 127.0.0.1", " of service " + serviceId));
+        assertThat(output.getAll().lines())
+                .noneMatch(line -> line.contains(" INFO ") && line.contains("GET /sdk/v1/flows -> 401"));
+        assertThat(sdk.pull(null).status()).isEqualTo(200);
+        assertThat(output).contains("GET /sdk/v1/flows -> 200");
     }
 
     @Test
