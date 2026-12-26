@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.service.AgentDraftService;
 import io.github.prottayray.guardian.server.service.AgentExplanationService;
 import io.github.prottayray.guardian.server.service.AgentOverviewService;
 import io.github.prottayray.guardian.server.service.AgentPublicationService;
+import jakarta.validation.constraints.Size;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
@@ -32,6 +33,13 @@ class ToolDefinitionTest {
         }
     }
 
+    // Otherwise an agent writes something that is refused, or keeps to a limit that does not exist.
+    private static void compareLimit(String name, Map<?, ?> property, RecordComponent field) {
+        Object described = property.get(field.getType() == String.class ? "maxLength" : "maxItems");
+        Size size = field.getAccessor().getAnnotation(Size.class);
+        assertThat(described).as(name).isEqualTo(size == null ? null : size.max());
+    }
+
     private static void compare(String path, Map<?, ?> schema, Class<?> type) {
         if (!type.isRecord()) {
             return;
@@ -48,6 +56,7 @@ class ToolDefinitionTest {
         for (RecordComponent field : type.getRecordComponents()) {
             Map<?, ?> property = (Map<?, ?>) properties.get(field.getName());
             String name = path + "." + field.getName();
+            compareLimit(name, property, field);
             if (field.getGenericType() instanceof ParameterizedType list) {
                 compare(name, (Map<?, ?>) property.get("items"), (Class<?>) list.getActualTypeArguments()[0]);
             } else {
