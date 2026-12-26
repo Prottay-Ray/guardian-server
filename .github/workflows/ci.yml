@@ -45,3 +45,10 @@ jobs:
       - run: docker build --tag guardian-server .
       - name: Check that the image starts, is healthy and stops cleanly
         run: ./docker/smoke-test.sh guardian-server
+      - name: Look for known vulnerabilities in the image, as far as there is a fix
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: guardian-server
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table

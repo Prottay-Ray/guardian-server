@@ -27,3 +27,21 @@ jobs:
           scan-args: |-
             --lockfile=gradle.lockfile
             --lockfile=buildscript-gradle.lockfile
+
+  # CI scans the image of every push. This finds what became known since then.
+  image:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag guardian-server .
+      - name: Look for known vulnerabilities in the image, as far as there is a fix
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: guardian-server
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
