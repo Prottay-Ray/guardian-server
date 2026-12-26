@@ -34,6 +34,10 @@ public class EmailConfig {
         if (StringUtils.hasText(smtp.ehloIdentity())) {
             options.setProperty("mail.smtp.localhost", smtp.ehloIdentity());
         }
+        if (StringUtils.hasText(smtp.fromAddress())) {
+            // Ends the ID of a message. Otherwise that is the address of this computer in the internal network.
+            options.setProperty("mail.from", smtp.fromAddress());
+        }
         options.setProperty("mail.smtp.connectiontimeout", TIMEOUT_MS);
         options.setProperty("mail.smtp.timeout", TIMEOUT_MS);
         options.setProperty("mail.smtp.writetimeout", TIMEOUT_MS);

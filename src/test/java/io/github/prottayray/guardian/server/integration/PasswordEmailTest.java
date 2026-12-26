@@ -302,6 +302,14 @@ class PasswordEmailTest extends IntegrationTest {
     }
 
     @Test
+    void whenEmailIsSent_thenItDoesNotNameTheComputerOfTheServer() throws Exception {
+        invite("Asha");
+
+        assertThat(onlyEmail().getMessageID()).endsWith("@guardian.test>");
+        assertThat(onlyEmail().getHeader("X-Auto-Response-Suppress")).containsExactly("All");
+    }
+
+    @Test
     void whenAuthenticationIsNotRecent_thenAddingUserRequiresReauthentication() {
         forgetPasswordConfirmations();
 

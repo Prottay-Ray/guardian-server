@@ -75,5 +75,6 @@ public class EmailService {
         helper.addInline(LOGO_ID, LOGO);
         // Keeps mailboxes from answering with an out-of-office reply.
         target.setHeader("Auto-Submitted", "auto-generated");
+        target.setHeader("X-Auto-Response-Suppress", "All");
     }
 }
