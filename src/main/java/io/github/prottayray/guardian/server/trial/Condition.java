@@ -15,7 +15,12 @@ import java.util.Map;
 import java.util.Optional;
 
 // One of the conditions that && joins in an expression.
-record Condition(Section section, CelRuntime.Program program, WorkCounter.Costs costs, List<FieldPath> reads) {
+record Condition(
+        Section section,
+        CelRuntime.Program program,
+        WorkCounter.Costs costs,
+        List<FieldPath> reads,
+        MixedOperands operands) {
 
     // The same as in the SDK. Ends loops that read almost nothing.
     private static final int MAX_LOOP_ITERATIONS = 10_000;
@@ -32,7 +37,8 @@ record Condition(Section section, CelRuntime.Program program, WorkCounter.Costs 
                 section,
                 RUNTIME.createProgram(tree),
                 new WorkCounter.Costs(tree.getExpr()),
-                ReadFinder.find(tree.getExpr()));
+                ReadFinder.find(tree.getExpr()),
+                MixedOperands.find(tree.getExpr()));
     }
 
     // The message of CEL can contain values, so nothing is logged.
@@ -55,6 +61,6 @@ record Condition(Section section, CelRuntime.Program program, WorkCounter.Costs 
     }
 
     ExpressionPart partWith(EvaluationResult result) {
-        return new ExpressionPart(section.start(), section.end(), result, List.of());
+        return new ExpressionPart(section.start(), section.end(), result, List.of(), false);
     }
 }

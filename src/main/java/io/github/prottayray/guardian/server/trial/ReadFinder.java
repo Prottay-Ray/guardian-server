@@ -28,6 +28,11 @@ final class ReadFinder {
         return new ArrayList<>(finder.found);
     }
 
+    // The field that the expression reads, or the value of the constant that it is.
+    static Optional<Object> operandOf(CelExpr expression) {
+        return pathOf(expression).map(Object.class::cast).or(() -> constantOf(expression));
+    }
+
     private void visit(CelExpr expression) {
         Optional<FieldPath> path = pathOf(expression).or(() -> testedName(expression));
         if (path.isPresent()) {

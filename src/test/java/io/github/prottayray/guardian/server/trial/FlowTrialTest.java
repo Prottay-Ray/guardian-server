@@ -88,6 +88,28 @@ class FlowTrialTest {
                         new ExpressionRead("context.id", 1L, false, false));
     }
 
+    // One is false and the other one fails. Both look right, because the values look the same.
+    @Test
+    void whenTextMeetsNumber_thenPartSaysSo() {
+        Map<String, Object> context = Map.of("id", 7);
+
+        for (String check : List.of("request.body.id == context.id", "'/x/' + context.id == request.path")) {
+            TriedStep result = payAfterBooking(check, "{\"id\": \"7\"}", context);
+            assertThat(result.outcome()).isEqualTo(TrialOutcome.BLOCKED);
+            assertThat(result.requestCheck().parts().get(0).mixesTextAndNumber())
+                    .as(check)
+                    .isTrue();
+        }
+        for (String check :
+                List.of("request.body.id == string(context.id)", "context.id == 7", "'7' == request.body.id")) {
+            TriedStep result = payAfterBooking(check, "{\"id\": \"7\"}", context);
+            assertThat(result.outcome()).isEqualTo(TrialOutcome.DONE);
+            assertThat(result.requestCheck().parts().get(0).mixesTextAndNumber())
+                    .as(check)
+                    .isFalse();
+        }
+    }
+
     @Test
     void whenExpressionReadsUnusualNames_thenReadsNameThem() {
         TriedStep result = payAfterBooking(

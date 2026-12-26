@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -52,6 +53,15 @@ class ExpressionCheckerTest {
                 .singleElement()
                 .asString()
                 .contains(message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"request.path == '/trips/' + 7", "request.path == '/a' && 'a' == 1", "1.5 < 'a'"})
+    void whenTextMeetsNumber_thenMessageSaysHowToConvert(String expression) {
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, expression)))
+                .singleElement()
+                .asString()
+                .contains("Write string(…) around the number, such as string(context.tripId)");
     }
 
     @ParameterizedTest

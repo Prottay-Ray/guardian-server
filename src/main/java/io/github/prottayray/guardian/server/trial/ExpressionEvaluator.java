@@ -65,11 +65,16 @@ final class ExpressionEvaluator {
         int remaining = MAX_READS;
         for (int index = 0; index < conditions.size(); index++) {
             ExpressionPart part = evaluation.parts().get(index);
-            List<ExpressionRead> reads = part.result() == EvaluationResult.NOT_NEEDED
-                    ? List.of()
-                    : readsOf(conditions.get(index), remaining, variables);
+            Condition condition = conditions.get(index);
+            boolean isUsed = part.result() != EvaluationResult.NOT_NEEDED;
+            List<ExpressionRead> reads = isUsed ? readsOf(condition, remaining, variables) : List.of();
             remaining -= reads.size();
-            parts.add(new ExpressionPart(part.start(), part.end(), part.result(), reads));
+            parts.add(new ExpressionPart(
+                    part.start(),
+                    part.end(),
+                    part.result(),
+                    reads,
+                    isUsed && condition.operands().mixTextAndNumber(variables)));
         }
         return new Evaluation(evaluation.result(), parts);
     }

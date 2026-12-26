@@ -58,8 +58,9 @@ public final class ExpressionChecker {
             RUNTIME.createProgram(ast);
             return check(kind, ast);
         } catch (CelValidationException exception) {
-            return ExpressionResult.invalid(exception.getMessage() + "\nThis expression can read "
-                    + kind.getVariables().stream().sorted().collect(Collectors.joining(", ")));
+            return ExpressionResult.invalid(
+                    exception.getMessage() + TypeMixHint.of(exception.getMessage()) + "\nThis expression can read "
+                            + kind.getVariables().stream().sorted().collect(Collectors.joining(", ")));
         } catch (CelEvaluationException exception) {
             return ExpressionResult.invalid(exception.getMessage());
         }

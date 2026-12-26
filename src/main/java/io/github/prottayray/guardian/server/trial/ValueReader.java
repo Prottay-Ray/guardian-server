@@ -18,10 +18,7 @@ final class ValueReader {
     private ValueReader() {}
 
     static ExpressionRead read(FieldPath path, Map<String, ?> variables) {
-        Object value = variables;
-        for (Object key : path.keys()) {
-            value = step(value, key);
-        }
+        Object value = valueOf(path, variables);
         if (value == MISSING || value == ValueView.UNREADABLE) {
             return new ExpressionRead(path.name(), null, false, true);
         }
@@ -30,6 +27,14 @@ final class ValueReader {
         }
         boolean isLarge = (value instanceof Map || value instanceof List) && !isReadable(value);
         return new ExpressionRead(path.name(), isLarge ? null : value, isLarge, false);
+    }
+
+    static @Nullable Object valueOf(FieldPath path, Map<String, ?> variables) {
+        Object value = variables;
+        for (Object key : path.keys()) {
+            value = step(value, key);
+        }
+        return value;
     }
 
     static LookupValues shorten(LookupValues values) {

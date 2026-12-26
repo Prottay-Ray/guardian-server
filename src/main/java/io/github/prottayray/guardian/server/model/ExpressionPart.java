@@ -12,4 +12,10 @@ public record ExpressionPart(
         int end,
 
         EvaluationResult result,
-        List<ExpressionRead> reads) {}
+        List<ExpressionRead> reads,
+
+        @Schema(
+                description =
+                        "It compares or joins a text with a number. They are never equal, and joining them fails. "
+                                + "The way out is string(…) around the number")
+        boolean mixesTextAndNumber) {}
