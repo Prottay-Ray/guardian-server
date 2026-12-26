@@ -1,0 +1,82 @@
+package io.github.prottayray.guardian.server.repository;
+
+import io.github.prottayray.guardian.server.constant.RedisKeys;
+import io.github.prottayray.guardian.server.model.InstanceState;
+import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
+
+// What instances say about themselves, and when a stage last got a request.
+@Slf4j
+@Repository
+@RequiredArgsConstructor
+public class InstanceStateRepository {
+
+    // Three reports are missing.
+    private static final Duration STATE_KEPT = Duration.ofMinutes(15);
+    private static final Duration REQUESTS_KEPT = Duration.ofDays(90);
+
+    private final StringRedisTemplate redis;
+    private final JsonMapper jsonMapper;
+
+    public void record(ServiceEnvironment service, String instanceId, InstanceState state) {
+        redis.opsForValue().set(key(service, instanceId), jsonMapper.writeValueAsString(state), STATE_KEPT);
+        log.debug("Recorded the state of instance {} of {}", instanceId, service);
+    }
+
+    public List<InstanceState> find(ServiceEnvironment service, Collection<String> instanceIds) {
+        List<String> found = instanceIds.isEmpty()
+                ? List.of()
+                : Objects.requireNonNull(redis.opsForValue()
+                        .multiGet(instanceIds.stream()
+                                .map(instanceId -> key(service, instanceId))
+                                .toList()));
+        List<InstanceState> states = found.stream()
+                .filter(Objects::nonNull)
+                .map(json -> jsonMapper.readValue(json, InstanceState.class))
+                .toList();
+        log.debug("Found the state of {} of {} instances of {}", states.size(), instanceIds.size(), service);
+        return states;
+    }
+
+    // To the minute, so that nobody can tell from it which request it was.
+    public void recordRequests(long environmentId, long flowId, Collection<UUID> stageKeys, Instant now) {
+        String minute = now.truncatedTo(ChronoUnit.MINUTES).toString();
+        String key = key(environmentId, flowId);
+        redis.opsForHash()
+                .putAll(key, stageKeys.stream().distinct().collect(Collectors.toMap(UUID::toString, stage -> minute)));
+        redis.expire(key, REQUESTS_KEPT);
+        log.debug("Recorded requests to {} stages of flow {}", stageKeys.size(), flowId);
+    }
+
+    public Map<UUID, Instant> findLastRequests(long environmentId, long flowId) {
+        Map<UUID, Instant> found =
+                redis.<String, String>opsForHash().entries(key(environmentId, flowId)).entrySet().stream()
+                        .collect(Collectors.toMap(
+                                entry -> UUID.fromString(entry.getKey()), entry -> Instant.parse(entry.getValue())));
+        log.debug("Found requests to {} stages of flow {}", found.size(), flowId);
+        return found;
+    }
+
+    // The braces keep the keys of a service on the same node of a cluster, so that they can be read at once.
+    private static String key(ServiceEnvironment service, String instanceId) {
+        return RedisKeys.SDK_INSTANCE_STATE + "{" + service.serviceId() + ":" + service.environmentId() + "}:"
+                + instanceId;
+    }
+
+    private static String key(long environmentId, long flowId) {
+        return RedisKeys.SDK_STAGE_REQUESTS + environmentId + ":" + flowId;
+    }
+}

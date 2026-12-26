@@ -23,6 +23,7 @@ The first release will be 1.0.0.
 - Allowed networks for the console and for each service in an environment
 - A time from which all services use a newly published version, so that a flow across services never mixes versions
 - A list of the connected instances of a service, and how many of them already have a change
+- What does not work in them: a stage that fits no handler of the application, a missing Redis, a version that they cannot use. And when each stage last got a request
 - Services that only administrators assign to projects, and that cannot disappear unnoticed while runs still need them
 - Random IDs of versions, so that a restored database never mixes up old runs and new versions
 - A limit for expensive work on flows, so that services get their configuration in time whatever people do in the console

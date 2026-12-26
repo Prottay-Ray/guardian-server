@@ -1,3 +1,5 @@
 package io.github.prottayray.guardian.server.responsedto;
 
-public record PublishedFlowResponse(FlowResponse flow, String consoleUrl) {}
+import java.util.List;
+
+public record PublishedFlowResponse(FlowResponse flow, List<PublicationWarningResponse> warnings, String consoleUrl) {}

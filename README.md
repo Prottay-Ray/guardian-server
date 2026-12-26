@@ -202,7 +202,7 @@ With TLS, the Sentinels have to use it too. Redis Cluster is not supported.
 This user can do what Guardian needs and nothing else. All tests of Guardian run with it.
 
 ```text
-user guardian on ><password> resetchannels ~AUTH:* ~GUARDIAN:* ~SDK:* ~spring:session:* -@all +ping +info +get +set +incr +decr +del +exists +rename +time +hget +hgetall +hvals +hset +hmset +hdel +pexpire +pexpireat +pttl +zadd +zrem +zcard +zrange +zrevrange +zrangebyscore +zremrangebyscore +eval +evalsha +client|setinfo +client|setname
+user guardian on ><password> resetchannels ~AUTH:* ~GUARDIAN:* ~SDK:* ~spring:session:* -@all +ping +info +get +mget +set +incr +decr +del +exists +rename +time +hget +hgetall +hvals +hset +hmset +hdel +pexpire +pexpireat +pttl +zadd +zrem +zcard +zrange +zrevrange +zrangebyscore +zremrangebyscore +eval +evalsha +client|setinfo +client|setname
 ```
 
 The user of the Sentinels only needs `-@all +ping +sentinel|get-master-addr-by-name +client|setinfo +client|setname`.
@@ -357,10 +357,14 @@ Guardian knows from the requests of the SDKs which instances of a service are ru
 |---|---|---|
 | `GET /api/v1/services/{serviceId}/connections` | Is the service connected, and in which environments? | Everyone |
 | `GET /api/v1/services/{serviceId}/environments/{environmentId}/instances` | Which instances, from which address, with which credential and version of the SDK? | Administrators |
-| `GET /api/v1/flows/{flowId}/environments/{environmentId}/rollout` | How many instances already have the current settings of the flow? | Everyone who can see the flow |
+| `GET /api/v1/flows/{flowId}/environments/{environmentId}/rollout` | How many instances already have the current settings of the flow? What does not work there, and when did each stage last get a request? | Everyone who can see the flow |
+| `GET /api/v1/flows/{flowId}/environments/{environmentId}/publication-check?versionId=` | What could connected instances not do with this version? | Everyone who can see the flow |
 
 - An instance is connected when it asked for the settings in the last 90 seconds. An SDK asks at least every 30 seconds.
 - An instance has a change when it confirms it with its next request. So it is counted up to 30 seconds later than it really has it.
+- **A flow can look right and still protect nothing**, for example when the path in a matcher has a typing error. So an SDK reports what it sees after every change and every 5 minutes: whether it has a Redis for runs, which versions it cannot use and why, which stages fit no handler of the application, and which got a request. The rollout has these `problems` by service and stage. `reportingInstances` says how many instances it is about. Nothing is known about the others.
+- A report has no value of a request and nothing about a user. The server keeps it for 15 minutes, and the time of the last request to a stage for 90 days, to the minute. An instance can only report about its own stages, in versions that it receives.
+- A stage needs Redis when it or a stage before it uses `SERVER`, or when it has a lookup. The check before publishing warns when connected instances have none. It does not stop anybody, because somebody may configure Redis next.
 - Before limiting the allowed networks of a service, compare them with the addresses of its instances. Before revoking a credential, see whether an instance still uses it.
 - Instances are in Redis for an hour after their last request, and the latest one of each service and environment for 30 days. Up to 5000 are kept for each service in an environment.
 
@@ -581,12 +585,15 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 | Request | Returns |
 |---|---|
 | `GET /sdk/v1/flows` | The settings of all flows for the caller. They are small, so an SDK asks for them again and again |
-| `GET /sdk/v1/flow-versions?ids=42,41` | Up to 100 versions with their stages. A version never changes, so an SDK asks for each one once |
+| `GET /sdk/v1/flow-versions?ids=<id>,<id>` | Up to 100 versions with their stages. A version never changes, so an SDK asks for each one once |
+| `POST /sdk/v1/instance-state` | Nothing. The SDK reports [what works in the instance](#connected-instances) |
 
 - The credential decides the environment. Versions that were only published elsewhere are never returned.
 - `X-Audience-ID` is optional. With it, the setting of this audience applies when it has its own.
 - Each flow has `enabled`, `enforcementMode` and `publishedVersionId`. A flow without a setting for the caller is not returned, and neither is one that the calling service has no stage in.
 - New runs use `publishedVersionId` from `effectiveAt` on. Until then they use `previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.
+- IDs of versions are random UUIDs, because the numbers of a database start again when it is restored, and an old run must never belong to another version. Stages are named by `stageKey`, which is unique in a version.
+- `requires` of a version names the rules that an SDK has to know to check it. It is empty for everything in 1.0. An SDK that does not know one cannot use the version, and says which rule it is.
 - `versionIds` are the versions with a stage in the calling service that a run can still use: those of the current setting, and those that were replaced less than 31 days ago.
 - Send the `ETag` of `/flows` back as `If-None-Match` to get 304 when nothing changed.
 - `If-None-Match` also tells people which instances have a change. So only send the `ETag` of settings that the instance uses, with all of their versions loaded.

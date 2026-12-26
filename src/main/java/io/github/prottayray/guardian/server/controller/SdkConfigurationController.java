@@ -3,10 +3,12 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiDocumentation;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
+import io.github.prottayray.guardian.server.requestdto.InstanceStateRequest;
 import io.github.prottayray.guardian.server.requestdto.SdkVersionsRequest;
 import io.github.prottayray.guardian.server.responsedto.SdkConfigurationResponse;
 import io.github.prottayray.guardian.server.responsedto.SdkVersionsResponse;
 import io.github.prottayray.guardian.server.service.ConfigurationService;
+import io.github.prottayray.guardian.server.service.InstanceStateService;
 import io.github.prottayray.guardian.server.service.SdkInstanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -15,8 +17,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.WebRequest;
 
@@ -28,6 +34,7 @@ public class SdkConfigurationController {
 
     private final ConfigurationService configurationService;
     private final SdkInstanceService sdkInstanceService;
+    private final InstanceStateService instanceStateService;
 
     @GetMapping(ApiPaths.SDK_FLOWS)
     @Operation(
@@ -40,6 +47,16 @@ public class SdkConfigurationController {
         sdkInstanceService.recordRequest(identity, httpRequest, configuration);
         // Spring has already prepared the 304 response when the ETag matches.
         return request.checkNotModified(configuration.snapshotId()) ? null : configuration;
+    }
+
+    @PostMapping(ApiPaths.SDK_INSTANCE_STATE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "reportInstanceState",
+            summary = "Say what works in the calling instance and which stages got requests",
+            description = ApiDocumentation.REPORT_STATE)
+    void reportState(@AuthenticationPrincipal SdkIdentity identity, @RequestBody @Valid InstanceStateRequest report) {
+        instanceStateService.record(identity, report);
     }
 
     @GetMapping(ApiPaths.SDK_FLOW_VERSIONS)

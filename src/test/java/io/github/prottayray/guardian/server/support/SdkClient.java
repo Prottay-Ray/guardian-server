@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 public class SdkClient {
 
     private static final String FLOWS = "/sdk/v1/flows";
+    private static final String STATE = "/sdk/v1/instance-state";
     private static final String VERSIONS = "/sdk/v1/flow-versions";
 
     private final ApiClient http;
@@ -58,6 +59,11 @@ public class SdkClient {
         String query = "ids=" + Stream.of(versionIds).map(Object::toString).collect(Collectors.joining(","));
         String target = withQuery(VERSIONS, query);
         return http.get(target, signTarget("GET", target, "", System.currentTimeMillis(), newNonce()));
+    }
+
+    public ApiClient.Response report(String body) {
+        Map<String, String> headers = signTarget("POST", STATE, body, System.currentTimeMillis(), newNonce());
+        return http.send("POST", STATE, body, "application/json", headers);
     }
 
     public ApiClient.Response send(String method, String query, String body, Map<String, String> headers) {

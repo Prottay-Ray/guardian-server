@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.requestdto.PublishFlowRequest;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
+import io.github.prottayray.guardian.server.responsedto.PublicationWarningResponse;
 import io.github.prottayray.guardian.server.responsedto.PublishedFlowResponse;
 import io.github.prottayray.guardian.server.responsedto.VersionResponse;
 import java.util.List;
@@ -36,6 +37,7 @@ public class AgentPublicationService {
     private final EnvironmentService environments;
     private final FlowQueryService flows;
     private final FlowPublicationService publications;
+    private final PublicationWarningService warnings;
     private final GuardianProperties guardian;
 
     // Finalizes the version first when it is a draft. Both happen, or none.
@@ -56,7 +58,10 @@ public class AgentPublicationService {
         }
         FlowResponse published = apply(request, flows.get(request.flowId(), caller), caller);
         log.info("Agent token {} published flow version {}", caller.agentTokenId(), request.versionId());
-        return new PublishedFlowResponse(published, guardian.linkToFlow(request.flowId()));
+        List<PublicationWarningResponse> found = warnings.check(
+                        request.flowId(), request.environmentId(), request.versionId(), request.audienceIds(), caller)
+                .warnings();
+        return new PublishedFlowResponse(published, found, guardian.linkToFlow(request.flowId()));
     }
 
     // An agent that replaces a setting has to know the one that it replaces.

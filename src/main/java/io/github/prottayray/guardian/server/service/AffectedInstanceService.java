@@ -1,0 +1,88 @@
+package io.github.prottayray.guardian.server.service;
+
+import io.github.prottayray.guardian.server.entity.FlowSetting;
+import io.github.prottayray.guardian.server.entity.FlowVersion;
+import io.github.prottayray.guardian.server.entity.SettingAudience;
+import io.github.prottayray.guardian.server.model.InstanceState;
+import io.github.prottayray.guardian.server.model.KnownFlow;
+import io.github.prottayray.guardian.server.model.SdkInstance;
+import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.repository.InstanceStateRepository;
+import io.github.prottayray.guardian.server.repository.SdkInstanceRepository;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+
+// Finds the connected instances that a setting is for, and what they know and say about it.
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AffectedInstanceService {
+
+    private final SdkInstanceService instances;
+    private final SdkInstanceRepository snapshots;
+    private final InstanceStateRepository states;
+
+    public List<SdkInstance> find(ServiceEnvironment place, List<FlowSetting> settings, FlowSetting setting) {
+        return instances.findConnected(place).stream()
+                .filter(instance -> setting.equals(findSetting(settings, instance)))
+                .toList();
+    }
+
+    // For a setting that somebody plans. One for the whole environment changes nothing for an audience with its own.
+    public List<SdkInstance> findPlanned(
+            ServiceEnvironment place, List<FlowSetting> settings, Collection<String> audienceIds) {
+        return instances.findConnected(place).stream()
+                .filter(instance -> audienceIds.isEmpty()
+                        ? hasNoSettingOfItsOwn(instance.audienceId(), settings)
+                        : instance.audienceId() != null && audienceIds.contains(instance.audienceId()))
+                .toList();
+    }
+
+    public List<InstanceState> findStates(ServiceEnvironment place, List<SdkInstance> found) {
+        List<InstanceState> reported =
+                states.find(place, found.stream().map(SdkInstance::id).toList());
+        log.debug("{} of {} instances of {} told their state", reported.size(), found.size(), place);
+        return reported;
+    }
+
+    private static boolean hasNoSettingOfItsOwn(@Nullable String audienceId, List<FlowSetting> settings) {
+        return audienceId == null || findSetting(settings, audienceId, null) == null;
+    }
+
+    // An audience without its own setting has the one of the whole environment.
+    private static FlowSetting findSetting(List<FlowSetting> settings, SdkInstance instance) {
+        String audienceId = Objects.requireNonNullElse(instance.audienceId(), SettingAudience.WHOLE_ENVIRONMENT);
+        return findSetting(settings, audienceId, findSetting(settings, SettingAudience.WHOLE_ENVIRONMENT, null));
+    }
+
+    private static FlowSetting findSetting(List<FlowSetting> settings, String audienceId, FlowSetting otherwise) {
+        return settings.stream()
+                .filter(setting -> setting.getAudiences().stream()
+                        .anyMatch(audience -> audience.audienceId().equals(audienceId)))
+                .findFirst()
+                .orElse(otherwise);
+    }
+
+    public int countUpdated(FlowSetting setting, FlowVersion version, List<SdkInstance> affected) {
+        KnownFlow expected = new KnownFlow(
+                setting.getFlowId(), version.getRandomId(), setting.getEnforcementMode(), setting.isEnabled());
+        Set<String> snapshotIds = affected.stream()
+                .map(SdkInstance::snapshotId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<String, List<KnownFlow>> known = snapshots.findSnapshots(snapshotIds);
+        return (int) affected.stream()
+                .filter(instance -> instance.snapshotId() != null)
+                .filter(instance ->
+                        known.getOrDefault(instance.snapshotId(), List.of()).contains(expected))
+                .count();
+    }
+}

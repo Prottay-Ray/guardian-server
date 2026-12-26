@@ -82,7 +82,6 @@ class OpenApiTest extends FlowIntegrationTest {
         openNewFlow("Not saved");
         createUser("viewer@guardian.test", "MEMBER");
         String credentials = "/api/v1/services/" + serviceId + "/credentials";
-        SdkClient sdk = new SdkClient(anonymous(), admin.post(credentials, IN_DEVELOPMENT));
 
         assertMatches("/api/v1/audit-events", admin.get("/api/v1/audit-events"));
         assertMatches("/api/v1/users", admin.get("/api/v1/users"));
@@ -93,10 +92,19 @@ class OpenApiTest extends FlowIntegrationTest {
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows?limit=1"));
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows"));
         assertMatches("/api/v1/editor-sessions", admin.get("/api/v1/editor-sessions"));
+    }
+
+    @Test
+    void whenInstanceIsConnected_thenWhatItGetsAndSaysMatchesTheDocument() {
+        publish(finalizeNewFlow("Booking", BookingFlow.graph(serviceId)));
+        String credentials = "/api/v1/services/" + serviceId + "/credentials";
+        SdkClient sdk = new SdkClient(anonymous(), admin.post(credentials, IN_DEVELOPMENT));
+
         ApiClient.Response settings = sdk.pull(null);
         assertMatches("/sdk/v1/flows", settings);
         assertMatches(
                 "/sdk/v1/flow-versions", sdk.load(versionIds(settings.json()).toArray()));
+        sdk.report("{\"hasRedis\":false,\"versions\":[]}");
         String service = "/api/v1/services/" + serviceId;
         long flowId = settings.json().path("flows").get(0).path("id").asLong();
         assertMatches("/api/v1/services/{serviceId}/connections", admin.get(service + "/connections"));
@@ -106,6 +114,15 @@ class OpenApiTest extends FlowIntegrationTest {
         assertMatches(
                 "/api/v1/flows/{flowId}/environments/{environmentId}/rollout",
                 admin.get("/api/v1/flows/" + flowId + "/environments/1/rollout"));
+        assertMatches(
+                "/api/v1/flows/{flowId}/environments/{environmentId}/publication-check",
+                admin.get("/api/v1/flows/" + flowId + "/environments/1/publication-check?versionId="
+                        + admin.get("/api/v1/flows/" + flowId)
+                                .json()
+                                .path("settings")
+                                .get(0)
+                                .path("versionId")
+                                .asLong()));
     }
 
     @Test

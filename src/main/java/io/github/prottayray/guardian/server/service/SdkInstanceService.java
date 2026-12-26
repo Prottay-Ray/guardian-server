@@ -74,6 +74,10 @@ public class SdkInstanceService {
                 .toList();
     }
 
+    public boolean isKnown(ServiceEnvironment service, String instanceId) {
+        return instances.isKnown(service, instanceId);
+    }
+
     private ServiceConnectionResponse summarize(long serviceId, Environment environment) {
         Instant now = clock.instant();
         List<SdkInstance> found = instances.find(new ServiceEnvironment(serviceId, environment.getId()), now);

@@ -31,5 +31,12 @@ public final class ApiDocumentation {
             Returns the versions with these IDs. A version never changes, so ask for it once. An ID that is not, or \
             no longer, among the versionIds of the caller is left out. Pull the settings again in that case.""";
 
+    public static final String REPORT_STATE = """
+            Send it after a change of the settings or of the state, and otherwise every 5 minutes. It replaces the last \
+            report of this instance, except for matchedStageKeys, which add up. After 15 minutes without a report, \
+            the server knows nothing about the instance any more.
+            Nothing in an application may wait for this request or fail with it. Never send a value of a request or \
+            anything about a user. Versions and stages that the caller does not have are ignored.""";
+
     private ApiDocumentation() {}
 }

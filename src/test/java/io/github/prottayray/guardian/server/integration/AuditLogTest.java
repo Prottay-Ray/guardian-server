@@ -40,6 +40,7 @@ class AuditLogTest extends FlowIntegrationTest {
             "tryVersion",
             "discardEditorSession",
             "endSsoSession",
+            "reportInstanceState",
             "checkPasswordLink");
     // Each has a test of its own.
     private static final Set<AuditAction> NOT_PART_OF_THE_TOUR = Set.of(

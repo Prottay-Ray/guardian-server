@@ -67,6 +67,10 @@ public class SdkInstanceRepository {
         log.debug("Recorded instance {} of {} and dropped {}", instance.id(), service, dropped);
     }
 
+    public boolean isKnown(ServiceEnvironment service, String instanceId) {
+        return redis.opsForHash().get(key(service), instanceId) != null;
+    }
+
     // The most recent one comes first. It is there even when it was seen long ago.
     public List<SdkInstance> find(ServiceEnvironment service, Instant now) {
         List<SdkInstance> instances = redis.<String, String>opsForHash().values(key(service)).stream()
