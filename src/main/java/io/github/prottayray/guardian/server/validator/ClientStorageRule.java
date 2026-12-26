@@ -33,18 +33,23 @@ final class ClientStorageRule implements FlowRule {
         }
     }
 
-    // When no branch uses Redis, nothing could tell that another one was taken, and the author chose that.
+    // The first branch that uses Redis leaves a marker there, which stops every other one that uses it too. When no
+    // branch
+    // uses Redis, nothing could tell that another one was taken, and the author chose that. The way out is at the next
+    // stages, because SERVER at this one could let everybody fill Redis.
     private static void warnAboutInexactBranch(StageNode stage, FlowValidationContext context, IssueCollector issues) {
         List<StageNode> branches = context.successorsOf(stage).stream()
                 .filter(next -> !next.stageKey().equals(stage.stageKey()))
                 .toList();
-        if (branches.size() > 1 && branches.stream().anyMatch(StageNode::keepsRunOnServer)) {
+        if (branches.stream().anyMatch(StageNode::keepsRunOnServer)
+                && !branches.stream().allMatch(StageNode::keepsRunOnServer)) {
             issues.warn(
                     IssueCode.INEXACT_BRANCH,
                     stage,
                     StageFields.STORAGE_POLICY,
                     "With CLIENT storage, a browser can take several of the next stages by sending an older cookie "
-                            + "again. Use SERVER when only one of them may be taken");
+                            + "again. When only one of them may be taken, use SERVER on every next stage, also on a "
+                            + "last one");
         }
     }
 }

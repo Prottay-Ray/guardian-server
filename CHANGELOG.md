@@ -17,6 +17,7 @@ The first release will be 1.0.0.
 - Publishing to environments and audiences, with a history
 - Protected environments, where only managers and administrators change something: Production, and every other one that an administrator chooses
 - Flows of a project that share a request, such as one payment page for hotels and tours
+- Stages that count exactly once, also the last one, without storing anything before it
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Allowed networks for the console and for each service in an environment
 - A time from which all services use a newly published version, so that a flow across services never mixes versions

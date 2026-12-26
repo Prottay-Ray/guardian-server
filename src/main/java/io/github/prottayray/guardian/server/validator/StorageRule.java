@@ -13,7 +13,7 @@ final class StorageRule implements FlowRule {
         for (StageNode stage : context.stages()) {
             boolean isEnd = context.topology().isEnd(stage.stageKey());
             if (isEnd) {
-                requireNoStorage(stage, issues);
+                requireNothingKept(stage, issues);
             } else {
                 requireStorage(stage, issues);
                 requireServerStorageAfterLookup(stage, issues);
@@ -24,14 +24,18 @@ final class StorageRule implements FlowRule {
         }
     }
 
-    private static void requireNoStorage(StageNode stage, IssueCollector issues) {
-        if (stage.storagePolicy() != null || stage.ttlMs() != null || stage.contextWhitelist() != null) {
+    // SERVER only leaves a marker there, so that the stage counts exactly once.
+    private static void requireNothingKept(StageNode stage, IssueCollector issues) {
+        if (stage.storagePolicy() == StoragePolicy.CLIENT
+                || stage.ttlMs() != null
+                || stage.contextWhitelist() != null) {
             issues.error(
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.STORAGE_POLICY,
-                    "The run ends at this stage, so nothing is kept. Remove the storage policy, TTL and whitelist, or "
-                            + "connect the stage to a next one");
+                    "The run ends at this stage, so nothing is kept. Remove the TTL and whitelist, and the storage "
+                            + "policy unless it is SERVER, which makes the stage count exactly once. Or connect the "
+                            + "stage to a next one");
         }
     }
 
@@ -81,7 +85,7 @@ final class StorageRule implements FlowRule {
 
     private static void requireServerStorageForIndex(StageNode stage, boolean isEnd, IssueCollector issues) {
         boolean isIndexed = stage.identifier() != null && stage.identifier().indexParams() != null;
-        if (isIndexed && !stage.keepsRunOnServer()) {
+        if (isIndexed && (isEnd || !stage.keepsRunOnServer())) {
             issues.error(
                     IssueCode.INVALID_STORAGE,
                     stage,

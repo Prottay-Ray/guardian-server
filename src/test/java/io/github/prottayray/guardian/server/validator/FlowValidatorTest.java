@@ -213,6 +213,9 @@ class FlowValidatorTest {
         FlowGraph branching = withConnector(valid, CREATE, COMPLETE);
 
         assertThat(warnings(branching)).containsExactly(tuple(CREATE, IssueCode.INEXACT_BRANCH));
+        // The way that the message names, which does not lead to another warning.
+        assertThat(warnings(withStage(branching, COMPLETE, stage -> withStorage(stage, StoragePolicy.SERVER, null))))
+                .isEmpty();
         assertThat(warnings(withStage(branching, CREATE, stage -> withStorage(stage, StoragePolicy.SERVER, 1000L))))
                 .containsExactly(tuple(CREATE, IssueCode.SERVER_STORAGE_AT_START));
     }
@@ -275,10 +278,28 @@ class FlowValidatorTest {
     }
 
     @Test
-    void whenEndStageHasStorage_thenItIsRejected() {
-        FlowGraph graph = withStage(valid, COMPLETE, stage -> withStorage(stage, StoragePolicy.CLIENT, 1L));
+    void whenLastStageUsesServer_thenItCountsOnceAndKeepsNothingElse() {
+        FlowGraph graph = withStage(valid, COMPLETE, stage -> withStorage(stage, StoragePolicy.SERVER, null));
+        FlowGraph indexed = withStage(
+                graph,
+                COMPLETE,
+                stage -> withIdentifier(
+                        stage,
+                        new IdentifierSpec(
+                                stage.identifier().requestMatcher(),
+                                ResolutionPolicy.COOKIE_ONLY,
+                                null,
+                                "{'payment': [context.paymentId]}")));
 
-        assertThat(codes(graph)).containsExactly(IssueCode.INVALID_STORAGE);
+        assertThat(validate(graph).errors()).isEmpty();
+        assertThat(validate(graph).warnings()).isEmpty();
+        assertThat(codes(indexed)).containsExactly(IssueCode.INVALID_STORAGE);
+        for (StoragePolicy policy : new StoragePolicy[] {StoragePolicy.CLIENT, StoragePolicy.SERVER, null}) {
+            assertThat(codes(withStage(valid, COMPLETE, stage -> withStorage(stage, policy, 1L))))
+                    .containsExactly(IssueCode.INVALID_STORAGE);
+        }
+        assertThat(codes(withStage(valid, COMPLETE, stage -> withStorage(stage, StoragePolicy.CLIENT, null))))
+                .containsExactly(IssueCode.INVALID_STORAGE);
     }
 
     @Test

@@ -552,10 +552,11 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 `storagePolicy` says where the whole run is kept after a stage. `CLIENT` keeps it only in its encrypted cookie, and `SERVER` keeps it in the Redis of the SDK.
 
 - With `CLIENT`, a browser can send an older cookie again, so a stage can be repeated. A stage counts exactly once when the run is in Redis before or after it.
+- The last stage keeps no run, so it needs no storage policy. With `SERVER`, its success leaves a small marker in Redis, and the stage counts exactly once although nothing was stored before. That is the way for *create → pay*. A TTL, a whitelist or `CLIENT` there is an error.
 - With `CLIENT`, the TTL is at most 24 hours. Longer waits need `SERVER`, and so do index parameters.
 - **A run ends at the latest 30 days after it started**, whatever its stages say. A TTL or a maximum delay above 30 days is an error. Guardian guards sequences of requests, so what has to be remembered for longer belongs in the database of the application.
 - A `CLIENT` stage with a maximum of more than one repetition gets the warning `INEXACT_REPETITION`, because only `SERVER` counts exactly.
-- A `CLIENT` stage that leads to several others, of which at least one uses `SERVER`, gets the warning `INEXACT_BRANCH`. With an older cookie, somebody can take more than one of them.
+- A `CLIENT` stage that leads to several others, of which some use `SERVER` and some do not, gets the warning `INEXACT_BRANCH`. With an older cookie, somebody can take more than one of them. When all of them use `SERVER`, only one can be taken.
 - A `CLIENT` stage that can find its run with a lookup is the error `COOKIE_AFTER_LOOKUP`. The cookie would give the run of a user to whoever sends the request, so no SDK uses such a version. One that was finalized before this rule stays as it is, but it cannot be published again.
 - A first stage that uses `SERVER` gets the warning `SERVER_STORAGE_AT_START`. Everyone who can send that request writes to Redis, and many requests can fill it. Use `CLIENT` for the stages before a user is known, and `SERVER` from the first critical one on.
 

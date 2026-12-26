@@ -9,7 +9,7 @@ A flow is the allowed order of requests, such as *create booking → pay → con
 - A stage that can happen several times in a row has a connector to itself and `repeatMax` above 1, or `null` for any number of times.
 - Several connectors from one stage are alternatives.
 - Every stage has a name of its own. Upper and lower case make no difference.
-- Every stage except a last one needs `storagePolicy` and `ttlMs`. A last stage has neither.
+- Every stage except a last one needs `storagePolicy` and `ttlMs`. A last stage has no `ttlMs`, and `storagePolicy` only as `SERVER`, when it has to count exactly once.
 
 ## Which request, and which run
 
@@ -33,7 +33,8 @@ A lookup needs an earlier stage that wrote the same group with `indexParams`, an
 | `CLIENT` | An encrypted cookie | Stages before a user is known | An old cookie can be sent again, so a stage can be repeated. `ttlMs` is at most 24 hours |
 | `SERVER` | The Redis of the services | Everything critical, such as payments | Needs Redis |
 
-- A stage counts exactly once when it or the stage before it uses `SERVER`.
+- A stage counts exactly once when it or the stage before it uses `SERVER`. That also works for the last stage, such as the payment in *create → pay*.
+- When a `CLIENT` stage has several next stages and only one of them may be taken, use `SERVER` on each of them.
 - Use `CLIENT` for the first stage when anybody can send it. Otherwise anybody can fill Redis.
 - A run ends at the latest 30 days after it started.
 
