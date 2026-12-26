@@ -30,6 +30,7 @@ The first release will be 1.0.0.
 - Random IDs of versions, so that a restored database never mixes up old runs and new versions
 - A limit for expensive work on flows, so that services get their configuration in time whatever people do in the console
 - Configuration for SDKs also while Redis is down, without waiting for it
+- A Redis that comes back at another address is found within seconds
 - All flows that use a service, also those that somebody cannot open, with the Managers to ask
 - A warning when a service only monitors a flow that should block, by its own configuration
 - A master key that is easy to guess stops the server at the start, with a message that says how to create one

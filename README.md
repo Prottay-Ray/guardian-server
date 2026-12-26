@@ -208,6 +208,7 @@ An account is an administrator or a member. Members only see projects and flows 
 - The first requests after Redis stops answering can wait up to 2 seconds. Then Guardian knows it, and asks Redis once per second whether it is back, while the requests of SDKs no longer wait for it. Redis also counts as down when it is full or refuses to write.
 - The log has one line when Redis stops working and one when it is back. `guardian_sdk_without_redis_total` counts the requests of SDKs that were answered without it.
 - Without the check for repeated requests, somebody who recorded a signed request can send it again while its `X-Timestamp` is valid. They only get the same settings that the service gets. A request that changes something is never accepted without the check.
+- Redis can come back at another address, for example after a failover. Guardian looks up the name again after 5 seconds at most, and gives up a connection on which nothing arrived for 10 seconds.
 
 A parameter in `GUARDIAN_DB_URL`, such as `?socketTimeout=10`, replaces the timeout that Guardian sets. It then also applies to migrations.
 

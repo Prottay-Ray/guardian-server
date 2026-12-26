@@ -116,7 +116,10 @@ SDKs get their flows also while Redis is down, because Guardian must never be th
 
 - What a `GET` of an SDK needs from Redis goes through `RedisOutageService.ask`. While Redis is down, that returns nothing and does not wait. Only a request that cannot change anything may go on without the check of its nonce.
 - It writes `SDK:PROBE` once per second, on a thread of its own. It writes because a full Redis still answers reads.
+- `RedisClientConfig` closes a connection on which nothing arrived for 10 seconds. That works because of the probe, so do not ask less often.
 - `redisReached` in the readiness probe is about the start only. An outage of Redis must not make an instance unready.
+
+No test has a Redis that changes its address. After an update of Lettuce, try that with containers: remove Redis, start it with another `--ip`, and look at `/actuator/health`.
 
 ## Slow statements
 
