@@ -93,10 +93,14 @@ class ServiceAccessTest extends FlowIntegrationTest {
         assertThat(names(main.path("flows"))).containsExactly("Booking");
         assertThat(main.path("hasHiddenFlows").asBoolean()).isFalse();
         assertThat(seen.text()).doesNotContain("Secret plan", "Not published");
+        assertThatAdministratorSeesFlow(foreignFlow, "Secret plan");
+    }
 
+    // The project named Another comes first.
+    private void assertThatAdministratorSeesFlow(long foreignFlow, String name) {
         JsonNode complete =
                 admin.get(SERVICES + "/" + serviceId + "/usage").json().path("projects");
-        assertThat(names(complete.get(0).path("flows"))).containsExactly("Secret plan");
+        assertThat(names(complete.get(0).path("flows"))).containsExactly(name);
         switchOff(foreignFlow);
         assertThat(admin.get(SERVICES + "/" + serviceId + "/usage")
                         .json()

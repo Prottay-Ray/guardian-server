@@ -81,8 +81,10 @@ public class ManagedServiceController {
     @Operation(
             operationId = "updateService",
             summary = "Change a service",
-            description = "A service cannot be deactivated while a flow that uses it is on.")
-    @ApiErrors(ErrorCode.SERVICE_IN_USE)
+            description =
+                    "A service cannot be deactivated while a flow that uses it is on. While runs of earlier versions "
+                            + "still need it, that is refused unless `evenIfDelivered` is true.")
+    @ApiErrors({ErrorCode.SERVICE_IN_USE, ErrorCode.SERVICE_STILL_DELIVERED})
     ManagedServiceResponse update(@PathVariable long id, @Valid @RequestBody UpdateServiceRequest request) {
         return managedServiceService.update(id, request);
     }

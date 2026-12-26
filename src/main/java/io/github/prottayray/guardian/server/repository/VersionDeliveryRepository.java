@@ -3,12 +3,14 @@ package io.github.prottayray.guardian.server.repository;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.model.DeliveredFlow;
+import io.github.prottayray.guardian.server.model.DeliveredVersion;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
 import io.github.prottayray.guardian.server.model.VersionDelivery;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -31,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class VersionDeliveryRepository {
 
     // One day more than a run can take, because new runs use a replaced version for another minute, and clocks differ.
+    private static final String DAYS = "days";
     private static final int DAYS_AFTER_LAST_USE = Limits.RUN_DAYS + 1;
 
     // An audience without its own setting uses the one of the whole environment, which has the empty ID.
@@ -54,6 +58,21 @@ public class VersionDeliveryRepository {
                 select 1 from stage where stage.flow_version_id = d.flow_version_id and stage.service_id = :serviceId)
             """;
 
+    // What runs from before still use, in environments where the flow is switched on.
+    private static final String EARLIER = """
+            from flow_version_delivery d
+              join flow f on f.id = d.flow_id
+              join flow_version v on v.id = d.flow_version_id
+              join environment e on e.id = d.environment_id
+            where d.last_used_at > now() - make_interval(days => :days)
+              and exists (
+                select 1 from flow_setting s
+                where s.flow_id = d.flow_id and s.environment_id = d.environment_id and s.enabled)
+              and not exists (
+                select 1 from flow_setting s
+                where s.flow_id = d.flow_id and s.environment_id = d.environment_id and s.enabled
+                  and s.flow_version_id = d.flow_version_id)
+            """;
     private final JdbcClient jdbc;
 
     public List<DeliveredFlow> findFlows(SdkIdentity caller) {
@@ -141,7 +160,7 @@ public class VersionDeliveryRepository {
                           where stage.flow_version_id = d.flow_version_id and stage.service_id = :serviceId)
                         order by s.flow_id
                         """)
-                .param("days", DAYS_AFTER_LAST_USE)
+                .param(DAYS, DAYS_AFTER_LAST_USE)
                 .param("serviceId", serviceId)
                 .query(Long.class)
                 .list();
@@ -149,12 +168,59 @@ public class VersionDeliveryRepository {
         return flowIds;
     }
 
+    // Those of flows that are switched on. A version that new runs use is not among them. Without a project, all count.
+    public List<DeliveredVersion> findEarlierWithService(long serviceId, @Nullable Long projectId) {
+        List<DeliveredVersion> versions = jdbc.sql("""
+                        select f.id, f.name, v.version, e.id environment_id, e.name environment_name,
+                          max(d.last_used_at) + make_interval(days => :days) delivered_until
+                        """ + EARLIER + """
+                          and (cast(:projectId as bigint) is null or f.project_id = :projectId)
+                          and exists (
+                            select 1 from stage where stage.flow_version_id = v.id and stage.service_id = :serviceId)
+                        group by f.id, v.id, e.id
+                        order by f.id, v.version desc, e.id
+                        """)
+                .param(DAYS, DAYS_AFTER_LAST_USE)
+                .param("serviceId", serviceId)
+                .param("projectId", projectId, Types.BIGINT)
+                .query((row, number) -> new DeliveredVersion(
+                        row.getLong("id"),
+                        row.getString("name"),
+                        row.getInt("version"),
+                        row.getLong("environment_id"),
+                        row.getString("environment_name"),
+                        row.getTimestamp("delivered_until").toInstant()))
+                .list();
+        log.debug("Service {} is in {} earlier versions that are still delivered", serviceId, versions.size());
+        return versions;
+    }
+
+    // Services of earlier versions that a project may not use.
+    public List<String> findEarlierServicesOutside(long flowId, long projectId) {
+        List<String> names = jdbc.sql("""
+                        with earlier as (
+                        select v.id
+                        """ + EARLIER + """
+                          and f.id = :flowId)
+                        select name from service
+                        where id in (select service_id from stage where flow_version_id in (select id from earlier))
+                          and id not in (select service_id from project_service where project_id = :projectId)
+                        """)
+                .param(DAYS, DAYS_AFTER_LAST_USE)
+                .param("flowId", flowId)
+                .param("projectId", projectId)
+                .query(String.class)
+                .list();
+        log.debug("Project {} lacks {} services of earlier versions of flow {}", projectId, names.size(), flowId);
+        return names;
+    }
+
     private JdbcClient.StatementSpec prepare(SdkIdentity caller, String sql) {
         return jdbc.sql(sql)
                 .param("serviceId", caller.serviceId())
                 .param("environmentId", caller.environmentId())
                 .param("audienceId", Objects.requireNonNullElse(caller.audienceId(), ""))
-                .param("days", DAYS_AFTER_LAST_USE);
+                .param(DAYS, DAYS_AFTER_LAST_USE);
     }
 
     private static DeliveredFlow toFlow(ResultSet row) throws SQLException {

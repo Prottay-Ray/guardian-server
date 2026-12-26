@@ -466,7 +466,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
                 () -> managedServiceService.create(new CreateServiceRequest("x", null, null)));
         refused.put(
                 "ManagedServiceService.update",
-                () -> managedServiceService.update(serviceId, new UpdateServiceRequest("x", null, null)));
+                () -> managedServiceService.update(serviceId, new UpdateServiceRequest("x", null, null, null)));
         refused.put("CredentialService.generate", () -> credentialService.generate(serviceId, STAGING));
         refused.put("CredentialService.rotate", () -> credentialService.rotate(serviceId, DEVELOPMENT, agent.userId()));
         refused.put(
@@ -499,7 +499,9 @@ class AgentLimitsTest extends FlowIntegrationTest {
                 () -> projectMemberService.grant(MAIN, memberId, AccessLevel.MANAGER, agent));
         refused.put("ProjectMemberService.revoke", () -> projectMemberService.revoke(MAIN, memberId, agent));
         refused.put("ProjectAssignmentService.assign", () -> projectAssignmentService.assign(MAIN, serviceId, agent));
-        refused.put("ProjectAssignmentService.remove", () -> projectAssignmentService.remove(MAIN, serviceId, agent));
+        refused.put(
+                "ProjectAssignmentService.remove",
+                () -> projectAssignmentService.remove(MAIN, serviceId, false, agent));
     }
 
     private void describeFlows() {

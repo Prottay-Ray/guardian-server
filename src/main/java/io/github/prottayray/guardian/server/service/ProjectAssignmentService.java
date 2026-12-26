@@ -71,13 +71,13 @@ public class ProjectAssignmentService {
         }
     }
 
-    public void remove(long projectId, long serviceId, Caller caller) {
+    public void remove(long projectId, long serviceId, boolean evenIfDelivered, Caller caller) {
         projectLocks.lockForChange(projectId, caller);
         access.requireServiceAssignment(caller);
         ProjectServiceAssignment assignment = assignments
                 .findById(new ProjectServiceAssignment.Key(projectId, serviceId))
                 .orElseThrow(() -> new ResourceNotFoundException(SERVICE_RESOURCE));
-        usage.requireUnused(serviceId, projectId, "A flow of the project that is switched on uses this service");
+        usage.requireUnused(serviceId, projectId, evenIfDelivered);
         assignments.delete(assignment);
         audit.record(AuditAction.PROJECT_SERVICE_REMOVED, projectId, SERVICE_ID, serviceId, null);
         log.info("User {} removed service {} from project {}", caller.userId(), serviceId, projectId);

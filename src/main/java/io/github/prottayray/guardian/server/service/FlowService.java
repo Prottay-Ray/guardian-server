@@ -14,11 +14,13 @@ import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
+import io.github.prottayray.guardian.server.repository.VersionDeliveryRepository;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,7 @@ public class FlowService {
     private final FlowVersionWriter versionWriter;
     private final FlowSettingRepository settings;
     private final ManagedServiceRepository services;
+    private final VersionDeliveryRepository deliveries;
     private final FlowLockService flowLocks;
     private final ProjectLockService projectLocks;
     private final AccessService access;
@@ -84,7 +87,13 @@ public class FlowService {
         access.requireProjectOf(flow, AccessLevel.MANAGER, caller);
         access.requireProject(projectId, AccessLevel.MANAGER, caller);
         projectLocks.lockAssignments(projectId);
-        List<String> missing = services.findNamesInUseOutsideProject(flow.getId(), projectId);
+        // Somebody may have to go back to an earlier version, which then needs its services too.
+        List<String> missing = Stream.concat(
+                        services.findNamesInUseOutsideProject(flow.getId(), projectId).stream(),
+                        deliveries.findEarlierServicesOutside(flow.getId(), projectId).stream())
+                .distinct()
+                .sorted()
+                .toList();
         if (!missing.isEmpty()) {
             throw new ApiException(
                     ErrorCode.SERVICE_NOT_IN_PROJECT,

@@ -81,7 +81,7 @@ public class ManagedServiceService {
         ManagedService service =
                 services.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException(RESOURCE));
         if (request.status() == EntityStatus.INACTIVE) {
-            usage.requireUnused(id, null, "A flow that is switched on uses this service");
+            usage.requireUnused(id, null, Boolean.TRUE.equals(request.evenIfDelivered()));
         }
         Map<String, String> before = AuditMapper.describe(service);
         Optional.ofNullable(request.description()).ifPresent(service::describe);

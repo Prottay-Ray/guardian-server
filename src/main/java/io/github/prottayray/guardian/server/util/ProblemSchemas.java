@@ -1,17 +1,13 @@
 package io.github.prottayray.guardian.server.util;
 
-import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
-import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.headers.Header;
-import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
-import io.swagger.v3.oas.models.media.UUIDSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,19 +26,16 @@ public final class ProblemSchemas {
 
     private static final String SHARED_NAME = "Problem";
     private static final List<String> COMMON_FIELDS = List.of("title", "status", "detail", "code");
-    private static final String FLOWS = "flows";
-    private static final String FLOW_COUNT = "flowCount";
-    private static final String ERRORS = "errors";
-    private static final String STAGE_KEY = "stageKey";
     private static final Map<ErrorCode, List<String>> ADDITIONAL_FIELDS = Map.of(
-            ErrorCode.INVALID_REQUEST, List.of(ERRORS),
+            ErrorCode.INVALID_REQUEST, List.of(ProblemFields.ERRORS),
             ErrorCode.ACCESS_DENIED, List.of("requiredLevel"),
             ErrorCode.SETTING_EXISTS, List.of("audienceIds"),
-            ErrorCode.SERVICE_IN_USE, List.of(FLOWS, FLOW_COUNT),
-            ErrorCode.ENVIRONMENT_IN_USE, List.of(FLOWS, FLOW_COUNT),
+            ErrorCode.SERVICE_IN_USE, List.of(ProblemFields.FLOWS, ProblemFields.FLOW_COUNT),
+            ErrorCode.SERVICE_STILL_DELIVERED, List.of(ProblemFields.VERSIONS, ProblemFields.VERSION_COUNT),
+            ErrorCode.ENVIRONMENT_IN_USE, List.of(ProblemFields.FLOWS, ProblemFields.FLOW_COUNT),
             ErrorCode.SERVICE_NOT_IN_PROJECT, List.of("services"),
-            ErrorCode.FLOW_INVALID, List.of(ERRORS, "warnings"),
-            ErrorCode.TOO_MUCH_WORK, List.of(STAGE_KEY));
+            ErrorCode.FLOW_INVALID, List.of(ProblemFields.ERRORS, "warnings"),
+            ErrorCode.TOO_MUCH_WORK, List.of(ProblemFields.STAGE_KEY));
     // These codes also have cases without their additional fields.
     private static final Set<ErrorCode> WITH_OPTIONAL_FIELDS = Set.of(
             ErrorCode.INVALID_REQUEST, ErrorCode.ACCESS_DENIED, ErrorCode.SETTING_EXISTS, ErrorCode.ENVIRONMENT_IN_USE);
@@ -57,7 +50,7 @@ public final class ProblemSchemas {
         schemas.put(SHARED_NAME, problem(shared));
         ADDITIONAL_FIELDS.forEach((code, fields) -> {
             Schema<?> schema = problem(List.of(code));
-            fields.forEach(field -> schema.addProperty(field, additionalField(code, field)));
+            fields.forEach(field -> schema.addProperty(field, ProblemFields.schemaOf(code, field)));
             if (!WITH_OPTIONAL_FIELDS.contains(code)) {
                 List<String> required = new ArrayList<>(schema.getRequired());
                 required.addAll(fields);
@@ -73,7 +66,7 @@ public final class ProblemSchemas {
         List<Schema<?>> references = codes.stream()
                 .map(ProblemSchemas::nameOf)
                 .distinct()
-                .<Schema<?>>map(ProblemSchemas::reference)
+                .<Schema<?>>map(ProblemFields::reference)
                 .toList();
         Schema<Object> alternatives = new Schema<>();
         references.forEach(alternatives::addOneOfItem);
@@ -106,48 +99,6 @@ public final class ProblemSchemas {
                 .addProperty("code", code);
         schema.setRequired(COMMON_FIELDS);
         return schema;
-    }
-
-    private static Schema<?> additionalField(ErrorCode code, String field) {
-        return switch (field) {
-            case "requiredLevel" -> accessLevel();
-            case "audienceIds" ->
-                listOf(new StringSchema()).description("The audiences that another setting already covers");
-            case "services" ->
-                listOf(new StringSchema()).description("Names of the services that the project does not have");
-            case STAGE_KEY ->
-                new UUIDSchema().description("The stage whose expression was evaluated when the limit was reached");
-            case FLOWS -> listOf(record("name").addProperty("id", id())).description("Some of the flows");
-            case FLOW_COUNT -> id().description("How many flows there are in total");
-            default ->
-                code == ErrorCode.INVALID_REQUEST
-                        ? listOf(record("field", "message")).description("The fields that are not valid")
-                        : listOf(reference("ValidationIssue"));
-        };
-    }
-
-    private static Schema<?> accessLevel() {
-        StringSchema schema = new StringSchema();
-        Arrays.stream(AccessLevel.values()).map(Enum::name).forEach(schema::addEnumItem);
-        return schema.description("The level that is needed. Left out when no level is enough");
-    }
-
-    private static Schema<?> id() {
-        return new IntegerSchema().format("int64");
-    }
-
-    private static Schema<?> record(String... textFields) {
-        Schema<?> schema = new ObjectSchema();
-        Arrays.stream(textFields).forEach(field -> schema.addProperty(field, new StringSchema()));
-        return schema;
-    }
-
-    private static Schema<?> listOf(Schema<?> items) {
-        return new ArraySchema().items(items);
-    }
-
-    private static Schema<?> reference(String name) {
-        return new Schema<>().$ref(Components.COMPONENTS_SCHEMAS_REF + name);
     }
 
     // SETTING_EXISTS becomes SettingExistsProblem.

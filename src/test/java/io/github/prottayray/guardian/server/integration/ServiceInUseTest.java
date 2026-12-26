@@ -5,11 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 class ServiceInUseTest extends FlowIntegrationTest {
+    private long payments;
 
     @Test
     void whenPublishedFlowsUseTheService_thenOnlyThoseSwitchedOnAreNamed() {
@@ -37,6 +41,90 @@ class ServiceInUseTest extends FlowIntegrationTest {
         assertThat(rejected.path("flows").size()).isEqualTo(20);
         assertThat(rejected.path("flows").get(0).path("name").asString()).isEqualTo("Original");
         assertThat(rejected.path("flowCount").asLong()).isEqualTo(25);
+    }
+
+    @Test
+    void whenRunsOfEarlierVersionUseTheService_thenItOnlyGoesWhenThatIsMeant() {
+        long flowId = replaceVersionWithoutTheService();
+        String assignment = "/api/v1/projects/" + MAIN + "/services/" + serviceId;
+        for (ApiClient.Response refused : List.of(deactivate(), admin.delete(assignment))) {
+            assertThat(refused.status()).isEqualTo(409);
+            assertThat(refused.code()).isEqualTo("SERVICE_STILL_DELIVERED");
+            assertThat(refused.json().path("versionCount").asInt()).isEqualTo(1);
+            JsonNode version = refused.json().path("versions").get(0);
+            assertThat(version.path("flowId").asLong()).isEqualTo(flowId);
+            assertThat(version.path("flowName").asString()).isEqualTo("Booking");
+            assertThat(version.path("version").asInt()).isEqualTo(1);
+            assertThat(version.path("environmentName").asString()).isEqualTo("Development");
+            assertThat(Instant.parse(version.path("deliveredUntil").asString()))
+                    .isBetween(
+                            Instant.now().plus(Duration.ofDays(30)),
+                            Instant.now().plus(Duration.ofDays(31)).plusSeconds(1));
+        }
+        assertThat(admin.delete(assignment + "?evenIfDelivered=true").status()).isEqualTo(204);
+        ApiClient.Response deactivated =
+                admin.patch("/api/v1/services/" + serviceId, Map.of("status", "INACTIVE", "evenIfDelivered", true));
+        assertThat(deactivated.json().path("status").asString()).isEqualTo("INACTIVE");
+    }
+
+    @Test
+    void whenServiceOnlyWasInEarlierVersion_thenGoingBackStillWorks() {
+        long flowId = replaceVersionWithoutTheService();
+        deactivate();
+        long first = admin.get("/api/v1/flows/" + flowId + "/versions")
+                .json()
+                .path("items")
+                .get(1)
+                .path("id")
+                .asLong();
+        assertThat(change(flowId, setting(flowId, DEVELOPMENT), Map.of("versionId", first))
+                        .status())
+                .isEqualTo(200);
+    }
+
+    @Test
+    void whenNoRunNeedsTheEarlierVersion_thenServiceCanGo() {
+        long flowId = replaceVersionWithoutTheService();
+        jdbc.sql("update flow_version_delivery set last_used_at = now() - interval '32 days'")
+                .update();
+        assertThat(deactivate().status()).isEqualTo(200);
+        assertThat(admin.patch("/api/v1/services/" + serviceId, Map.of("status", "ACTIVE"))
+                        .status())
+                .isEqualTo(200);
+        jdbc.sql("update flow_version_delivery set last_used_at = now()").update();
+        switchOff(flowId);
+        assertThat(deactivate().status()).isEqualTo(200);
+    }
+
+    @Test
+    void whenServiceIsEvenInThePublishedVersion_thenItNeverGoes() {
+        publishFlow("Booking", serviceId);
+        ApiClient.Response refused =
+                admin.patch("/api/v1/services/" + serviceId, Map.of("status", "INACTIVE", "evenIfDelivered", true));
+        assertThat(refused.code()).isEqualTo("SERVICE_IN_USE");
+    }
+
+    @Test
+    void whenFlowMoves_thenServicesOfItsEarlierVersionsMustBeThereToo() {
+        long flowId = replaceVersionWithoutTheService();
+        long target = createProject("Payments");
+        assign(payments, target);
+        ApiClient.Response refused = admin.patch("/api/v1/flows/" + flowId, Map.of("projectId", target));
+        assertThat(refused.code()).isEqualTo("SERVICE_NOT_IN_PROJECT");
+        assertThat(refused.json().path("services").toString()).isEqualTo("[\"booking\"]");
+        assign(serviceId, target);
+        assertThat(admin.patch("/api/v1/flows/" + flowId, Map.of("projectId", target))
+                        .status())
+                .isEqualTo(200);
+    }
+
+    private long replaceVersionWithoutTheService() {
+        payments = createService("payments");
+        long flowId = publishFlow("Booking", serviceId);
+        assertThat(publish(finalizeNextVersion(flowId, BookingFlow.graph(payments)))
+                        .status())
+                .isEqualTo(200);
+        return flowId;
     }
 
     private long publishFlow(String name, long service) {

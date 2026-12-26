@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.responsedto.ProjectServiceListRespon
 import io.github.prottayray.guardian.server.service.ProjectAssignmentService;
 import io.github.prottayray.guardian.server.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -94,9 +96,17 @@ public class ProjectController {
     @Operation(
             operationId = "removeServiceFromProject",
             summary = "Stop the flows of a project from using a service",
-            description = "Only administrators can do this.")
-    @ApiErrors(ErrorCode.SERVICE_IN_USE)
-    void removeService(@PathVariable long projectId, @PathVariable long serviceId, Caller caller) {
-        projectAssignmentService.remove(projectId, serviceId, caller);
+            description =
+                    "Only administrators can do this. While runs of earlier versions still need the service, it is "
+                            + "refused unless `evenIfDelivered` is true.")
+    @ApiErrors({ErrorCode.SERVICE_IN_USE, ErrorCode.SERVICE_STILL_DELIVERED})
+    void removeService(
+            @PathVariable long projectId,
+            @PathVariable long serviceId,
+            @Parameter(description = "Removes the service although runs of earlier versions still use it")
+                    @RequestParam(defaultValue = "false")
+                    boolean evenIfDelivered,
+            Caller caller) {
+        projectAssignmentService.remove(projectId, serviceId, evenIfDelivered, caller);
     }
 }
