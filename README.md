@@ -409,6 +409,8 @@ There is no sign-in, so only your monitoring may reach this port. Do not publish
 | Is somebody trying passwords? | `guardian_sign_ins_total`, with the result `succeeded`, `failed`, or `rejected` after too many attempts |
 | Why are services refused? | `guardian_sdk_rejections_total`, with the reason `malformed`, `timestamp`, `service`, `credential`, `network`, `signature` or `nonce` |
 | Is one server enough? | `guardian_sdk_overload_total`: requests of SDKs that were refused because they had waited too long |
+- A service can decide in its own configuration that it only monitors. Then a flow in `ENFORCE` blocks none of its requests. The rollout, the list of flows and the check before publishing say so with `MONITORED_BY_SERVICE`. Nothing is known about it for a flow that is not on yet in the environment.
+- When an instance cannot use a version, `usesOlderVersion` in the rollout says whether it goes on with an older one. Without one, it answers requests to these stages with 503 in `ENFORCE`.
 | Do coding agents work? | `guardian_agent_calls_total`, with the result `succeeded` or `refused` |
 | Do emails go out? | `guardian_emails_total`, with the result `sent` or `failed` |
 | Are the database and Redis fast enough? | `hikaricp_connections_pending`, `hikaricp_connections_acquire_seconds`, `spring_data_repository_invocations_seconds`, `lettuce_seconds` |

@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,7 +65,7 @@ class InstanceStateTest extends FlowIntegrationTest {
         assertThat(service.path("problems").toString())
                 .isEqualTo("[{\"code\":\"STAGE_UNHANDLED\",\"stageKey\":\"%s\",\"stageName\":\"Create booking\","
                                 .formatted(CREATE)
-                        + "\"instances\":2}]");
+                        + "\"instances\":2,\"usesOlderVersion\":null}]");
     }
 
     @Test
@@ -76,6 +77,59 @@ class InstanceStateTest extends FlowIntegrationTest {
 
         sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of()));
         assertThat(rollout().path("items").get(0).path("problems").isEmpty()).isTrue();
+    }
+
+    @Test
+    void whenInstancesCannotUseVersion_thenTheWorseOneSaysWhetherAnOlderVersionIsUsed() {
+        String cannot = "\"RULE_UNKNOWN\",\"usesOlderVersion\":";
+        sdk.report(state(ANY_STORAGE, versionId, cannot + "true", List.of(), List.of()));
+        assertThat(problems())
+                .isEqualTo("[{\"code\":\"RULE_UNKNOWN\",\"stageKey\":null,\"stageName\":null,\"instances\":1,"
+                        + "\"usesOlderVersion\":true}]");
+
+        SdkClient second = sdk.as("instance-2");
+        second.pull(null);
+        second.report(state(ANY_STORAGE, versionId, "\"RULE_UNKNOWN\"", List.of(), List.of()));
+        assertThat(problems()).contains("\"instances\":2,\"usesOlderVersion\":null");
+
+        SdkClient third = sdk.as("instance-3");
+        third.pull(null);
+        third.report(state(ANY_STORAGE, versionId, cannot + "false", List.of(), List.of()));
+        assertThat(problems()).contains("\"instances\":3,\"usesOlderVersion\":false");
+    }
+
+    @Test
+    void whenServiceOnlyMonitors_thenItIsProblemOnlyWhereTheFlowIsEnforced() {
+        sdk.report(state(ANY_STORAGE, versionId, "null,\"monitoredByService\":true", List.of(), List.of()));
+        assertThat(problems()).isEqualTo("[]");
+
+        change(flowId, setting(flowId, DEVELOPMENT), Map.of("enforcementMode", "ENFORCE"));
+
+        assertThat(problems())
+                .isEqualTo("[{\"code\":\"MONITORED_BY_SERVICE\",\"stageKey\":null,\"stageName\":null,"
+                        + "\"instances\":1,\"usesOlderVersion\":null}]");
+        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of()));
+        assertThat(problems()).isEqualTo("[]");
+    }
+
+    @Test
+    void whenServiceOnlyMonitors_thenCheckBeforePublishingNextVersionWarnsUnlessItIsNotEnforced() {
+        ApiClient.Response other = finalizeNewFlow("Other", BookingFlow.graph(serviceId));
+        sdk.report(state(ANY_STORAGE, versionId, "null,\"monitoredByService\":true", List.of(), List.of()));
+        version = finalizeNextVersion(flowId, BookingFlow.graph(serviceId));
+
+        for (String mode : List.of("", "&enforcementMode=ENFORCE")) {
+            JsonNode warnings = check(DEVELOPMENT, mode).path("warnings");
+            assertThat(warnings).hasSize(1);
+            assertThat(warnings.get(0).path("code").asString()).isEqualTo("MONITORED_BY_SERVICE");
+            assertThat(warnings.get(0).path("message").asString()).startsWith("booking only monitors this flow");
+            assertThat(warnings.get(0).path("instances").asInt()).isEqualTo(1);
+        }
+        assertThat(check(DEVELOPMENT, "&enforcementMode=MONITOR").path("warnings"))
+                .isEmpty();
+        flowId = other.json().path("flowId").asLong();
+        version = other;
+        assertThat(check(DEVELOPMENT, "").path("warnings")).isEmpty();
     }
 
     @Test
@@ -149,7 +203,7 @@ class InstanceStateTest extends FlowIntegrationTest {
     void whenInstanceNeverAskedForSettings_thenItsReportTakesNoSpace() {
         sdk.as("unknown").report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE)));
 
-        assertThat(redis.keys("SDK:INSTANCE_STATE:*")).isEmpty();
+        assertThat(redis.keys("SDK:INSTANCE_REPORT:*")).isEmpty();
         assertThat(redis.keys("SDK:STAGE_REQUESTS:*")).isEmpty();
     }
 
@@ -175,6 +229,10 @@ class InstanceStateTest extends FlowIntegrationTest {
                 anonymous(), admin.post("/api/v1/services/" + service + "/credentials", IN_DEVELOPMENT), audienceId);
         client.pull(null);
         return client;
+    }
+
+    private String problems() {
+        return rollout().path("items").get(0).path("problems").toString();
     }
 
     private JsonNode rollout() {

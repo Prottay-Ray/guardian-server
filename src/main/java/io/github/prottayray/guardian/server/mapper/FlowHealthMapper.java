@@ -50,8 +50,8 @@ public final class FlowHealthMapper {
                                 .toList(),
                         InstanceProblem::stageKey,
                         InstanceProblem::stageName),
-                countServices(
-                        reports, report -> report.problems().stream().anyMatch(problem -> problem.stageKey() == null)),
+                countServices(reports, report -> report.problems().stream().anyMatch(InstanceProblem::stopsVersion)),
+                countServices(reports, report -> report.problems().stream().anyMatch(InstanceProblem::isMonitoring)),
                 countServices(reports, report -> report.connectedInstances() == 0),
                 reports.stream().mapToInt(ServiceReport::silentInstances).sum(),
                 count(activity, StageActivityResponse::stageKey, StageActivityResponse::stageName)

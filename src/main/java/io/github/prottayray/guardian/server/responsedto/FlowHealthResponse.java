@@ -17,6 +17,11 @@ public record FlowHealthResponse(
         @Schema(description = "Services with instances that cannot use the version at all")
         CountedNamesResponse failingServices,
 
+        @Schema(
+                description = "Services that only monitor the flow, by their own configuration, although a setting "
+                        + "has the mode ENFORCE")
+        CountedNamesResponse monitoringServices,
+
         @Schema(description = "Services of the flow without a connected instance, so nothing is checked there")
         CountedNamesResponse missingServices,
 

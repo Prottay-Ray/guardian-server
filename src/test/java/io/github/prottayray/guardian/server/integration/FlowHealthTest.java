@@ -16,6 +16,7 @@ import io.github.prottayray.guardian.server.support.Outage;
 import io.github.prottayray.guardian.server.support.RedisServer;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -102,6 +103,22 @@ class FlowHealthTest extends FlowIntegrationTest {
                 .isEqualTo("[{\"code\":\"RULE_UNKNOWN\",\"stages\":0,\"instances\":1}]");
         assertThat(health.path("failingServices").toString()).isEqualTo("{\"count\":1,\"names\":[\"booking\"]}");
         assertThat(health.path("failingStages").path("count").asInt()).isZero();
+        assertSameAsRollout();
+    }
+
+    @Test
+    void whenServiceOnlyMonitorsEnforcedFlow_thenItIsNamedButDoesNotFail() {
+        String monitored = WORKS + ",\"monitoredByService\":true";
+        report(connect(), version, monitored, List.of(), List.of());
+        assertThat(health(DEVELOPMENT).path("problems").isEmpty()).isTrue();
+
+        change(flowId, setting(flowId, DEVELOPMENT), Map.of("enforcementMode", "ENFORCE"));
+
+        JsonNode health = health(DEVELOPMENT);
+        assertThat(health.path("problems").toString())
+                .isEqualTo("[{\"code\":\"MONITORED_BY_SERVICE\",\"stages\":0,\"instances\":1}]");
+        assertThat(health.path("monitoringServices").toString()).isEqualTo("{\"count\":1,\"names\":[\"booking\"]}");
+        assertThat(health.path("failingServices").path("count").asInt()).isZero();
         assertSameAsRollout();
     }
 
@@ -221,7 +238,12 @@ class FlowHealthTest extends FlowIntegrationTest {
                 services,
                 "serviceId",
                 service -> list(service.path("problems")).stream()
-                        .anyMatch(problem -> problem.path("stageKey").isNull()));
+                        .anyMatch(problem -> problem.path("stageKey").isNull() && !isMonitoring(problem)));
+        assertCount(
+                "monitoringServices",
+                services,
+                "serviceId",
+                service -> list(service.path("problems")).stream().anyMatch(FlowHealthTest::isMonitoring));
         assertCount(
                 "missingServices",
                 services,
@@ -242,6 +264,10 @@ class FlowHealthTest extends FlowIntegrationTest {
                         .map(item -> item.path(id))
                         .distinct()
                         .count());
+    }
+
+    private static boolean isMonitoring(JsonNode problem) {
+        return problem.path("code").asString().equals("MONITORED_BY_SERVICE");
     }
 
     private static List<JsonNode> list(JsonNode array) {

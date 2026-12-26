@@ -3,7 +3,9 @@ package io.github.prottayray.guardian.server.responsedto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record PublicationWarningResponse(
-        @Schema(description = "SERVER_STORAGE_MISSING is the only one so far", example = "SERVER_STORAGE_MISSING")
+        @Schema(
+                description = "SERVER_STORAGE_MISSING or MONITORED_BY_SERVICE. Later ones are possible",
+                example = "SERVER_STORAGE_MISSING")
         String code,
 
         String message,

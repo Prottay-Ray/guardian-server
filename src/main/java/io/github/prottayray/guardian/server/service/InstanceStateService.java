@@ -83,6 +83,8 @@ public class InstanceStateService {
         return new VersionState(
                 version.flowVersionId(),
                 version.problem(),
+                version.problem() == null ? null : version.usesOlderVersion(),
+                version.monitoredByService(),
                 version.unhandledStageKeys().stream()
                         .filter(ownStages::contains)
                         .distinct()

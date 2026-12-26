@@ -11,7 +11,11 @@ public final class InstanceProblemMapper {
     public static List<InstanceProblemResponse> toResponses(List<InstanceProblem> problems) {
         return problems.stream()
                 .map(problem -> new InstanceProblemResponse(
-                        problem.code(), problem.stageKey(), problem.stageName(), problem.instances()))
+                        problem.code(),
+                        problem.stageKey(),
+                        problem.stageName(),
+                        problem.instances(),
+                        problem.usesOlderVersion()))
                 .toList();
     }
 }

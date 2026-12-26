@@ -21,6 +21,18 @@ public record VersionStateRequest(
                 example = "RULE_UNKNOWN")
         @Pattern(regexp = "[A-Z][A-Z_]{0,63}") @Nullable String problem,
 
+        @Schema(
+                description =
+                        "Only with a problem. True when the instance goes on with an older version. False when it "
+                                + "has none, so that requests to these stages get 503 in ENFORCE. Leave it out when it is not "
+                                + "known")
+        @Nullable Boolean usesOlderVersion,
+
+        @Schema(
+                description = "Whether the service only monitors the flow, by its own configuration. Send it whatever "
+                        + "the mode of the setting is. Missing means false")
+        @Nullable Boolean monitoredByService,
+
         @Schema(description = "Stages of the calling service that certainly fit no handler of the application")
         @Size(max = Limits.STAGES_PER_FLOW) List<@NotNull UUID> unhandledStageKeys,
 
@@ -30,6 +42,7 @@ public record VersionStateRequest(
         @Size(max = Limits.STAGES_PER_FLOW) List<@NotNull UUID> matchedStageKeys) {
 
     public VersionStateRequest {
+        monitoredByService = Objects.requireNonNullElse(monitoredByService, false);
         unhandledStageKeys = Objects.requireNonNullElse(unhandledStageKeys, List.of());
         matchedStageKeys = Objects.requireNonNullElse(matchedStageKeys, List.of());
     }

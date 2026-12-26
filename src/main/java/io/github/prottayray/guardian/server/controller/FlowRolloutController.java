@@ -1,22 +1,19 @@
 package io.github.prottayray.guardian.server.controller;
 
 import io.github.prottayray.guardian.server.constant.ApiPaths;
-import io.github.prottayray.guardian.server.constant.Limits;
-import io.github.prottayray.guardian.server.constant.ValidationPatterns;
 import io.github.prottayray.guardian.server.model.Caller;
+import io.github.prottayray.guardian.server.requestdto.PublicationCheckRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowRolloutResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationCheckResponse;
 import io.github.prottayray.guardian.server.service.FlowRolloutService;
 import io.github.prottayray.guardian.server.service.PublicationWarningService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
-import java.util.List;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Connected instances", description = "Which running services use this server")
@@ -45,9 +42,8 @@ public class FlowRolloutController {
     PublicationCheckResponse check(
             @PathVariable long flowId,
             @PathVariable long environmentId,
-            @RequestParam long versionId,
-            @RequestParam(defaultValue = "") @Size(max = Limits.AUDIENCES_PER_SETTING) List<@Pattern(regexp = ValidationPatterns.AUDIENCE_ID) String> audienceIds,
+            @ParameterObject @Valid PublicationCheckRequest request,
             Caller caller) {
-        return publicationWarningService.check(flowId, environmentId, versionId, audienceIds, caller);
+        return publicationWarningService.check(flowId, environmentId, request, caller);
     }
 }

@@ -11,7 +11,20 @@ import org.jspecify.annotations.Nullable;
  */
 public record InstanceState(@Nullable String serverSideStorage, List<VersionState> versions) {
 
-    public record VersionState(UUID versionId, @Nullable String problem, List<UUID> unhandledStageKeys) {}
+    // Whether it uses an older version is only known together with a problem, and not from every SDK.
+    public record VersionState(
+            UUID versionId,
+            @Nullable String problem,
+            @Nullable Boolean usesOlderVersion,
+            boolean monitoredByService,
+            List<UUID> unhandledStageKeys) {}
+
+    public List<UUID> monitoredVersionIds() {
+        return versions.stream()
+                .filter(VersionState::monitoredByService)
+                .map(VersionState::versionId)
+                .toList();
+    }
 
     public Optional<VersionState> of(UUID versionId) {
         return versions.stream()

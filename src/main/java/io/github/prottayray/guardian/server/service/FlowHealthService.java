@@ -89,6 +89,7 @@ public class FlowHealthService {
             ServiceEnvironment service = new ServiceEnvironment(serviceId, setting.getEnvironmentId());
             return version.report(
                     service,
+                    setting.getEnforcementMode(),
                     affectedInstances.select(known.connected().getOrDefault(service, List.of()), current, setting),
                     known);
         });

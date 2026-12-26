@@ -40,7 +40,7 @@ public class ServiceRolloutService {
                 affected.size(),
                 affectedInstances.countUpdated(setting, version, affected),
                 reported.size(),
-                InstanceProblemMapper.toResponses(
-                        InstanceProblem.find(graph, version.getRandomId(), service.getId(), reported)));
+                InstanceProblemMapper.toResponses(InstanceProblem.find(
+                        graph, version.getRandomId(), service.getId(), setting.getEnforcementMode(), reported)));
     }
 }

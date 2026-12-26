@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.model.SettingReference;
 import io.github.prottayray.guardian.server.properties.GuardianProperties;
 import io.github.prottayray.guardian.server.requestdto.OpenSessionRequest;
+import io.github.prottayray.guardian.server.requestdto.PublicationCheckRequest;
 import io.github.prottayray.guardian.server.requestdto.PublishFlowRequest;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
@@ -59,7 +60,11 @@ public class AgentPublicationService {
         FlowResponse published = apply(request, flows.get(request.flowId(), caller), caller);
         log.info("Agent token {} published flow version {}", caller.agentTokenId(), request.versionId());
         List<PublicationWarningResponse> found = warnings.check(
-                        request.flowId(), request.environmentId(), request.versionId(), request.audienceIds(), caller)
+                        request.flowId(),
+                        request.environmentId(),
+                        new PublicationCheckRequest(
+                                request.versionId(), request.audienceIds(), request.enforcementMode()),
+                        caller)
                 .warnings();
         return new PublishedFlowResponse(published, found, guardian.linkToFlow(request.flowId()));
     }
