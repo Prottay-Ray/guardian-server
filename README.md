@@ -438,7 +438,7 @@ Endpoints are under `/api/v1`.
 
 Errors are `application/problem+json` with a stable `code`, and some codes have additional fields. A field that Guardian does not know is an error too, so that a misspelled one is never ignored: the answer is 400 with `INVALID_REQUEST` and its name in `errors`. Lists take `limit` and `cursor` and return `nextCursor`.
 
-Checking, trying, finalizing and publishing a flow can take a lot of computing time. So that the server stays fast for everybody else, only a few of these calls run at once, on half of the processors at most. The others wait for up to two seconds, and then the answer is 429 `SERVER_BUSY` with `Retry-After`. The same happens at once when a person, together with their coding agents, already has four such calls. Nothing was changed then, so send the request again. Switching a flow off and changing the mode of a version that runs never wait.
+Checking, trying and finalizing a flow can take a lot of computing time. So that the server stays fast for everybody else, only a few of these calls run at once, on half of the processors at most. The others wait for up to two seconds, and then the answer is 429 `SERVER_BUSY` with `Retry-After`. The same happens at once when a person, together with their coding agents, already has four such calls. Nothing was changed then, so send the request again. Publishing a finalized version, changing its mode and switching a flow off never wait.
 
 `GET /api/v1/flows` can also be searched, filtered and sorted. Filters combine with AND.
 
@@ -491,7 +491,9 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 
 #### Expressions
 
-Expressions are in [CEL](https://cel.dev) and are checked when a version is finalized or published. `POST /api/v1/editor-sessions/{id}/validate` returns the same errors and warnings at any time.
+Expressions are in [CEL](https://cel.dev) and are checked when a version is finalized. `POST /api/v1/editor-sessions/{id}/validate` returns the same errors and warnings at any time.
+
+A finalized version is not checked completely again when somebody publishes it, so a later release with stricter rules never prevents going back to a version that worked. Only these count again: its services are active and belong to the project, and no cookie can give away the run of a user (`COOKIE_AFTER_LOOKUP`).
 
 - `request` has the fields `method`, `path`, `headers`, `query` and `body`, and `response` has `statusCode`, `headers` and `body`. Any other field is an error.
 - A `HEAD` request appears as `GET`, a method is in upper case, and a path never ends with a slash and never has two slashes in a row. Comparing with another one is an error, because it can never be true.
@@ -544,7 +546,7 @@ The server has its own implementation of the rules. [`flow-examples.json`](src/t
 
 #### Names of stages
 
-Two stages of a version cannot have the same name, because logs, metrics and tests use it to say which stage they mean. Upper and lower case and spaces at the ends make no difference. The error is `DUPLICATE_NAME`. A draft can still be saved, and a version that was finalized before this rule still works and can be published.
+Two stages of a version cannot have the same name, because logs, metrics and tests use it to say which stage they mean. Upper and lower case and spaces at the ends make no difference. The error is `DUPLICATE_NAME`. A draft can still be saved.
 
 #### Requests that several flows have
 
@@ -566,7 +568,7 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 - **A run ends at the latest 30 days after it started**, whatever its stages say. A TTL or a maximum delay above 30 days is an error. Guardian guards sequences of requests, so what has to be remembered for longer belongs in the database of the application.
 - A `CLIENT` stage with a maximum of more than one repetition gets the warning `INEXACT_REPETITION`, because only `SERVER` counts exactly.
 - A `CLIENT` stage that leads to several others, of which some use `SERVER` and some do not, gets the warning `INEXACT_BRANCH`. With an older cookie, somebody can take more than one of them. When all of them use `SERVER`, only one can be taken.
-- A `CLIENT` stage that can find its run with a lookup is the error `COOKIE_AFTER_LOOKUP`. The cookie would give the run of a user to whoever sends the request, so no SDK uses such a version. One that was finalized before this rule stays as it is, but it cannot be published again.
+- A `CLIENT` stage that can find its run with a lookup is the error `COOKIE_AFTER_LOOKUP`. The cookie would give the run of a user to whoever sends the request, so no SDK uses such a version.
 - A first stage that uses `SERVER` gets the warning `SERVER_STORAGE_AT_START`. Everyone who can send that request writes to Redis, and many requests can fill it. Use `CLIENT` for the stages before a user is known, and `SERVER` from the first critical one on.
 
 #### Publishing

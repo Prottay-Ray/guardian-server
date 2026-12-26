@@ -75,8 +75,7 @@ class BusyServerTest extends FlowIntegrationTest {
                         refused,
                         admin.post(session(session) + "/try", steps),
                         admin.post(session(session) + "/validate", null),
-                        finalizeVersion(session, 0),
-                        publish(version, STAGING)))
+                        finalizeVersion(session, 0)))
                 .extracting(ApiClient.Response::code)
                 .containsOnly("SERVER_BUSY");
 
@@ -94,15 +93,16 @@ class BusyServerTest extends FlowIntegrationTest {
     }
 
     @Test
-    void whenServerIsBusy_thenFlowCanStillBeStoppedButNotStarted() {
+    void whenServerIsBusy_thenFinalizedVersionCanStillBeStoppedAndPublished() {
         makeBusy();
 
         assertThat(change(flowId, developmentSetting(), Map.of("enforcementMode", "DISABLED"))
                         .status())
                 .isEqualTo(200);
         switchOff(flowId);
-        assertThat(change(flowId, developmentSetting(), Map.of("enabled", true)).code())
-                .isEqualTo("SERVER_BUSY");
+        assertThat(change(flowId, developmentSetting(), Map.of("enabled", true)).status())
+                .isEqualTo(200);
+        assertThat(publish(version, STAGING).status()).isEqualTo(201);
     }
 
     @Test

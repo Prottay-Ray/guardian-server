@@ -5,9 +5,8 @@ import io.github.prottayray.guardian.server.model.ServiceAvailability;
 import io.github.prottayray.guardian.server.model.ValidationIssue;
 import io.github.prottayray.guardian.server.model.ValidationReport;
 import java.util.List;
-import java.util.stream.Stream;
 
-// Full validation for finalization and publication.
+// Full validation for finalization, and the part of it that counts again for publication.
 public final class FlowValidator {
 
     private static final List<FlowRule> RULES = List.of(
@@ -15,6 +14,7 @@ public final class FlowValidator {
             new ServiceStatusRule(),
             new ProjectServiceRule(),
             new StorageRule(),
+            new CookieAfterLookupRule(),
             new ClientStorageRule(),
             new StartStorageRule(),
             new RepetitionRule(),
@@ -24,22 +24,22 @@ public final class FlowValidator {
             new ContextRule(),
             new LookupRule(),
             new BroadMatcherRule(),
-            new DuplicateMatcherRule());
-
-    // A version that was finalized before one of these rules still works, so it can still be published.
-    private static final List<FlowRule> RULES_FOR_NEW_VERSIONS = List.of(new UniqueNameRule());
+            new DuplicateMatcherRule(),
+            new UniqueNameRule());
 
     private FlowValidator() {}
 
     public static ValidationReport validate(FlowGraph graph, ServiceAvailability services) {
+        ValidationReport draftReport = DraftValidator.validate(graph, services);
+        return draftReport.isValid() ? validate(graph, services, RULES) : draftReport;
+    }
+
+    // Before a finalized version is published. It was checked completely when it was finalized.
+    public static ValidationReport validateFinalized(FlowGraph graph, ServiceAvailability services) {
         return validate(
                 graph,
                 services,
-                Stream.concat(RULES.stream(), RULES_FOR_NEW_VERSIONS.stream()).toList());
-    }
-
-    public static ValidationReport validateFinalized(FlowGraph graph, ServiceAvailability services) {
-        return validate(graph, services, RULES);
+                RULES.stream().filter(FlowRule::countsForFinalizedVersions).toList());
     }
 
     // The names of the stages alone, for what needs nothing else.
@@ -50,10 +50,6 @@ public final class FlowValidator {
     }
 
     private static ValidationReport validate(FlowGraph graph, ServiceAvailability services, List<FlowRule> rules) {
-        ValidationReport draftReport = DraftValidator.validate(graph, services);
-        if (!draftReport.isValid()) {
-            return draftReport;
-        }
         FlowValidationContext context = new FlowValidationContext(graph, services);
         IssueCollector issues = new IssueCollector();
         rules.forEach(rule -> rule.check(context, issues));

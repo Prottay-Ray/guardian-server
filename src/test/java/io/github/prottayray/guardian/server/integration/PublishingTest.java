@@ -160,6 +160,29 @@ class PublishingTest extends FlowIntegrationTest {
         assertThat(publish(withoutPropagation).status()).isEqualTo(201);
     }
 
+    // A release with a stricter rule must not stop people from going back to what worked.
+    @Test
+    void whenFinalizedVersionBreaksNewerRule_thenPeopleCanStillGoBackToIt() {
+        publish(finalizeNextVersion(flowId, BookingFlow.graph(serviceId)));
+        changeFinalized("update stage_identifier set request_matcher = 'request.method == ''post''' where stage_id in "
+                + "(select id from stage where flow_version_id = " + id(first) + " and name = 'Complete booking')");
+
+        assertThat(publish(first).status()).isEqualTo(200);
+        assertThat(setting(flowId, DEVELOPMENT).path("version").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void whenFinalizedVersionWouldGiveRunsAway_thenItIsNotPublished() {
+        changeFinalized(
+                "update stage set storage_policy = 'CLIENT' where name = 'Verify payment' and flow_version_id = "
+                        + id(first));
+
+        ApiClient.Response refused = publish(first);
+
+        assertThat(refused.code()).isEqualTo("FLOW_INVALID");
+        assertThat(refused.json().path("errors").toString()).contains("COOKIE_AFTER_LOOKUP");
+    }
+
     @Test
     void whenEnvironmentOrVersionIsUnsuitable_thenPublishingIsRejected() {
         long otherVersion = id(finalizeNewFlow("Refund", BookingFlow.graph(serviceId)));
@@ -223,5 +246,11 @@ class PublishingTest extends FlowIntegrationTest {
 
     private static long id(ApiClient.Response version) {
         return version.json().path("id").asLong();
+    }
+
+    // As if an earlier release had finalized it. The triggers of the database would refuse the change.
+    private void changeFinalized(String statement) {
+        jdbc.sql("do $$ begin set local session_replication_role = replica; " + statement + "; end $$")
+                .update();
     }
 }

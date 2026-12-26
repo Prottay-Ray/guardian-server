@@ -16,4 +16,10 @@ final class ProjectServiceRule implements FlowRule {
                         "The project of the flow may not use this service. Choose another one, or ask an administrator to "
                                 + "assign it"));
     }
+
+    // A service can leave the project at any time.
+    @Override
+    public boolean countsForFinalizedVersions() {
+        return true;
+    }
 }

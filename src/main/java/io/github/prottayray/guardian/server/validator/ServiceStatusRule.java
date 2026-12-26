@@ -15,4 +15,10 @@ final class ServiceStatusRule implements FlowRule {
                         StageFields.SERVICE_ID,
                         "The service is inactive. Activate it, or choose another one"));
     }
+
+    // A service can become inactive at any time.
+    @Override
+    public boolean countsForFinalizedVersions() {
+        return true;
+    }
 }

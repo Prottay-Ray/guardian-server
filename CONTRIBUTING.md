@@ -109,14 +109,18 @@ While PostgreSQL or Redis is down or does not answer, a request gets its 503 wit
 - Migrations have their own connections without this limit (`MigrationConfig`), because one on a large table can take minutes. The instances that still run wait for its locks for 5 seconds and then answer 503.
 - Work in the background that can take longer sets a longer limit for its transaction, as `AuditEventRepository.removeBefore` does.
 
+## Rules for flows
+
+Each rule in `validator` is a `FlowRule`. It counts when a version is finalized, and **not** for versions that are finalized already. Otherwise a stricter rule in a new release would stop people from going back to a version that worked, at the moment when they need it. Only a rule against harm that can happen now answers `true` to `countsForFinalizedVersions`: a service that is inactive or not in the project, or a cookie that gives away the run of a user. It must not need the expressions, because publishing never waits for a busy server.
+
 ## Expensive work
 
 Compiling and evaluating the expressions of a whole flow can keep a processor busy for a second. `ExpressionWorkService` lets only a few calls do it at once, so that the delivery to SDKs never waits for people who use the console.
 
-- Whatever checks or tries a whole flow does it inside of `run`. `FlowValidationService` refuses to work outside of it, so a new way that forgets it fails in the tests.
+- Whatever checks or tries the expressions of a whole flow does it inside of `run`. `FlowValidationService` refuses to work outside of it, so a new way that forgets it fails in the tests.
 - An endpoint that always does it has `@ChecksExpressions`. Then a person with too many calls is refused before the body is read, which costs a lot by itself when many arrive at once.
 - `run` is called outside of a transaction. Otherwise, calls that wait would use up the database connections. For a tool of coding agents, set `checksExpressions` in `AgentTools`.
-- A change that makes something safer, such as switching a flow off, never needs it.
+- Publishing a finalized version never needs it, and neither does a change that makes something safer, such as switching a flow off.
 
 Compiled expressions are not kept for the next call. An ordinary flow compiles in milliseconds, and the flows that take long are too large to keep many of them in memory.
 

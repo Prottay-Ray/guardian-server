@@ -118,9 +118,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "EditorVersionService.persist",
             "EditorSessionFactory.nextExpiry",
             "FlowPublicationService.publish",
-            "FlowPublicationService.update",
-            "FlowSettingService.publish",
-            "FlowSettingService.update");
+            "FlowPublicationService.update");
 
     // They change nothing that lasts, or only work for somebody who is not signed in, an SDK or the server itself. No
     // tool uses them, which ArchitectureTest checks.

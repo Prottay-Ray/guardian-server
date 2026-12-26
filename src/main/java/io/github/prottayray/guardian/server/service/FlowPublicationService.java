@@ -81,22 +81,6 @@ public class FlowPublicationService {
         return responses.toResponse(flow, caller);
     }
 
-    /*
-     * Tells before the change whether its expressions will be checked. The change is refused when the revision is no
-     * longer the same, so the answer stays right without a lock.
-     */
-    @Transactional(readOnly = true)
-    public boolean mayStartVersion(SettingReference reference, UpdateSettingRequest request) {
-        PublicationState requested = PublicationMapper.toState(request);
-        return requested.enabled()
-                && settings.findByIdAndFlowIdAndEnvironmentId(
-                                reference.settingId(), reference.flowId(), reference.environmentId())
-                        .filter(setting -> setting.getRevision() == request.revision())
-                        .map(FlowSetting::getState)
-                        .filter(current -> !PublicationCheckService.startsVersion(current, requested))
-                        .isEmpty();
-    }
-
     private Flow lock(long flowId, long environmentId, Caller caller) {
         // The shared lock stops the environment from becoming protected until the change commits.
         Environment environment = environments

@@ -263,6 +263,20 @@ class FlowValidatorTest {
         assertThat(FlowValidator.validateFinalized(graph, ALL_ACTIVE).isValid()).isFalse();
     }
 
+    // A rule that is added later must not stop anybody from going back to a version that worked.
+    @Test
+    void whenVersionIsFinalized_thenOnlyRulesAgainstHarmCountAgain() {
+        FlowGraph broken = withStage(
+                withStage(valid, VERIFY, stage -> withStorage(stage, null, null)),
+                CREATE,
+                stage -> withIdentifier(
+                        stage, new IdentifierSpec("no expression (", ResolutionPolicy.INITIALIZE, null, null)));
+
+        assertThat(validate(broken).isValid()).isFalse();
+        assertThat(FlowValidator.validateFinalized(broken, ALL_ACTIVE).isValid())
+                .isTrue();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"Create booking", " CREATE Booking "})
     void whenStagesHaveTheSameName_thenOnlyNewVersionIsRejected(String name) {
