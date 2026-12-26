@@ -30,10 +30,11 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
     private final Map<String, ApiClient.Response> versions = new HashMap<>();
     private final Map<String, String> exampleIds = new HashMap<>();
     private ApiClient.Response credential;
+    private long paymentService;
 
     @BeforeEach
     void createExamples() {
-        createService("payment");
+        paymentService = createService("payment");
         for (JsonNode version : EXAMPLES.path("versions").get(0).path("answer").path("items")) {
             create(version);
         }
@@ -106,15 +107,39 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
     // The flows come one after another, and their versions in the order of the numbers.
     private void create(JsonNode example) {
         ObjectNode content = (ObjectNode) example.deepCopy();
-        content.remove(List.of("flowVersionId", "flowId", "version", "requires"));
-        content.path("stages").forEach(stage -> ((ObjectNode) stage).remove("serviceName"));
+        content.remove(List.of("flowVersionId", "version", "requires"));
+        content.path("stages").forEach(stage -> complete((ObjectNode) stage));
         FlowGraph graph = JSON.treeToValue(content, FlowGraph.class);
-        long flowId = example.path("flowId").asLong();
+        long flowId = flowOf(example.path("flowVersionId").asString());
         ApiClient.Response version = example.path("version").asInt() == 1
                 ? finalizeNewFlow(nameOf(flowId), graph)
                 : finalizeNextVersion(flowId, graph);
         assertThat(version.json().path("flowId").asLong()).isEqualTo(flowId);
         remember(example.path("flowVersionId").asString(), version);
+    }
+
+    // Adds what an SDK does not get.
+    private void complete(ObjectNode stage) {
+        stage.put("serviceId", "booking".equals(stage.path("serviceName").asString()) ? serviceId : paymentService);
+        stage.remove("serviceName");
+        JsonNode leftOut = EXAMPLES.path("leftOut").path(stage.path("stageKey").asString());
+        for (String field : leftOut.propertyNames()) {
+            String part = field.endsWith("Validator") ? "validator" : "identifier";
+            ((ObjectNode) stage.path(part)).set(field, leftOut.path(field));
+        }
+    }
+
+    private static long flowOf(String versionId) {
+        return EXAMPLES.path("settings")
+                .get(0)
+                .path("answer")
+                .path("flows")
+                .valueStream()
+                .filter(flow -> flow.path("versionIds").toString().contains(versionId))
+                .findFirst()
+                .orElseThrow()
+                .path("id")
+                .asLong();
     }
 
     private void publish(JsonNode flow) {

@@ -1,5 +1,5 @@
 {
-  "description": "What guardian-server answers to an SDK, and what an SDK reports. The server creates these flows and has to give exactly these answers, and an SDK has to read them. guardian-server owns this file. The service that asks is booking. IDs, times and snapshotId are examples, everything else is exact.",
+  "description": "What guardian-server answers to an SDK, and what an SDK reports. The server creates these flows and has to give exactly these answers, and an SDK has to read them. guardian-server owns this file. leftOut has what the server knows about the stages of other services and does not send, so that its tests can create the flows. An SDK ignores it. The service that asks is booking. IDs, times and snapshotId are examples, everything else is exact.",
   "settings": [
     {
       "case": "Three flows. The first one switches from version 1 to 2 at effectiveAt. The second one is off. The published version of the third one has no stage in the service any more, so only runs from before use a version of it here.",
@@ -114,9 +114,29 @@
       }
     }
   ],
+  "leftOut": {
+    "10000000-0000-4000-8000-000000000002": {
+      "requestMatcher": "request.method == 'POST' && request.path == '/payments'",
+      "lookupParams": null,
+      "requestValidator": "request.body.bookingId == context.bookingId",
+      "responseValidator": "response.statusCode < 300"
+    },
+    "10000000-0000-4000-8000-000000000003": {
+      "requestMatcher": "request.method == 'POST' && request.path == '/webhooks/payments'",
+      "lookupParams": "{'payment': [request.body.paymentId]}",
+      "requestValidator": null,
+      "responseValidator": null
+    },
+    "20000000-0000-4000-8000-000000000002": {
+      "requestMatcher": "request.method == 'GET' && request.path == '/offers'",
+      "lookupParams": null,
+      "requestValidator": null,
+      "responseValidator": null
+    }
+  },
   "versions": [
     {
-      "case": "All versions of the settings. A last stage has no TTL and can have SERVER. repeatMax is null when there is no limit. contextWhitelist is null when all values stay, and [] when none does.",
+      "case": "All versions of the settings. The stages of other services come without the expressions that only their own service evaluates. A last stage has no TTL and can have SERVER. repeatMax is null when there is no limit. contextWhitelist is null when all values stay, and [] when none does.",
       "ids": [
         "a0000000-0000-4000-8000-000000000001",
         "a0000000-0000-4000-8000-000000000002",
@@ -127,7 +147,6 @@
         "items": [
           {
             "flowVersionId": "a0000000-0000-4000-8000-000000000001",
-            "flowId": 1,
             "version": 1,
             "requires": [],
             "contextPropagationEnabled": true,
@@ -135,10 +154,8 @@
             "stages": [
               {
                 "stageKey": "10000000-0000-4000-8000-000000000001",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Create booking",
-                "type": "API",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 900000,
                 "contextWhitelist": [
@@ -162,10 +179,8 @@
               },
               {
                 "stageKey": "10000000-0000-4000-8000-000000000004",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Confirm booking",
-                "type": "API",
                 "storagePolicy": null,
                 "ttlMs": null,
                 "contextWhitelist": null,
@@ -194,7 +209,6 @@
           },
           {
             "flowVersionId": "a0000000-0000-4000-8000-000000000002",
-            "flowId": 1,
             "version": 2,
             "requires": [],
             "contextPropagationEnabled": true,
@@ -202,10 +216,8 @@
             "stages": [
               {
                 "stageKey": "10000000-0000-4000-8000-000000000001",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Create booking",
-                "type": "API",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 900000,
                 "contextWhitelist": [
@@ -229,15 +241,13 @@
               },
               {
                 "stageKey": "10000000-0000-4000-8000-000000000002",
-                "serviceId": 2,
                 "serviceName": "payment",
                 "name": "Start payment",
-                "type": "API",
                 "storagePolicy": "SERVER",
                 "ttlMs": 1800000,
                 "contextWhitelist": null,
                 "identifier": {
-                  "requestMatcher": "request.method == 'POST' && request.path == '/payments'",
+                  "requestMatcher": null,
                   "resolutionPolicy": "COOKIE_ONLY",
                   "lookupParams": null,
                   "indexParams": "{'payment': [context.paymentId], 'booking': [context.bookingId, 1]}"
@@ -247,23 +257,21 @@
                   "delayMaxMs": 600000,
                   "repeatMin": 1,
                   "repeatMax": 3,
-                  "requestValidator": "request.body.bookingId == context.bookingId",
-                  "responseValidator": "response.statusCode < 300"
+                  "requestValidator": null,
+                  "responseValidator": null
                 }
               },
               {
                 "stageKey": "10000000-0000-4000-8000-000000000003",
-                "serviceId": 2,
                 "serviceName": "payment",
                 "name": "Payment webhook",
-                "type": "API",
                 "storagePolicy": "SERVER",
                 "ttlMs": 2592000000,
                 "contextWhitelist": [],
                 "identifier": {
-                  "requestMatcher": "request.method == 'POST' && request.path == '/webhooks/payments'",
+                  "requestMatcher": null,
                   "resolutionPolicy": "IDENTIFIER_ONLY",
-                  "lookupParams": "{'payment': [request.body.paymentId]}",
+                  "lookupParams": null,
                   "indexParams": "{'payment': [context.paymentId]}"
                 },
                 "validator": {
@@ -277,10 +285,8 @@
               },
               {
                 "stageKey": "10000000-0000-4000-8000-000000000004",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Confirm booking",
-                "type": "API",
                 "storagePolicy": "SERVER",
                 "ttlMs": null,
                 "contextWhitelist": null,
@@ -301,10 +307,8 @@
               },
               {
                 "stageKey": "10000000-0000-4000-8000-000000000005",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Cancel booking",
-                "type": "API",
                 "storagePolicy": null,
                 "ttlMs": null,
                 "contextWhitelist": null,
@@ -353,7 +357,6 @@
           },
           {
             "flowVersionId": "a0000000-0000-4000-8000-000000000003",
-            "flowId": 2,
             "version": 1,
             "requires": [],
             "contextPropagationEnabled": false,
@@ -361,10 +364,8 @@
             "stages": [
               {
                 "stageKey": "20000000-0000-4000-8000-000000000001",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Search",
-                "type": "API",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 60000,
                 "contextWhitelist": null,
@@ -385,15 +386,13 @@
               },
               {
                 "stageKey": "20000000-0000-4000-8000-000000000002",
-                "serviceId": 2,
                 "serviceName": "payment",
                 "name": "Open",
-                "type": "API",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 86400000,
                 "contextWhitelist": null,
                 "identifier": {
-                  "requestMatcher": "request.method == 'GET' && request.path == '/offers'",
+                  "requestMatcher": null,
                   "resolutionPolicy": "COOKIE_ONLY",
                   "lookupParams": null,
                   "indexParams": null
@@ -409,10 +408,8 @@
               },
               {
                 "stageKey": "20000000-0000-4000-8000-000000000003",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Reserve",
-                "type": "API",
                 "storagePolicy": null,
                 "ttlMs": null,
                 "contextWhitelist": null,
@@ -445,7 +442,6 @@
           },
           {
             "flowVersionId": "a0000000-0000-4000-8000-000000000004",
-            "flowId": 3,
             "version": 1,
             "requires": [],
             "contextPropagationEnabled": true,
@@ -453,10 +449,8 @@
             "stages": [
               {
                 "stageKey": "30000000-0000-4000-8000-000000000001",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Read terms",
-                "type": "API",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 60000,
                 "contextWhitelist": null,
@@ -477,10 +471,8 @@
               },
               {
                 "stageKey": "30000000-0000-4000-8000-000000000002",
-                "serviceId": 1,
                 "serviceName": "booking",
                 "name": "Accept terms",
-                "type": "API",
                 "storagePolicy": null,
                 "ttlMs": null,
                 "contextWhitelist": null,

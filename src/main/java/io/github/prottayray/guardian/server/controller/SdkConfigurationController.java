@@ -45,8 +45,10 @@ public class SdkConfigurationController {
             @AuthenticationPrincipal SdkIdentity identity, HttpServletRequest httpRequest, WebRequest request) {
         SdkConfigurationResponse configuration = configurationService.getConfiguration(identity);
         sdkInstanceService.recordRequest(identity, httpRequest, configuration);
-        // Spring has already prepared the 304 response when the ETag matches.
-        return request.checkNotModified(configuration.snapshotId()) ? null : configuration;
+        // Weak, because deliveredAt always differs. Tomcat does not compress an answer with a strong one either.
+        String etag = "W/\"" + configuration.snapshotId() + "\"";
+        // Spring has already prepared the 304 response when it matches.
+        return request.checkNotModified(etag) ? null : configuration;
     }
 
     @PostMapping(ApiPaths.SDK_INSTANCE_STATE)

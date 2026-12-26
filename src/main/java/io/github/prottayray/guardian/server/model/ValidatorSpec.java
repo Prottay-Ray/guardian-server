@@ -27,6 +27,11 @@ public record ValidatorSpec(
         responseValidator = Texts.blankToNull(responseValidator);
     }
 
+    // For services that never receive a request of the stage.
+    public ValidatorSpec withoutExpressions() {
+        return new ValidatorSpec(delayMinMs, delayMaxMs, repeatMin, repeatMax, null, null);
+    }
+
     // A repeatMin above 1 says that the stage is meant to repeat, so a missing connector is a mistake then.
     ValidatorSpec withoutRepetition() {
         return repeatMax == null && repeatMin == 1

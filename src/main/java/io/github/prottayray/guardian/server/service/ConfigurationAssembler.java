@@ -29,7 +29,7 @@ public class ConfigurationAssembler {
     private final StageConnectorRepository connectors;
     private final ManagedServiceRepository services;
 
-    public List<FlowVersionConfigurationResponse> assemble(List<Long> versionIds) {
+    public List<FlowVersionConfigurationResponse> assemble(List<Long> versionIds, long callingServiceId) {
         List<Stage> stageRows = stages.findByVersions(versionIds);
         Map<Long, List<Stage>> stagesByVersion =
                 stageRows.stream().collect(Collectors.groupingBy(Stage::getFlowVersionId));
@@ -43,7 +43,8 @@ public class ConfigurationAssembler {
                         version,
                         stagesByVersion.get(version.getId()),
                         connectorsByVersion.getOrDefault(version.getId(), List.of()),
-                        serviceNames))
+                        serviceNames,
+                        callingServiceId))
                 .toList();
     }
 

@@ -8,7 +8,6 @@ public record FlowVersionConfigurationResponse(
         @Schema(description = "Random, and never used for another version")
         UUID flowVersionId,
 
-        long flowId,
         int version,
 
         @Schema(

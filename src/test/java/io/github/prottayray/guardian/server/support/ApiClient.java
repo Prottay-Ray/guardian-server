@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.support;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.HttpCookie;
@@ -14,6 +15,7 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.zip.GZIPInputStream;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -96,9 +98,10 @@ public class ApiClient {
         }
         headers.forEach(request::setHeader);
         try {
-            HttpResponse<String> response = http.send(request.build(), BodyHandlers.ofString());
-            JsonNode json = response.body().isBlank() ? JSON.createObjectNode() : JSON.readTree(response.body());
-            Response received = new Response(response.statusCode(), response.body(), json, response.headers());
+            HttpResponse<byte[]> response = http.send(request.build(), BodyHandlers.ofByteArray());
+            String text = textOf(response);
+            JsonNode json = text.isBlank() ? JSON.createObjectNode() : JSON.readTree(text);
+            Response received = new Response(response.statusCode(), text, json, response.headers());
             ErrorDocumentation.record(method, path, received);
             return received;
         } catch (IOException exception) {
@@ -106,6 +109,20 @@ public class ApiClient {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(exception);
+        }
+    }
+
+    // The client of Java does not do it.
+    private static String textOf(HttpResponse<byte[]> response) throws IOException {
+        boolean isPacked = response.headers()
+                .firstValue("Content-Encoding")
+                .filter("gzip"::equals)
+                .isPresent();
+        if (!isPacked) {
+            return new String(response.body(), StandardCharsets.UTF_8);
+        }
+        try (GZIPInputStream unpacked = new GZIPInputStream(new ByteArrayInputStream(response.body()))) {
+            return new String(unpacked.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 

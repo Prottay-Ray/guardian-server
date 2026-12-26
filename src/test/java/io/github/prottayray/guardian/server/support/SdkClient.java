@@ -56,9 +56,15 @@ public class SdkClient {
     }
 
     public ApiClient.Response load(Object... versionIds) {
+        return load(Map.of(), versionIds);
+    }
+
+    public ApiClient.Response load(Map<String, String> extraHeaders, Object... versionIds) {
         String query = "ids=" + Stream.of(versionIds).map(Object::toString).collect(Collectors.joining(","));
         String target = withQuery(VERSIONS, query);
-        return http.get(target, signTarget("GET", target, "", System.currentTimeMillis(), newNonce()));
+        Map<String, String> headers = signTarget("GET", target, "", System.currentTimeMillis(), newNonce());
+        headers.putAll(extraHeaders);
+        return http.get(target, headers);
     }
 
     public ApiClient.Response report(String body) {

@@ -96,6 +96,17 @@ Measured with one server with 1 CPU and 768 MB, next to its PostgreSQL and Redis
 
 So one server loads new versions for about 100 instances a second. A new version is used after 60 seconds, and instances notice it within 30. Plan one server for every 3,000 instances that can get a new version at the same time, and at least two so that one can fail. PostgreSQL needs more than a server does: it used up to 2.5 CPUs at 600 requests a second.
 
+What one instance loads, for a service with flows of five stages, one of them in another service:
+
+| | 20 flows | 200 flows |
+|---|---|---|
+| First start: the settings and all versions | 7 KB in 2 requests, 23 ms | 67 KB in 3 requests, 49 ms |
+| The same without compression | 62 KB | 615 KB |
+| Nothing changed | No body, 8 ms | No body, 13 ms |
+| After one publication: the settings and one version | 2 KB, 16 ms | 12 KB, 22 ms |
+
+The sizes are those of the bodies. The times are medians of 25 loads, one after the other, with server, database and SDK on one computer, so the network comes on top. Compression makes no measurable difference to them.
+
 The flows of other services hardly count. For a service with 20 flows, the query behind the settings takes about 2 ms, whether the environment has 100 or 1,000 flows with 10 versions each that runs still use.
 
 ### Updates
@@ -599,7 +610,7 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 | Request | Returns |
 |---|---|
 | `GET /sdk/v1/flows` | The settings of all flows for the caller. They are small, so an SDK asks for them again and again |
-| `GET /sdk/v1/flow-versions?ids=<id>,<id>` | Up to 100 versions with their stages. A version never changes, so an SDK asks for each one once |
+| `GET /sdk/v1/flow-versions?ids=<id>,<id>` | Up to 100 versions with their stages. A version never changes, so an SDK asks for each one once. Stages of other services come without the expressions that only their own service evaluates |
 | `POST /sdk/v1/instance-state` | Nothing. The SDK reports [what works in the instance](#connected-instances) |
 
 - The credential decides the environment. Versions that were only published elsewhere are never returned.
@@ -609,7 +620,8 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 - IDs of versions are random UUIDs, because the numbers of a database start again when it is restored, and an old run must never belong to another version. Stages are named by `stageKey`, which is unique in a version.
 - `requires` of a version names the rules that an SDK has to know to check it. It is empty for everything in 1.0. An SDK that does not know one cannot use the version, and says which rule it is.
 - `versionIds` are the versions with a stage in the calling service that a run can still use: those of the current setting, and those that were replaced less than 31 days ago.
-- Send the `ETag` of `/flows` back as `If-None-Match` to get 304 when nothing changed.
+- Send the `ETag` of `/flows` back as `If-None-Match` to get 304 when nothing changed. It is a weak one, `W/"<snapshotId>"`.
+- Send `Accept-Encoding: gzip`. Answers above 2 KB are then compressed and have `Content-Encoding: gzip`. Limit the size of what you unpack.
 - `If-None-Match` also tells people which instances have a change. So only send the `ETag` of settings that the instance uses, with all of their versions loaded.
 - Send `User-Agent: guardian-<language>-sdk/<version>`, such as `guardian-java-sdk/1.4.0`. It is not signed, and only shown to administrators.
 - `/flow-versions` leaves out an ID that the caller may not load. Ask for `/flows` again in that case.

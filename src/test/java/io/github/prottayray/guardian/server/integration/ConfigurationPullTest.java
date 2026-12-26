@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.integration;
 
 import static io.github.prottayray.guardian.server.support.BookingFlow.CREATE;
 import static io.github.prottayray.guardian.server.support.BookingFlow.INITIATE;
+import static io.github.prottayray.guardian.server.support.BookingFlow.PROCESS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.prottayray.guardian.server.model.FlowGraph;
@@ -12,6 +13,7 @@ import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +44,6 @@ class ConfigurationPullTest extends FlowIntegrationTest {
         assertThat(flow.path("publishedVersionId").asString()).isEqualTo(versionId);
         assertThat(versionIds(settings)).containsExactly(versionId);
         assertThat(item.path("flowVersionId").asString()).isEqualTo(versionId);
-        assertThat(item.path("flowId")).isEqualTo(flow.path("id"));
         assertThat(item.path("stages").size()).isEqualTo(5);
         assertThat(item.path("requires").isEmpty()).isTrue();
         assertThat(item.path("connectors").get(0).toString())
@@ -56,6 +57,54 @@ class ConfigurationPullTest extends FlowIntegrationTest {
                         .asInt())
                 .isEqualTo(1);
         assertThat(page.toString()).doesNotContain("iphertext");
+    }
+
+    // They never receive its requests, so they would only load and compile them.
+    @Test
+    void whenStageBelongsToAnotherService_thenItsExpressionsStayThere() {
+        long payments = createService("payments");
+        String versionId = publishNew(
+                "Booking",
+                BookingFlow.withStage(BookingFlow.graph(serviceId), PROCESS, stage -> onService(stage, payments)));
+
+        JsonNode own =
+                sdk.load(versionId).json().path("items").get(0).path("stages").get(3);
+        JsonNode foreign =
+                sdk.load(versionId).json().path("items").get(0).path("stages").get(2);
+        JsonNode forPayments = sdkFor(payments)
+                .load(versionId)
+                .json()
+                .path("items")
+                .get(0)
+                .path("stages")
+                .get(2);
+
+        assertThat(own.path("identifier").path("requestMatcher").isString()).isTrue();
+        assertThat(foreign.path("identifier").path("requestMatcher").isNull()).isTrue();
+        assertThat(foreign.path("identifier").path("lookupParams").isNull()).isTrue();
+        assertThat(foreign.path("identifier").path("indexParams").isString()).isTrue();
+        assertThat(foreign.path("storagePolicy").asString()).isEqualTo("SERVER");
+        assertThat(forPayments.path("identifier").path("lookupParams").isString())
+                .isTrue();
+        assertThat(forPayments.path("identifier").path("requestMatcher").isString())
+                .isTrue();
+    }
+
+    @Test
+    void whenAnswerIsLarge_thenItIsCompressedForWhoeverAsks() {
+        String versionId = publishNew("Booking", BookingFlow.graph(serviceId));
+        IntStream.range(0, 10).forEach(number -> publishNew("Booking " + number, BookingFlow.graph(serviceId)));
+        Map<String, String> gzip = Map.of("Accept-Encoding", "gzip");
+
+        ApiClient.Response packed = sdk.load(gzip, versionId);
+        ApiClient.Response plain = sdk.load(versionId);
+
+        assertThat(packed.headers().firstValue("Content-Encoding")).contains("gzip");
+        assertThat(plain.headers().firstValue("Content-Encoding")).isEmpty();
+        assertThat(sdk.pull(null, gzip).headers().firstValue("Content-Encoding"))
+                .contains("gzip");
+        assertThat(sdk.pull(null, gzip).headers().firstValue("ETag"))
+                .isEqualTo(sdk.pull(null).headers().firstValue("ETag"));
     }
 
     @Test
@@ -113,7 +162,7 @@ class ConfigurationPullTest extends FlowIntegrationTest {
         String etag = first.headers().firstValue("ETag").orElseThrow();
         Map<String, String> condition = Map.of("If-None-Match", etag);
 
-        assertThat(etag).isEqualTo("\"" + first.json().path("snapshotId").asString() + "\"");
+        assertThat(etag).isEqualTo("W/\"" + first.json().path("snapshotId").asString() + "\"");
         assertThat(sdk.pull(null, condition).status()).isEqualTo(304);
 
         long flowId = jdbc.sql("select flow_id from flow_version where random_id = ?::uuid")

@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.responsedto;
 
-import io.github.prottayray.guardian.server.enums.StageType;
 import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.IdentifierSpec;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
@@ -13,12 +12,14 @@ public record StageConfigurationResponse(
         @Schema(description = "Identifies the stage in its version. Another version can have the same key")
         UUID stageKey,
 
-        long serviceId,
         String serviceName,
         String name,
-        StageType type,
         @Nullable StoragePolicy storagePolicy,
         @Nullable Long ttlMs,
         @Nullable List<String> contextWhitelist,
+
+        @Schema(description = "Without requestMatcher and lookupParams for a stage of another service")
         IdentifierSpec identifier,
+
+        @Schema(description = "Without requestValidator and responseValidator for a stage of another service")
         ValidatorSpec validator) {}

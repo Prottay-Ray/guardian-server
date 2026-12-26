@@ -25,18 +25,24 @@ public final class ConfigurationMapper {
     }
 
     public static FlowVersionConfigurationResponse toResponse(
-            FlowVersion version, List<Stage> stages, List<StageConnector> connectors, Map<Long, String> serviceNames) {
+            FlowVersion version,
+            List<Stage> stages,
+            List<StageConnector> connectors,
+            Map<Long, String> serviceNames,
+            long callingServiceId) {
         Map<Long, UUID> stageKeys = stages.stream().collect(Collectors.toMap(Stage::getId, Stage::getStageKey));
         return new FlowVersionConfigurationResponse(
                 version.getRandomId(),
-                version.getFlowId(),
                 version.getVersion(),
                 // Every SDK knows the rules of 1.0. A later rule adds its name here for the versions that use it.
                 List.of(),
                 version.isContextPropagationEnabled(),
                 version.isSharesRequests(),
                 stages.stream()
-                        .map(stage -> toResponse(stage, serviceNames.get(stage.getServiceId())))
+                        .map(stage -> toResponse(
+                                stage,
+                                serviceNames.get(stage.getServiceId()),
+                                stage.getServiceId() == callingServiceId))
                         .toList(),
                 connectors.stream()
                         .map(connector -> new ConnectorConfigurationResponse(
@@ -57,18 +63,16 @@ public final class ConfigurationMapper {
                 flow.versionIds());
     }
 
-    private static StageConfigurationResponse toResponse(Stage stage, String serviceName) {
+    private static StageConfigurationResponse toResponse(Stage stage, String serviceName, boolean isOwn) {
         StageNode node = StageMapper.toNode(stage);
         return new StageConfigurationResponse(
                 node.stageKey(),
-                node.serviceId(),
                 serviceName,
                 node.name(),
-                node.type(),
                 node.storagePolicy(),
                 node.ttlMs(),
                 node.contextWhitelist(),
-                node.identifier(),
-                node.validatorOrDefault());
+                isOwn ? node.identifier() : node.identifier().withoutRequests(),
+                isOwn ? node.validatorOrDefault() : node.validatorOrDefault().withoutExpressions());
     }
 }

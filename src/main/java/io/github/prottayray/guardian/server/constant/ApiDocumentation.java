@@ -29,7 +29,8 @@ public final class ApiDocumentation {
 
     public static final String PULL_VERSIONS = """
             Returns the versions with these IDs. A version never changes, so ask for it once. An ID that is not, or \
-            no longer, among the versionIds of the caller is left out. Pull the settings again in that case.""";
+            no longer, among the versionIds of the caller is left out. Pull the settings again in that case. The stages of \
+            other services come without the expressions that only their own service evaluates.""";
 
     public static final String REPORT_STATE = """
             Send it after a change of the settings or of the state, and otherwise every 5 minutes. It replaces the last \

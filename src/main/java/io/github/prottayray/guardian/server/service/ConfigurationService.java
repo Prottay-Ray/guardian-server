@@ -54,7 +54,7 @@ public class ConfigurationService {
     public SdkVersionsResponse getVersions(SdkIdentity caller, List<UUID> requestedIds) {
         List<Long> versionIds = deliveries.findVersionIds(caller, requestedIds);
         log.debug("Delivering {} of {} versions to {}", versionIds.size(), requestedIds.size(), caller);
-        return new SdkVersionsResponse(configurationAssembler.assemble(versionIds));
+        return new SdkVersionsResponse(configurationAssembler.assemble(versionIds, caller.serviceId()));
     }
 
     // Covers everything that can change in the answer.

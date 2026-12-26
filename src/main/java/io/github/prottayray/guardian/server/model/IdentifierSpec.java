@@ -15,4 +15,9 @@ public record IdentifierSpec(
         lookupParams = Texts.blankToNull(lookupParams);
         indexParams = Texts.blankToNull(indexParams);
     }
+
+    // For services that never receive a request of the stage. They remove what its run left in the index.
+    public IdentifierSpec withoutRequests() {
+        return new IdentifierSpec(null, resolutionPolicy, null, indexParams);
+    }
 }

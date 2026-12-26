@@ -49,6 +49,11 @@ spring:
 
 server:
   shutdown: graceful
+  # The versions of flows are full of repeated names, so they become about nine times smaller.
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2KB
   # TrustedProxyConfig decides instead.
   forward-headers-strategy: none
   servlet:
