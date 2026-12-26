@@ -5,8 +5,8 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.model.DeliveredVersion;
 import io.github.prottayray.guardian.server.model.FlowReference;
+import io.github.prottayray.guardian.server.repository.EarlierVersionRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
-import io.github.prottayray.guardian.server.repository.VersionDeliveryRepository;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ServiceUsageService {
     private final FlowRepository flows;
-    private final VersionDeliveryRepository deliveries;
+    private final EarlierVersionRepository earlierVersions;
 
     /*
      * An earlier version can be needed for a month: running flows still use it, and somebody may have to go back to it.
@@ -48,7 +48,7 @@ public class ServiceUsageService {
     }
 
     private void requireNotDelivered(long serviceId, @Nullable Long projectId) {
-        List<DeliveredVersion> versions = deliveries.findEarlierWithService(serviceId, projectId);
+        List<DeliveredVersion> versions = earlierVersions.findEarlierWithService(serviceId, projectId);
         if (!versions.isEmpty()) {
             throw new ApiException(
                     ErrorCode.SERVICE_STILL_DELIVERED,

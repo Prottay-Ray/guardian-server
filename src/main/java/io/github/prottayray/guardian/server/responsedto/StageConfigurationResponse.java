@@ -4,13 +4,15 @@ import io.github.prottayray.guardian.server.enums.StageType;
 import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.IdentifierSpec;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 public record StageConfigurationResponse(
-        long id,
+        @Schema(description = "Identifies the stage in its version. Another version can have the same key")
         UUID stageKey,
+
         long serviceId,
         String serviceName,
         String name,

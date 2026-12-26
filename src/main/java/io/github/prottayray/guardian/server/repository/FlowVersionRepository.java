@@ -41,5 +41,8 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
                         .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).intValue()));
     }
 
+    @Query("select v.randomId from FlowVersion v where v.id = :id")
+    UUID findRandomId(long id);
+
     boolean existsByFlowId(long flowId);
 }

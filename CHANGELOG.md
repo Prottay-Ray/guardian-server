@@ -15,16 +15,19 @@ The first release will be 1.0.0.
 - Names of stages that are unique in a version, so that logs, metrics and tests always say which stage they mean
 - Trying out a flow, saved or not: requests that a person writes are played against it, and the answer says what Guardian would do and why. That includes the runs that a webhook finds by a value
 - Publishing to environments and audiences, with a history
+- Protected environments, where only managers and administrators change something: Production, and every other one that an administrator chooses
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Allowed networks for the console and for each service in an environment
 - A time from which all services use a newly published version, so that a flow across services never mixes versions
 - A list of the connected instances of a service, and how many of them already have a change
+- Services that only administrators assign to projects, and that cannot disappear unnoticed while runs still need them
+- Random IDs of versions, so that a restored database never mixes up old runs and new versions
 - A limit for expensive work on flows, so that services get their configuration in time whatever people do in the console
 - Metrics in the Prometheus format, on a port of their own
 - An audit log of who did what, when and from where, also when Guardian acted itself
 - Updates without an interruption, and a way back to the previous release
 - Several instances behind a load balancer, without sticky sessions
-- A server for coding agents such as Claude Code, which can explain, write and publish flows, but never change what runs in Production. It is off unless an administrator turns it on, and everything an agent did is marked
+- A server for coding agents such as Claude Code, which can explain, write and publish flows, but never change what runs in Production and other protected environments. It is off unless an administrator turns it on, and everything an agent did is marked
 - Sign-in of coding agents with the browser: a person sees which program asks, and decides on its projects, its rights and its time. Tokens from the console remain for closed networks
 - Single sign-on with OpenID Connect, with administrators from a group of the provider, and emergency accounts for when it is down
 - Accounts, access levels for projects and flows, and password links by email. The emails are readable in light and dark, on a phone, as plain text and in Outlook, and a name cannot put a link into them

@@ -111,8 +111,7 @@ class BusyServerTest extends FlowIntegrationTest {
                 anonymous(), admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT));
         makeBusy();
 
-        assertThat(versionIds(sdk.pull(null).json()))
-                .containsExactly(version.json().path("id").asLong());
+        assertThat(versionIds(sdk.pull(null).json())).containsExactly(randomId(version));
         assertThat(signedInAs("VIEWER").get("/api/v1/flows").status()).isEqualTo(200);
     }
 

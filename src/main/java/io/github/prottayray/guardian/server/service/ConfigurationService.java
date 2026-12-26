@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.responsedto.SdkVersionsResponse;
 import io.github.prottayray.guardian.server.util.Hashing;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -50,7 +51,7 @@ public class ConfigurationService {
                 flows);
     }
 
-    public SdkVersionsResponse getVersions(SdkIdentity caller, List<Long> requestedIds) {
+    public SdkVersionsResponse getVersions(SdkIdentity caller, List<UUID> requestedIds) {
         List<Long> versionIds = deliveries.findVersionIds(caller, requestedIds);
         log.debug("Delivering {} of {} versions to {}", versionIds.size(), requestedIds.size(), caller);
         return new SdkVersionsResponse(configurationAssembler.assemble(versionIds));

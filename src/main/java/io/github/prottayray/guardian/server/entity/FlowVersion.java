@@ -31,6 +31,12 @@ public class FlowVersion extends AuditableEntity {
     @Column(updatable = false)
     private int version;
 
+    /*
+     * How SDKs and runs name the version. A restored database can have an earlier state of a draft, so the ID is only
+     * final when nothing can change any more.
+     */
+    private UUID randomId = UUID.randomUUID();
+
     private long revision;
     private boolean contextPropagationEnabled;
 
@@ -66,6 +72,7 @@ public class FlowVersion extends AuditableEntity {
 
     public void finish() {
         status = FlowVersionStatus.FINALIZED;
+        randomId = UUID.randomUUID();
     }
 
     private void apply(VersionContent content) {

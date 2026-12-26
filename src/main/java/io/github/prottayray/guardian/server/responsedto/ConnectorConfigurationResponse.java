@@ -1,3 +1,5 @@
 package io.github.prottayray.guardian.server.responsedto;
 
-public record ConnectorConfigurationResponse(long fromStageId, long toStageId) {}
+import java.util.UUID;
+
+public record ConnectorConfigurationResponse(UUID fromStageKey, UUID toStageKey) {}

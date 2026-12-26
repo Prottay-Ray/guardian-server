@@ -37,6 +37,7 @@ public final class FlowMapper {
     public static VersionResponse toResponse(FlowVersion version, ActorNames names) {
         return new VersionResponse(
                 version.getId(),
+                version.isFinalized() ? version.getRandomId() : null,
                 version.getFlowId(),
                 version.getVersion(),
                 version.getRevision(),

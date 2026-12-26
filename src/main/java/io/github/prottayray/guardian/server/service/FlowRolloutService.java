@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.repository.EnvironmentRepository;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
+import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.SdkInstanceRepository;
 import io.github.prottayray.guardian.server.responsedto.FlowRolloutResponse;
@@ -36,6 +37,7 @@ public class FlowRolloutService {
     private final EnvironmentRepository environments;
     private final FlowSettingRepository settings;
     private final ManagedServiceRepository services;
+    private final FlowVersionRepository versions;
     private final SdkInstanceService instances;
     private final SdkInstanceRepository snapshots;
 
@@ -78,7 +80,10 @@ public class FlowRolloutService {
 
     private int countUpdated(FlowSetting setting, List<SdkInstance> affected) {
         KnownFlow expected = new KnownFlow(
-                setting.getFlowId(), setting.getFlowVersionId(), setting.getEnforcementMode(), setting.isEnabled());
+                setting.getFlowId(),
+                versions.findRandomId(setting.getFlowVersionId()),
+                setting.getEnforcementMode(),
+                setting.isEnabled());
         Set<String> snapshotIds = affected.stream()
                 .map(SdkInstance::snapshotId)
                 .filter(Objects::nonNull)

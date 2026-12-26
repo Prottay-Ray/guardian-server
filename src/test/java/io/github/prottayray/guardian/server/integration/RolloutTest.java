@@ -195,7 +195,11 @@ class RolloutTest extends FlowIntegrationTest {
 
         pass(A_DAY);
         assertVersions(null, third, second);
-        assertThat(sdk(null).load(id(first), id(second)).json().path("items").size())
+        assertThat(sdk(null)
+                        .load(randomId(first), randomId(second))
+                        .json()
+                        .path("items")
+                        .size())
                 .isEqualTo(1);
     }
 
@@ -264,11 +268,8 @@ class RolloutTest extends FlowIntegrationTest {
 
     private void assertVersions(String audienceId, ApiClient.Response... versions) {
         assertThat(versionIds(sdk(audienceId).pull(null).json()))
-                .isEqualTo(Stream.of(versions).map(RolloutTest::id).toList());
-    }
-
-    private static long id(ApiClient.Response version) {
-        return version.json().path("id").asLong();
+                .isEqualTo(
+                        Stream.of(versions).map(FlowIntegrationTest::randomId).toList());
     }
 
     private void remove(String... audienceIds) {
@@ -295,12 +296,12 @@ class RolloutTest extends FlowIntegrationTest {
         JsonNode page =
                 new SdkClient(anonymous(), credential, audienceId).pull(null).json();
         JsonNode flow = page.path("flows").get(0);
-        assertThat(flow.path("publishedVersionId")).isEqualTo(version.json().path("id"));
+        assertThat(flow.path("publishedVersionId")).isEqualTo(version.json().path("randomId"));
         if (previousVersion == null) {
             assertThat(flow.path("previousVersionId").isNull()).isTrue();
         } else {
             assertThat(flow.path("previousVersionId"))
-                    .isEqualTo(previousVersion.json().path("id"));
+                    .isEqualTo(previousVersion.json().path("randomId"));
         }
         Instant deliveredAt = Instant.parse(page.path("deliveredAt").asString());
         Instant effectiveAt = Instant.parse(flow.path("effectiveAt").asString());

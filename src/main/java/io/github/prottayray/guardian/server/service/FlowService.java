@@ -10,11 +10,11 @@ import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.AuditMapper;
 import io.github.prottayray.guardian.server.model.Caller;
+import io.github.prottayray.guardian.server.repository.EarlierVersionRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
-import io.github.prottayray.guardian.server.repository.VersionDeliveryRepository;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import java.util.List;
@@ -37,7 +37,7 @@ public class FlowService {
     private final FlowVersionWriter versionWriter;
     private final FlowSettingRepository settings;
     private final ManagedServiceRepository services;
-    private final VersionDeliveryRepository deliveries;
+    private final EarlierVersionRepository earlierVersions;
     private final FlowLockService flowLocks;
     private final ProjectLockService projectLocks;
     private final AccessService access;
@@ -90,7 +90,7 @@ public class FlowService {
         // Somebody may have to go back to an earlier version, which then needs its services too.
         List<String> missing = Stream.concat(
                         services.findNamesInUseOutsideProject(flow.getId(), projectId).stream(),
-                        deliveries.findEarlierServicesOutside(flow.getId(), projectId).stream())
+                        earlierVersions.findEarlierServicesOutside(flow.getId(), projectId).stream())
                 .distinct()
                 .sorted()
                 .toList();

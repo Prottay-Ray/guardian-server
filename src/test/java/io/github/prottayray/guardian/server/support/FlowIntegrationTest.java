@@ -118,11 +118,16 @@ public abstract class FlowIntegrationTest extends IntegrationTest {
                 .isEqualTo(200);
     }
 
-    protected static List<Long> versionIds(JsonNode configuration) {
+    // The random IDs, as SDKs know them.
+    protected static List<String> versionIds(JsonNode configuration) {
         return StreamSupport.stream(configuration.path("flows").spliterator(), false)
                 .flatMap(flow -> StreamSupport.stream(flow.path("versionIds").spliterator(), false))
-                .map(JsonNode::asLong)
+                .map(JsonNode::asString)
                 .toList();
+    }
+
+    protected static String randomId(ApiClient.Response version) {
+        return version.json().path("randomId").asString();
     }
 
     protected JsonNode setting(long flowId, long environmentId, String... audienceIds) {

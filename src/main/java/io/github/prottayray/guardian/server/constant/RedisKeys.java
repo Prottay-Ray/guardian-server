@@ -11,7 +11,7 @@ public final class RedisKeys {
     public static final String EDITOR_SESSIONS_OF_USER = "GUARDIAN:EDITOR_SESSIONS:";
     public static final String SDK_NONCE = "SDK:NONCE:";
     public static final String SDK_INSTANCES = "SDK:INSTANCES:";
-    public static final String SDK_SNAPSHOT = "SDK:SNAPSHOT:";
+    public static final String SDK_SNAPSHOT = "SDK:KNOWN_FLOWS:";
 
     private RedisKeys() {}
 }

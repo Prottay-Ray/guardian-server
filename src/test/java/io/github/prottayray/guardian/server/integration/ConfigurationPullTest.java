@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.integration;
 
 import static io.github.prottayray.guardian.server.support.BookingFlow.CREATE;
+import static io.github.prottayray.guardian.server.support.BookingFlow.INITIATE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.prottayray.guardian.server.model.FlowGraph;
@@ -10,7 +11,8 @@ import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.Map;
-import java.util.stream.LongStream;
+import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -29,7 +31,7 @@ class ConfigurationPullTest extends FlowIntegrationTest {
         long payments = createService("payments");
         FlowGraph graph =
                 BookingFlow.withStage(BookingFlow.graph(payments), CREATE, stage -> onService(stage, serviceId));
-        long versionId = publishNew("Booking", graph);
+        String versionId = publishNew("Booking", graph);
 
         JsonNode settings = sdk.pull(null).json();
         JsonNode flow = settings.path("flows").get(0);
@@ -37,12 +39,14 @@ class ConfigurationPullTest extends FlowIntegrationTest {
         JsonNode item = page.path("items").get(0);
 
         assertThat(settings.path("contractVersion").asString()).isEqualTo("1");
-        assertThat(flow.path("publishedVersionId").asLong()).isEqualTo(versionId);
+        assertThat(flow.path("publishedVersionId").asString()).isEqualTo(versionId);
         assertThat(versionIds(settings)).containsExactly(versionId);
-        assertThat(item.path("flowVersionId").asLong()).isEqualTo(versionId);
+        assertThat(item.path("flowVersionId").asString()).isEqualTo(versionId);
         assertThat(item.path("flowId")).isEqualTo(flow.path("id"));
         assertThat(item.path("stages").size()).isEqualTo(5);
-        assertThat(item.path("connectors").size()).isEqualTo(4);
+        assertThat(item.path("requires").isEmpty()).isTrue();
+        assertThat(item.path("connectors").get(0).toString())
+                .isEqualTo("{\"fromStageKey\":\"%s\",\"toStageKey\":\"%s\"}".formatted(CREATE, INITIATE));
         assertThat(item.path("stages").get(0).path("serviceName").asString()).isEqualTo("booking");
         assertThat(item.path("stages").get(1).path("serviceName").asString()).isEqualTo("payments");
         assertThat(item.path("stages")
@@ -61,7 +65,7 @@ class ConfigurationPullTest extends FlowIntegrationTest {
         putGraph(draft, 0, BookingFlow.graph(serviceId));
         save(draft, 1);
 
-        assertNothingIsDelivered(finalized.json().path("id").asLong());
+        assertNothingIsDelivered(randomId(finalized));
     }
 
     @Test
@@ -79,9 +83,9 @@ class ConfigurationPullTest extends FlowIntegrationTest {
 
         JsonNode settings = sdk.pull(null).json();
 
-        long firstId = first.json().path("id").asLong();
-        long secondId = second.json().path("id").asLong();
-        assertThat(settings.path("flows").get(0).path("publishedVersionId").asLong())
+        String firstId = randomId(first);
+        String secondId = randomId(second);
+        assertThat(settings.path("flows").get(0).path("publishedVersionId").asString())
                 .isEqualTo(secondId);
         assertThat(versionIds(settings)).containsExactly(secondId, firstId);
         assertThat(sdk.load(firstId, secondId).json().path("items").size()).isEqualTo(2);
@@ -98,13 +102,13 @@ class ConfigurationPullTest extends FlowIntegrationTest {
         JsonNode settings = sdk.pull(null).json();
 
         assertThat(settings.path("flows").get(0).path("publishedVersionId"))
-                .isEqualTo(second.json().path("id"));
-        assertThat(versionIds(settings)).containsExactly(first.json().path("id").asLong());
+                .isEqualTo(second.json().path("randomId"));
+        assertThat(versionIds(settings)).containsExactly(randomId(first));
     }
 
     @Test
     void whenSnapshotIsUnchanged_thenNotModifiedIsReturned() {
-        long flowVersionId = publishNew("Booking", BookingFlow.graph(serviceId));
+        String versionId = publishNew("Booking", BookingFlow.graph(serviceId));
         ApiClient.Response first = sdk.pull(null);
         String etag = first.headers().firstValue("ETag").orElseThrow();
         Map<String, String> condition = Map.of("If-None-Match", etag);
@@ -112,8 +116,8 @@ class ConfigurationPullTest extends FlowIntegrationTest {
         assertThat(etag).isEqualTo("\"" + first.json().path("snapshotId").asString() + "\"");
         assertThat(sdk.pull(null, condition).status()).isEqualTo(304);
 
-        long flowId = jdbc.sql("select flow_id from flow_version where id = ?")
-                .param(flowVersionId)
+        long flowId = jdbc.sql("select flow_id from flow_version where random_id = ?::uuid")
+                .param(versionId)
                 .query(Long.class)
                 .single();
         switchOff(flowId);
@@ -127,21 +131,43 @@ class ConfigurationPullTest extends FlowIntegrationTest {
     void whenVersionIdsAreMissingOrTooMany_thenRequestIsRejected() {
         assertThat(sdk.load().status()).isEqualTo(400);
         assertThat(sdk.load("abc").status()).isEqualTo(400);
-        assertThat(sdk.load(LongStream.rangeClosed(1, 101).boxed().toArray()).status())
-                .isEqualTo(400);
-        assertThat(sdk.load(LongStream.rangeClosed(1, 100).boxed().toArray()).status())
-                .isEqualTo(200);
+        assertThat(sdk.load(1).status()).isEqualTo(400);
+        assertThat(sdk.load(randomIds(101)).status()).isEqualTo(400);
+        assertThat(sdk.load(randomIds(100)).status()).isEqualTo(200);
     }
 
-    private void assertNothingIsDelivered(long versionId) {
+    // A backup can have an earlier state of a draft, which is then finalized a second time with another content.
+    @Test
+    void whenVersionIsFinalized_thenItGetsAnIdThatNoDraftHad() {
+        String session = openNewFlow("Booking");
+        putGraph(session, 0, BookingFlow.graph(serviceId));
+        ApiClient.Response draft = save(session, 1);
+        String idOfDraft = jdbc.sql("select random_id::text from flow_version")
+                .query(String.class)
+                .single();
+        String id = randomId(finalizeVersion(session, 1));
+
+        assertThat(draft.json().path("randomId").isNull()).isTrue();
+        assertThat(id).isNotEqualTo(idOfDraft);
+        assertThat(jdbc.sql("select random_id::text from flow_version")
+                        .query(String.class)
+                        .single())
+                .isEqualTo(id);
+    }
+
+    private static Object[] randomIds(int count) {
+        return Stream.generate(UUID::randomUUID).limit(count).toArray();
+    }
+
+    private void assertNothingIsDelivered(String versionId) {
         assertThat(sdk.pull(null).json().path("flows").size()).isZero();
         assertThat(sdk.load(versionId).json().path("items").size()).isZero();
     }
 
-    private long publishNew(String name, FlowGraph graph) {
+    private String publishNew(String name, FlowGraph graph) {
         ApiClient.Response version = finalizeNewFlow(name, graph);
         assertThat(publish(version).status()).isEqualTo(201);
-        return version.json().path("id").asLong();
+        return randomId(version);
     }
 
     private SdkClient sdkFor(long id) {

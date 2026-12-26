@@ -3,10 +3,17 @@ package io.github.prottayray.guardian.server.responsedto;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 public record VersionResponse(
         long id,
+
+        @Schema(
+                description =
+                        "How SDKs, their logs and runs name this version. Null for a draft, which gets one when it is finalized")
+        @Nullable UUID randomId,
+
         long flowId,
         int version,
         long revision,

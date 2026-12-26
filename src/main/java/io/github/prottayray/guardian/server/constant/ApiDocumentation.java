@@ -20,7 +20,8 @@ public final class ApiDocumentation {
             X-Audience-ID when it has its own. New runs use the published version from effectiveAt on, and \
             previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock.
 
-            versionIds are the versions that a run can still use. A run ends at the latest 30 days after it started, \
+            versionIds are the versions that a run can still use. They are random, so also after the database was \
+            restored, no ID belongs to another version. A run ends at the latest 30 days after it started, \
             so a version is listed for 31 days after new runs stopped using it. Load each of them once.
 
             Send the ETag as If-None-Match to receive 304 when nothing changed. Time passing changes it only when a \

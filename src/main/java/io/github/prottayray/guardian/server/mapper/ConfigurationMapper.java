@@ -13,6 +13,8 @@ import io.github.prottayray.guardian.server.responsedto.SdkEnvironmentResponse;
 import io.github.prottayray.guardian.server.responsedto.StageConfigurationResponse;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 public final class ConfigurationMapper {
 
@@ -24,15 +26,21 @@ public final class ConfigurationMapper {
 
     public static FlowVersionConfigurationResponse toResponse(
             FlowVersion version, List<Stage> stages, List<StageConnector> connectors, Map<Long, String> serviceNames) {
+        Map<Long, UUID> stageKeys = stages.stream().collect(Collectors.toMap(Stage::getId, Stage::getStageKey));
         return new FlowVersionConfigurationResponse(
-                version.getId(),
+                version.getRandomId(),
                 version.getFlowId(),
                 version.getVersion(),
+                // Every SDK knows the rules of 1.0. A later rule adds its name here for the versions that use it.
+                List.of(),
                 version.isContextPropagationEnabled(),
                 stages.stream()
                         .map(stage -> toResponse(stage, serviceNames.get(stage.getServiceId())))
                         .toList(),
-                connectors.stream().map(ConfigurationMapper::toResponse).toList());
+                connectors.stream()
+                        .map(connector -> new ConnectorConfigurationResponse(
+                                stageKeys.get(connector.getFromStageId()), stageKeys.get(connector.getToStageId())))
+                        .toList());
     }
 
     public static FlowConfigurationResponse toResponse(DeliveredFlow flow) {
@@ -50,7 +58,6 @@ public final class ConfigurationMapper {
     private static StageConfigurationResponse toResponse(Stage stage, String serviceName) {
         StageNode node = StageMapper.toNode(stage);
         return new StageConfigurationResponse(
-                stage.getId(),
                 node.stageKey(),
                 node.serviceId(),
                 serviceName,
@@ -61,9 +68,5 @@ public final class ConfigurationMapper {
                 node.contextWhitelist(),
                 node.identifier(),
                 node.validatorOrDefault());
-    }
-
-    private static ConnectorConfigurationResponse toResponse(StageConnector connector) {
-        return new ConnectorConfigurationResponse(connector.getFromStageId(), connector.getToStageId());
     }
 }

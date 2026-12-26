@@ -224,6 +224,15 @@ class DataMigrationTest extends IntegrationTest {
                 .hasMessageContaining("is finalized");
     }
 
+    @Test
+    void whenDataIsMigrated_thenEveryVersionHasItsRandomId() {
+        assertThat(rows("select count(distinct random_id), count(*) as versions from flow_version"))
+                .containsExactly(Map.of("count", 4L, "versions", 4L));
+        assertThatThrownBy(() -> old.sql("update flow_version set random_id = gen_random_uuid() where id = 1")
+                        .update())
+                .hasMessageContaining("is finalized");
+    }
+
     private void insertAuditEvents() {
         old.sql("""
                         insert into audit_event (action, actor_type, actor_id, object_type, changes) values
