@@ -27,7 +27,7 @@ The first release will be 1.0.0.
 - A server for coding agents such as Claude Code, which can explain, write and publish flows, but never change what runs in Production. It is off unless an administrator turns it on, and everything an agent did is marked
 - Sign-in of coding agents with the browser: a person sees which program asks, and decides on its projects, its rights and its time. Tokens from the console remain for closed networks
 - Single sign-on with OpenID Connect, with administrators from a group of the provider, and emergency accounts for when it is down
-- Accounts, access levels for projects and flows, and password links by email
+- Accounts, access levels for projects and flows, and password links by email. The emails are readable in light and dark, on a phone, as plain text and in Outlook, and a name cannot put a link into them
 - Replacing the master key without new credentials for services, with a list of what still uses each key
 - TLS, a user with few rights and Sentinel for Redis, and a verified certificate for PostgreSQL
 - A container image that runs without root and with a read-only file system, with probes for liveness and readiness

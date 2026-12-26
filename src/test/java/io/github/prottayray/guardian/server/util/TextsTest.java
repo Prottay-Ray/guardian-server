@@ -6,6 +6,7 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class TextsTest {
 
@@ -32,6 +33,12 @@ class TextsTest {
         assertThat(Texts.toVisibleLine(null, 128)).isNull();
         assertThat(Texts.toVisibleLine("ab\uD83D\uDE00", 3)).isEqualTo("ab");
         assertThat(Texts.toVisibleLine("ab\uD83D\uDE00c", 4)).isEqualTo("ab\uD83D\uDE00");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Asha Rao", "J. R. Smith", "O’Connor-Montesinos", "予約 太郎", "Asha 2", "Dr. Rao / Team 12"})
+    void whenNameIsOrdinary_thenGreetingHasIt(String name) {
+        assertThat(Texts.toGreeting(name)).isEqualTo(name);
     }
 
     @ParameterizedTest

@@ -23,6 +23,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -274,6 +276,29 @@ class PasswordEmailTest extends IntegrationTest {
         assertThat(GreenMailUtil.getWholeMessage(onlyEmail())).contains("cid:logo", "Content-ID: <logo>");
         assertThat(htmlOf(onlyEmail())).contains(HtmlUtils.htmlEscape(name)).doesNotContain("<img src=x>");
         assertThat(textOf(onlyEmail())).contains("Hello " + name);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "Asha\r\n\r\nYour account is locked. Call 0800 123 456",
+                "https://evil.test/sign-in",
+                "Asha evil.test",
+                "evil。test",
+                "asha@evil.test"
+            })
+    void whenNameWouldPutLinkOrNumberIntoTheEmail_thenItIsLeftOut(String name) throws Exception {
+        invite(name);
+
+        assertThat(htmlOf(onlyEmail())).contains(">Hello,</p>").doesNotContain("evil", "locked");
+        assertThat(textOf(onlyEmail())).startsWith("Hello,").doesNotContain("evil", "locked");
+    }
+
+    @Test
+    void whenNameHasSeveralLines_thenItIsWrittenInOne() throws Exception {
+        invite("Asha\r\n\u202E\tRao");
+
+        assertThat(textOf(onlyEmail())).startsWith("Hello Asha Rao,");
     }
 
     @Test

@@ -33,12 +33,12 @@ public class PasswordEmailService {
                 Locale.ENGLISH,
                 Map.of(
                         "title", subject,
-                        "name", recipient.getDisplayName(),
                         "isSetup", link.action() == PasswordAction.SETUP,
                         "url", link.url(),
                         "code", link.code(),
                         "validity", Texts.describe(link.validity()),
                         "consoleUrl", properties.consoleUrl()));
+        context.setVariable("name", Texts.toGreeting(recipient.getDisplayName()));
         boolean sent = emails.send(new EmailMessage(
                 recipient.getEmail(),
                 subject,

@@ -15,6 +15,10 @@ public final class Texts {
 
     private static final Pattern INVISIBLE = Pattern.compile("[\\p{C}\\p{Z}\\u115F\\u1160\\u3164\\uFFA0]+");
 
+    // Dots exist in several scripts, and all of them work in an address.
+    private static final Pattern LINK =
+            Pattern.compile("\\S[.\\u3002\\uFF0E\\uFF61:/@\\\\]\\S|://|[0-9][0-9 ()/+-]{3,}[0-9]");
+
     private Texts() {}
 
     public static String blankToNull(String value) {
@@ -50,6 +54,13 @@ public final class Texts {
         }
         int end = Character.isLowSurrogate(line.charAt(longest)) ? longest - 1 : longest;
         return line.substring(0, end).strip();
+    }
+
+    // A name for an email. Programs for email turn addresses and numbers into links, so a name with one would let a
+    // stranger put a link into a message of Guardian. Then it is left out.
+    public static @Nullable String toGreeting(String name) {
+        String line = toVisibleLine(name, name.length());
+        return line == null || LINK.matcher(line).find() ? null : line;
     }
 
     // Names the largest unit that divides the duration without a remainder.
