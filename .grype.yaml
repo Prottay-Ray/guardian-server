@@ -1,0 +1,13 @@
+# Exceptions for the scan of the image, each with its reason. Name the version of the package, so that an exception
+# ends with the next base image.
+ignore:
+  # Needs a process with root rights that calls usermod with a text of the attacker. The image only runs Java, without
+  # root. The newest base image is older than the fix.
+  - vulnerability: CVE-2026-150246
+    package:
+      name: login
+      version: "1:4.13+dfsg1-4ubuntu3.2"
+  - vulnerability: CVE-2026-150246
+    package:
+      name: passwd
+      version: "1:4.13+dfsg1-4ubuntu3.2"

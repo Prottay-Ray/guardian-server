@@ -60,7 +60,7 @@ The versions of all libraries are locked, so every build uses the same ones and 
 
 When a library brings along a version with a vulnerability, raise it with a constraint in `build.gradle.kts`. When there is no fix, add an exception with a reason and an end date to `osv-scanner.toml`.
 
-CI also scans the finished image, with the packages of its base image, and once a week again. It fails for a vulnerability that is high or critical and has a fix. Then update the base image. An exception goes to `.grype.yaml`, with its reason.
+CI also scans the finished image, with the packages of its base image, and once a week again. It fails for a vulnerability that is high or critical and has a fix. Then update the base image. When there is no newer one yet, look up what an attacker needs. If the image cannot offer that, add an exception to `.grype.yaml` with the reason, for that version of the package only.
 
 Dependabot suggests updates once a week. It does not update `buildscript-gradle.lockfile`, so run the command above on its branch when it raises a Gradle plugin. Actions and base images are pinned to a commit or digest.
 
