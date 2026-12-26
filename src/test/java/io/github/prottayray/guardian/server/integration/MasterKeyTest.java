@@ -33,8 +33,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @TestPropertySource(properties = {"guardian.secrets.active-key-id=k2", "guardian.secrets.keys.k2=" + MasterKeyTest.K2})
 class MasterKeyTest extends IntegrationTest {
 
-    static final String K2 = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=";
-    private static final String K1 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    static final String K2 = "8aLw4o4AZwTeNihIsNiIvP4Lr1Ia/Ncu4nKcvMeF8ME=";
+    private static final String K1 = "C2JkagXsJ6josyBBnCV7AkU13xY8mecJQu/c10M7JYk=";
     private static final String KEYS = "/api/v1/master-keys";
 
     @Autowired

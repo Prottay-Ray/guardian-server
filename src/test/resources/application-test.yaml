@@ -30,5 +30,5 @@ guardian:
   secrets:
     active-key-id: k1
     keys:
-      # Test-only key: 32 zero bytes.
-      k1: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      # Test-only key: the SHA-256 of "guardian-server test key 1".
+      k1: C2JkagXsJ6josyBBnCV7AkU13xY8mecJQu/c10M7JYk=

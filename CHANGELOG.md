@@ -29,6 +29,7 @@ The first release will be 1.0.0.
 - Services that only administrators assign to projects, and that cannot disappear unnoticed while runs still need them
 - Random IDs of versions, so that a restored database never mixes up old runs and new versions
 - A limit for expensive work on flows, so that services get their configuration in time whatever people do in the console
+- A master key that is easy to guess stops the server at the start, with a message that says how to create one
 - Answers in time also when all applications start at once, for example after an outage
 - Small downloads for SDKs: compressed, and only with what the service needs. A service with 200 flows starts with 67 KB
 - Metrics in the Prometheus format, on a port of their own

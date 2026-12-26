@@ -5,20 +5,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
 import io.github.prottayray.guardian.server.properties.SecretsProperties;
+import io.github.prottayray.guardian.server.util.AesGcm;
+import io.github.prottayray.guardian.server.util.Base64Url;
+import io.github.prottayray.guardian.server.util.Hashing;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 
 class SecretEncryptionServiceTest {
 
-    private static final String KEY_1 = key((byte) 1);
-    private static final String KEY_2 = key((byte) 2);
+    private static final String KEY_1 = key("1");
+    private static final String KEY_2 = key("2");
     private static final byte[] SECRET = {1, 2, 3, 4};
-    // Written by the version before v2, for service 7 with KEY_1.
-    private static final String WITHOUT_ENVIRONMENT = "v1.k1._7HPQ48UIv2AJcqkkPYQAI0X9xlSUrFMYzDXfMrsto4";
 
     @Test
     void whenSecretIsEncrypted_thenItCanBeDecrypted() {
@@ -57,7 +60,13 @@ class SecretEncryptionServiceTest {
     void whenSecretIsFromBeforeEnvironmentsWereBound_thenItStaysReadable() {
         SecretEncryptionService encryption = encryptionWith("k1", Map.of("k1", KEY_1));
 
-        assertThat(encryption.decrypt(credential(7, 1, WITHOUT_ENVIRONMENT))).isEqualTo(SECRET);
+        byte[] payload = AesGcm.encrypt(
+                new SecretKeySpec(Base64.getDecoder().decode(KEY_1), "AES"),
+                SECRET,
+                "guardian:service:7".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(encryption.decrypt(credential(7, 1, "v1.k1." + Base64Url.encode(payload))))
+                .isEqualTo(SECRET);
     }
 
     @Test
@@ -69,6 +78,28 @@ class SecretEncryptionServiceTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    // guardian-java-sdk refuses the same ones.
+    @Test
+    void whenMasterKeyIsNotRandom_thenStartupFailsAndSaysHowToCreateOne() {
+        byte[] counting = new byte[32];
+        byte[] countingDown = new byte[32];
+        byte[] fewDifferent = new byte[32];
+        for (int index = 0; index < counting.length; index++) {
+            counting[index] = (byte) (index + 120);
+            countingDown[index] = (byte) (7 - 3 * index);
+            fewDifferent[index] = (byte) (index * index % 15);
+        }
+        for (byte[] weak : List.of(new byte[32], counting, countingDown, fewDifferent)) {
+            String encoded = Base64.getEncoder().encodeToString(weak);
+            assertThatThrownBy(() -> encryptionWith("k1", Map.of("k1", encoded)))
+                    .hasMessageContaining("Master key k1 is not random")
+                    .hasMessageContaining("openssl rand -base64 32")
+                    .hasMessageNotContaining(encoded);
+        }
+        assertThatThrownBy(() -> encryptionWith("k2", Map.of("k1", KEY_1, "k2", KEY_1)))
+                .hasMessageContaining("Two master keys are the same");
+    }
+
     private static SecretEncryptionService encryptionWith(String activeKeyId, Map<String, String> keys) {
         return new SecretEncryptionService(new MasterKeyRing(new SecretsProperties(activeKeyId, keys, List.of())));
     }
@@ -77,9 +108,8 @@ class SecretEncryptionServiceTest {
         return ServiceCredential.issue(serviceId, environmentId, ciphertext, Instant.EPOCH);
     }
 
-    private static String key(byte value) {
-        byte[] key = new byte[32];
-        Arrays.fill(key, value);
-        return Base64.getEncoder().encodeToString(key);
+    private static String key(String name) {
+        return Base64.getEncoder()
+                .encodeToString(HexFormat.of().parseHex(Hashing.sha256Hex(name.getBytes(StandardCharsets.UTF_8))));
     }
 }
