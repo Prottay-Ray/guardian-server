@@ -9,9 +9,9 @@ import java.util.stream.Collectors;
 final class StructureRule implements FlowRule {
 
     private static final String UNREACHABLE =
-            "The start stage cannot reach this stage. Connect an earlier stage to it, or remove it";
+            "The first stage cannot reach this stage. Connect an earlier stage to it, or remove it";
     private static final String NO_PATH =
-            "This stage cannot reach an end stage. Connect it to a next stage that leads to one";
+            "This stage cannot reach a last stage. Connect it to a next stage that leads to one";
 
     @Override
     public void check(FlowValidationContext context, IssueCollector issues) {
@@ -28,8 +28,8 @@ final class StructureRule implements FlowRule {
             issues.flowError(
                     IssueCode.START_COUNT,
                     FlowFields.CONNECTORS,
-                    "Exactly one start stage is required, and this flow has " + starts.size() + namesOf(context, starts)
-                            + ". A start stage has a connector to a next stage, and none leads to it, not even its own");
+                    "Exactly one first stage is required, and this flow has " + starts.size() + namesOf(context, starts)
+                            + ". The first stage has a connector to a next stage, and none leads to it, not even its own");
         }
     }
 
@@ -39,7 +39,7 @@ final class StructureRule implements FlowRule {
             issues.flowError(
                     IssueCode.NO_END,
                     FlowFields.CONNECTORS,
-                    "At least one end stage is required. An end stage has a connector from an earlier stage, and none "
+                    "At least one last stage is required. A last stage has a connector from an earlier stage, and none "
                             + "leads away from it, not even its own");
         } else {
             List<UUID> stranded = context.topology().unableToReach(ends);

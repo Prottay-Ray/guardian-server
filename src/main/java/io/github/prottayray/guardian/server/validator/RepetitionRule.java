@@ -14,14 +14,14 @@ final class RepetitionRule implements FlowRule {
             if (repeats && !hasSelfConnector) {
                 report(
                         stage,
-                        "The stage can happen more than once, but has no connector to itself. Set repeatMin and repeatMax "
-                                + "to 1, or connect the stage to itself",
+                        "The stage can happen more than once, but has no connector to itself. Set \"At least\" and "
+                                + "\"At most\" to 1, or connect the stage to itself",
                         issues);
             } else if (!repeats && hasSelfConnector) {
                 report(
                         stage,
-                        "The stage has a connector to itself, but can happen only once. Set repeatMax to 2 or more, or to "
-                                + "null for any number of times, or remove the connector",
+                        "The stage has a connector to itself, but can happen only once. Set \"At most\" to 2 or "
+                                + "more, or to no limit, or remove the connector",
                         issues);
             }
         }

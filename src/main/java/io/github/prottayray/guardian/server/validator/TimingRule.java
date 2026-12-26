@@ -29,8 +29,8 @@ final class TimingRule implements FlowRule {
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MIN_MS,
-                    "The start stage has no stage before it, so it cannot have a delay. Set delayMinMs to 0 and "
-                            + "delayMaxMs to null");
+                    "Time limits count from the previous stage, so the first stage cannot have any. Remove the "
+                            + "earliest and the latest time");
         }
     }
 
@@ -42,7 +42,7 @@ final class TimingRule implements FlowRule {
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MAX_MS,
-                    "The maximum delay is at most 30 days, because a run ends 30 days after it started");
+                    "The latest time is at most 30 days, because a run ends 30 days after it started");
         }
     }
 
@@ -53,16 +53,15 @@ final class TimingRule implements FlowRule {
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MIN_MS,
-                    "The run expires after \"" + source.name() + "\" before the minimum delay has passed. Lower the "
-                            + "delay, or raise the TTL of that stage");
+                    "\"" + source.name() + "\" does not keep the run until the earliest time of this stage, so no "
+                            + "request can ever come in time. Lower the earliest time, or keep the run longer there");
         } else if (validator.delayMaxMs() != null && validator.delayMaxMs() > source.ttlMs()) {
             issues.warn(
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MAX_MS,
-                    "The TTL of \"" + source.name()
-                            + "\" ends before the maximum delay, so a later request finds no run. Lower "
-                            + "the delay, or raise the TTL");
+                    "\"" + source.name() + "\" does not keep the run until the latest time of this stage, so a "
+                            + "request after that finds no run. Lower the latest time, or keep the run longer there");
         }
     }
 }

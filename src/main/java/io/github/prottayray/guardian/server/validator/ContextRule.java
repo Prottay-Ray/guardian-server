@@ -22,8 +22,8 @@ final class ContextRule implements FlowRule {
                     IssueCode.CONTEXT_NOT_PROPAGATED,
                     stage,
                     StageFields.RESOLUTION_POLICY,
-                    "A lookup finds runs through the context, which this version does not propagate. Let the client "
-                            + "send the run, or set contextPropagationEnabled to true");
+                    "A run is looked up through its context, and this flow passes none between stages. Let the client "
+                            + "send the run, or turn on \"Pass context between stages\"");
         }
         expressions.resultsOf(stage).forEach((kind, result) -> {
             if (kind == ExpressionKind.INDEX_PARAMS || result.references().contains(CelVariables.CONTEXT)) {
@@ -31,8 +31,8 @@ final class ContextRule implements FlowRule {
                         IssueCode.CONTEXT_NOT_PROPAGATED,
                         stage,
                         kind.getField(),
-                        "The context is always empty, because this version does not propagate it. Remove what uses "
-                                + "it, or set contextPropagationEnabled to true");
+                        "The context is always empty, because this flow passes none between stages. Remove what uses "
+                                + "it, or turn on \"Pass context between stages\"");
             }
         });
     }

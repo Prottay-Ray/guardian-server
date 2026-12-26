@@ -44,7 +44,7 @@ public final class DraftValidator {
                     IssueCode.INVALID_VALUE,
                     stage,
                     StageFields.NAME,
-                    "The name exceeds " + Limits.NAME_LENGTH + " characters");
+                    "The name has more than " + Limits.NAME_LENGTH + " characters");
         }
     }
 
@@ -56,13 +56,17 @@ public final class DraftValidator {
                     IssueCode.UNKNOWN_SERVICE,
                     stage,
                     StageFields.SERVICE_ID,
-                    "The service does not exist. Use the ID of an existing one");
+                    "The service does not exist. Choose another one");
         }
     }
 
     private static void checkContext(StageNode stage, IssueCollector issues) {
         if (stage.ttlMs() != null && stage.ttlMs() <= 0) {
-            issues.error(IssueCode.INVALID_VALUE, stage, StageFields.TTL_MS, "The TTL must be above 0 milliseconds");
+            issues.error(
+                    IssueCode.INVALID_VALUE,
+                    stage,
+                    StageFields.TTL_MS,
+                    "The run has to be kept for some time. Set more than 0 milliseconds");
         }
         if (stage.contextWhitelist() != null
                 && stage.contextWhitelist().stream().anyMatch(DraftValidator::isBlank)) {
@@ -70,7 +74,8 @@ public final class DraftValidator {
                     IssueCode.INVALID_VALUE,
                     stage,
                     StageFields.CONTEXT_WHITELIST,
-                    "The whitelist has an empty entry. Remove it, or use the name of a context value");
+                    "The context to keep has an entry without a name. Remove it, or enter the name of a value in the "
+                            + "context");
         }
     }
 
@@ -82,7 +87,7 @@ public final class DraftValidator {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.REQUEST_MATCHER,
-                    "A stage identifier needs an expression that says which requests are this stage, such as "
+                    "Say which requests are this stage, such as "
                             + "request.method == \"POST\" && request.path == \"/payments\"");
         }
         if (policy == null) {
@@ -90,15 +95,15 @@ public final class DraftValidator {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.RESOLUTION_POLICY,
-                    "A stage identifier needs a resolution policy. The start stage starts a new run. For the "
-                            + "others, the run is sent by the client or found by lookup");
+                    "Choose how a request finds its run. The first stage starts a new run. For the others, the run "
+                            + "is sent by the client or found by lookup");
         } else if (identifier.lookupParams() != null && !policy.usesLookup()) {
             issues.error(
                     IssueCode.INVALID_RESOLUTION,
                     stage,
                     StageFields.LOOKUP_PARAMS,
-                    "This stage does not find its run by lookup. Remove the lookup parameters, or choose "
-                            + "to find the run by lookup");
+                    "This stage does not find its run by lookup. Remove the values to look it up by, or "
+                            + "choose to find the run by lookup");
         }
     }
 
@@ -106,17 +111,14 @@ public final class DraftValidator {
         ValidatorSpec validator = stage.validator();
         if (validator.delayMinMs() < 0) {
             issues.error(
-                    IssueCode.INVALID_TIMING,
-                    stage,
-                    StageFields.DELAY_MIN_MS,
-                    "The minimum delay must not be negative");
+                    IssueCode.INVALID_TIMING, stage, StageFields.DELAY_MIN_MS, "The earliest time cannot be negative");
         }
         if (validator.delayMaxMs() != null && validator.delayMaxMs() < validator.delayMinMs()) {
             issues.error(
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MAX_MS,
-                    "The maximum delay is below the minimum delay. Raise delayMaxMs or lower delayMinMs");
+                    "The latest time is before the earliest one. Change one of them");
         }
     }
 
@@ -124,17 +126,14 @@ public final class DraftValidator {
         ValidatorSpec validator = stage.validator();
         if (validator.repeatMin() < 1) {
             issues.error(
-                    IssueCode.INVALID_REPETITION,
-                    stage,
-                    StageFields.REPEAT_MIN,
-                    "The minimum repetition must be at least 1");
+                    IssueCode.INVALID_REPETITION, stage, StageFields.REPEAT_MIN, "\"At least\" has to be 1 or more");
         }
         if (validator.repeatMax() != null && validator.repeatMax() < validator.repeatMin()) {
             issues.error(
                     IssueCode.INVALID_REPETITION,
                     stage,
                     StageFields.REPEAT_MAX,
-                    "The stage has to happen more often than it may. Raise repeatMax or lower repeatMin");
+                    "\"At most\" is lower than \"At least\". Change one of them");
         }
     }
 

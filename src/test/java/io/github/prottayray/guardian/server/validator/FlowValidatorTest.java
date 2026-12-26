@@ -93,11 +93,11 @@ class FlowValidatorTest {
         assertThat(messages(repeating))
                 .singleElement()
                 .asString()
-                .contains("Set repeatMin and repeatMax to 1, or connect the stage to itself");
+                .contains("Set \"At least\" and \"At most\" to 1, or connect the stage to itself");
         assertThat(messages(withConnector(valid, INITIATE, INITIATE)))
                 .singleElement()
                 .asString()
-                .contains("Set repeatMax to 2 or more", "or remove the connector");
+                .contains("Set \"At most\" to 2 or more", "or remove the connector");
         assertThat(messages(withoutStorage))
                 .singleElement()
                 .asString()
@@ -191,7 +191,7 @@ class FlowValidatorTest {
                 .satisfies(issue -> {
                     assertThat(issue.code()).isEqualTo(IssueCode.INVALID_STORAGE);
                     assertThat(issue.field()).isEqualTo("ttlMs");
-                    assertThat(issue.message()).contains("Use server-side storage");
+                    assertThat(issue.message()).contains("use server-side storage");
                 });
     }
 

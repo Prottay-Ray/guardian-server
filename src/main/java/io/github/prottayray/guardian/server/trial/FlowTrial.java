@@ -60,10 +60,10 @@ public final class FlowTrial {
     private void startAfter(TrialStart start) {
         StageNode stage = progress.stage(start.stageKey())
                 .filter(known -> !progress.endsRun(known) && RunProgress.canKeepRun(known))
-                .orElseThrow(
-                        () -> new ApiException(
-                                ErrorCode.INVALID_REQUEST,
-                                "No run can start after this stage. It needs a storage policy, a TTL and a stage that follows"));
+                .orElseThrow(() -> new ApiException(
+                        ErrorCode.INVALID_REQUEST,
+                        "No run can continue after this stage. Choose where to keep the run and for how long, and connect "
+                                + "a stage that follows"));
         runs.start(progress.moveOn(null, stage, merge(Map.of(), start.context()), now));
     }
 

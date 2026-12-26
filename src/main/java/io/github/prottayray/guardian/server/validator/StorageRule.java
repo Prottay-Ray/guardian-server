@@ -32,8 +32,8 @@ final class StorageRule implements FlowRule {
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.STORAGE_POLICY,
-                    "The run ends at this stage, so nothing is kept. Remove the TTL, the whitelist and client-side "
-                            + "storage. Server-side storage can stay, and makes the stage count exactly once. Or "
+                    "The run ends at this stage, so nothing is kept for a next one. Remove how long to keep it, the "
+                            + "context to keep and client-side storage. Server-side storage can stay, and makes the stage count exactly once. Or "
                             + "connect the stage to a next one");
         }
     }
@@ -44,7 +44,7 @@ final class StorageRule implements FlowRule {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.STORAGE_POLICY,
-                    "A storage policy is required, because another stage follows. Choose client-side storage, "
+                    "Another stage follows, so the run has to be kept until then. Choose client-side storage, "
                             + "where the client of the user keeps the run, or server-side storage, where a store of "
                             + "your services keeps it");
         }
@@ -53,8 +53,8 @@ final class StorageRule implements FlowRule {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.TTL_MS,
-                    "A TTL is required, because another stage follows. Set ttlMs to the time that the next stage "
-                            + "can take, in milliseconds");
+                    "Another stage follows, so the run has to be kept until then. Set how long to keep it, which is "
+                            + "the time that a user has for the next stage");
         }
     }
 
@@ -67,7 +67,8 @@ final class StorageRule implements FlowRule {
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.TTL_MS,
-                    "With client-side storage, the TTL is at most 24 hours. Use server-side storage for longer waits");
+                    "With client-side storage, a run is kept for at most 24 hours. Shorten the time, or use "
+                            + "server-side storage");
         }
     }
 
@@ -78,7 +79,7 @@ final class StorageRule implements FlowRule {
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.TTL_MS,
-                    "The TTL is at most 30 days, because a run ends 30 days after it started. "
+                    "A run is kept for at most 30 days, because it ends 30 days after it started. "
                             + "Keep what has to be remembered for longer in the database of your application");
         }
     }
@@ -90,8 +91,11 @@ final class StorageRule implements FlowRule {
                     IssueCode.INVALID_STORAGE,
                     stage,
                     StageFields.INDEX_PARAMS,
-                    "Index parameters require server-side storage. "
-                            + (isEnd ? "The run ends at this stage, so remove them" : "Use it, or remove them"));
+                    isEnd
+                            ? "The run ends at this stage, so nobody can look it up later. Remove the values that make it "
+                                    + "findable"
+                            : "Later stages can only look up a run in server-side storage. Use it, or remove the values "
+                                    + "that make the run findable");
         }
     }
 }

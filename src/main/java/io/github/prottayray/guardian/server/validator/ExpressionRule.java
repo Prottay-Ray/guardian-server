@@ -20,8 +20,8 @@ final class ExpressionRule implements FlowRule {
                     IssueCode.UNVERIFIED_GROUPS,
                     stage,
                     kind.getField(),
-                    "The groups are computed, so nobody can check whether they match those of other stages. Write them "
-                            + "as {\"name\": [value]} if you can");
+                    "The names of these groups are only known when a request arrives, so nobody can check now whether "
+                            + "they match those of other stages. Write them as {\"name\": [value]} if you can");
         }
     }
 }

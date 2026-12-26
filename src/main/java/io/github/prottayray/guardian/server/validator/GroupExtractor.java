@@ -23,7 +23,7 @@ final class GroupExtractor {
                 return ExpressionResult.invalid("Every group needs a name and at least one value");
             }
             if (groups.put(name, size) != null) {
-                return ExpressionResult.invalid("Group " + name + " is declared more than once");
+                return ExpressionResult.invalid("The group \"" + name + "\" is there more than once");
             }
         }
         return groups.isEmpty()

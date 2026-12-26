@@ -35,7 +35,8 @@ final class RequestReader {
         } catch (IllegalArgumentException exception) {
             throw new ApiException(
                     ErrorCode.INVALID_REQUEST,
-                    "The target or the form of a request is not encoded correctly",
+                    "The path, the query or the form of a request has a % that is not followed by two hexadecimal digits, "
+                            + "such as %20 for a space",
                     exception);
         }
     }

@@ -40,8 +40,8 @@ final class LookupRule implements FlowRule {
                     IssueCode.UNRESOLVABLE_LOOKUP,
                     stage,
                     StageFields.LOOKUP_PARAMS,
-                    "The lookup cannot find a run after " + names + ". That needs server-side storage and index "
-                            + "parameters there, with a group that has the same name and number of values as one here");
+                    "The lookup cannot find a run after " + names + ". Use server-side storage there, and make the "
+                            + "run findable by a group with the same name and as many values as one here");
         }
     }
 

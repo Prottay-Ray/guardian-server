@@ -30,6 +30,7 @@ final class DuplicateMatcherRule implements FlowRule {
                         IssueCode.AMBIGUOUS_MATCHER,
                         stage,
                         StageFields.REQUEST_MATCHER,
-                        "Another stage of this service has the same matcher; only the run's state tells them apart"));
+                        "Another stage of this service accepts the same requests. Only what already happened in the run "
+                                + "tells them apart, so check that this is meant"));
     }
 }

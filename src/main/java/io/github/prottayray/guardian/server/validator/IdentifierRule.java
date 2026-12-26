@@ -15,7 +15,7 @@ final class IdentifierRule implements FlowRule {
                         IssueCode.REQUIRED,
                         stage,
                         StageFields.IDENTIFIER,
-                        "A stage identifier is required. It says which requests are this stage, and how to find their run");
+                        "Say which requests are this stage, and how to find their run");
             } else {
                 checkInitialization(stage, context.topology().isStart(stage.stageKey()), issues);
                 checkLookupPresence(stage, issues);
@@ -31,9 +31,9 @@ final class IdentifierRule implements FlowRule {
                     stage,
                     StageFields.RESOLUTION_POLICY,
                     initializes
-                            ? "Only the start stage can start a new run. Here, the run is sent by the client or found by "
+                            ? "Only the first stage can start a new run. Here, the run is sent by the client or found by "
                                     + "lookup"
-                            : "The start stage must start a new run, because none exists before it");
+                            : "The first stage must start a new run, because none exists before it");
         }
     }
 
@@ -44,8 +44,8 @@ final class IdentifierRule implements FlowRule {
                     IssueCode.REQUIRED,
                     stage,
                     StageFields.LOOKUP_PARAMS,
-                    "Finding the run by lookup requires lookup parameters, such as {\"payment\": "
-                            + "[request.body.paymentId]}. Without them, only the client can send it");
+                    "Finding the run by lookup needs the values to look it up by, such as {\"payment\": "
+                            + "[request.body.paymentId]}. Without them, let the client send the run");
         }
     }
 }

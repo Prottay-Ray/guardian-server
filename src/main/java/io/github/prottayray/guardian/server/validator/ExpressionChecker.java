@@ -46,7 +46,7 @@ public final class ExpressionChecker {
 
     static ExpressionResult check(ExpressionKind kind, String source) {
         if (source.length() > Limits.EXPRESSION_LENGTH) {
-            return ExpressionResult.invalid("The expression exceeds " + Limits.EXPRESSION_LENGTH + " characters");
+            return ExpressionResult.invalid("The expression has more than " + Limits.EXPRESSION_LENGTH + " characters");
         }
         try {
             CelAbstractSyntaxTree ast = COMPILERS.get(kind).compile(source).getAst();
