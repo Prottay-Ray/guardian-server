@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
-// Empty when Redis does not answer, because a list of flows is still useful then.
+// Empty when Redis does not answer, because what the database knows is still useful then.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -29,7 +29,7 @@ public class InstanceReportService {
             if (!DataFailures.isOutage(exception)) {
                 throw exception;
             }
-            log.error("Listed flows without saying whether they work. {}", DataFailures.describe(exception));
+            log.error("Answered without saying what works in the instances. {}", DataFailures.describe(exception));
             return Optional.empty();
         }
     }

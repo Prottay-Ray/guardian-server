@@ -1,15 +1,12 @@
 package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Flow;
-import io.github.prottayray.guardian.server.entity.FlowSetting;
 import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.ProjectManager;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
-import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
 import io.github.prottayray.guardian.server.repository.ProjectRepository;
 import io.github.prottayray.guardian.server.repository.ProjectServiceAssignmentRepository;
-import io.github.prottayray.guardian.server.repository.VersionDeliveryRepository;
 import io.github.prottayray.guardian.server.responsedto.ServiceFlowResponse;
 import io.github.prottayray.guardian.server.responsedto.ServiceFlowSettingResponse;
 import io.github.prottayray.guardian.server.responsedto.ServiceProjectResponse;
@@ -23,16 +20,15 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /*
  * Says who uses a service. A flow can block requests of its services, so everybody who works with a service finds out
- * which flows do that and whom to ask, also when they cannot open these flows.
+ * which flows do that and whom to ask, also when they cannot open these flows. It runs outside of a transaction, so
+ * that a slow Redis keeps no database connection.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class ServiceOverviewService {
 
     private static final int MANAGERS = 3;
@@ -43,8 +39,7 @@ public class ServiceOverviewService {
     private final ProjectMemberRepository members;
     private final ProjectServiceAssignmentRepository assignments;
     private final FlowRepository flows;
-    private final FlowSettingRepository settings;
-    private final VersionDeliveryRepository deliveries;
+    private final ServiceFlowSettingService settings;
 
     public ServiceUsageResponse findUsage(long serviceId, Caller caller) {
         serviceAccess.requireVisible(serviceId, caller);
@@ -67,11 +62,7 @@ public class ServiceOverviewService {
 
     // By the ID of their project.
     private Map<Long, List<ServiceFlowResponse>> findFlows(long serviceId, Caller caller) {
-        Map<Long, List<FlowSetting>> settingsByFlow =
-                settings
-                        .findByIdInOrderByEnvironmentIdAscIdAsc(deliveries.findSettingIdsWithService(serviceId))
-                        .stream()
-                        .collect(Collectors.groupingBy(FlowSetting::getFlowId));
+        Map<Long, List<ServiceFlowSettingResponse>> settingsByFlow = settings.find(serviceId);
         List<Flow> users = flows.findAllById(settingsByFlow.keySet()).stream()
                 .sorted(Comparator.comparing(Flow::getName).thenComparing(Flow::getId))
                 .toList();
@@ -106,17 +97,8 @@ public class ServiceOverviewService {
     }
 
     private static ServiceFlowResponse toResponse(
-            Flow flow, boolean isVisible, List<FlowSetting> settings, List<String> managers) {
+            Flow flow, boolean isVisible, List<ServiceFlowSettingResponse> settings, List<String> managers) {
         return new ServiceFlowResponse(
-                flow.getId(),
-                flow.getName(),
-                isVisible,
-                settings.stream()
-                        .map(setting -> new ServiceFlowSettingResponse(
-                                setting.getEnvironmentId(),
-                                setting.getState().audienceIds(),
-                                setting.getEnforcementMode()))
-                        .toList(),
-                isVisible ? List.of() : managers);
+                flow.getId(), flow.getName(), isVisible, settings, isVisible ? List.of() : managers);
     }
 }

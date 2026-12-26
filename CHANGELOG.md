@@ -32,7 +32,7 @@ The first release will be 1.0.0.
 - Configuration for SDKs also while Redis is down, without waiting for it
 - A Redis that comes back at another address is found within seconds
 - All flows that use a service, also those that somebody cannot open, with the Managers to ask
-- A warning when a service only monitors a flow that should block, by its own configuration
+- A warning when a service only monitors a flow that should block, by its own configuration, also in the list of what uses the service
 - Whether instances that cannot use a version go on with an older one, or refuse requests now, for each flow in the list
 - A master key that is easy to guess stops the server at the start, with a message that says how to create one
 - Refused requests of SDKs cannot fill the log

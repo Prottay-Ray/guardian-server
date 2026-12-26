@@ -225,7 +225,7 @@ class FlowHealthTest extends FlowIntegrationTest {
             assertThat(flow.health()).isNull();
         });
         assertThat(output)
-                .contains("Listed flows without saying whether they work. ")
+                .contains("Answered without saying what works in the instances. ")
                 .doesNotContain("\tat ");
     }
 

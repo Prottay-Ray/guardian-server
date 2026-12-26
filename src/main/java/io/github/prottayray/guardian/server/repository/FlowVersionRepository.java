@@ -1,11 +1,11 @@
 package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.FlowVersion;
+import io.github.prottayray.guardian.server.model.VersionReference;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Limit;
@@ -42,8 +42,11 @@ public interface FlowVersionRepository extends JpaRepository<FlowVersion, Long> 
                         .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).intValue()));
     }
 
-    @Query("select v.randomId from FlowVersion v where v.flowId = :flowId and v.randomId in :randomIds")
-    Set<UUID> findRandomIdsOfFlow(long flowId, Collection<UUID> randomIds);
+    @Query("""
+            select new io.github.prottayray.guardian.server.model.VersionReference(v.randomId, v.flowId)
+            from FlowVersion v where v.randomId in :randomIds
+            """)
+    List<VersionReference> findReferences(Collection<UUID> randomIds);
 
     boolean existsByFlowId(long flowId);
 }

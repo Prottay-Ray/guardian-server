@@ -7,6 +7,8 @@ import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.KnownFlow;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.model.VersionReference;
+import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.InstanceStateRepository;
 import io.github.prottayray.guardian.server.repository.SdkInstanceRepository;
 import java.util.Collection;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +32,7 @@ public class AffectedInstanceService {
     private final SdkInstanceService instances;
     private final SdkInstanceRepository snapshots;
     private final InstanceStateRepository states;
+    private final FlowVersionRepository versions;
 
     public List<SdkInstance> find(ServiceEnvironment place, List<FlowSetting> settings, FlowSetting setting) {
         return select(instances.findConnected(place), settings, setting);
@@ -55,6 +59,25 @@ public class AffectedInstanceService {
                 states.find(place, found.stream().map(SdkInstance::id).toList());
         log.debug("{} of {} instances of {} told their state", reported.size(), found.size(), place);
         return reported;
+    }
+
+    public int countMonitoring(long flowId, List<InstanceState> reported) {
+        Map<UUID, Long> flowIds = findMonitoredFlowIds(reported);
+        return (int) reported.stream()
+                .filter(state ->
+                        state.monitoredVersionIds().stream().map(flowIds::get).anyMatch(Long.valueOf(flowId)::equals))
+                .count();
+    }
+
+    // By the random IDs of the versions that instances only monitor, by their own configuration.
+    public Map<UUID, Long> findMonitoredFlowIds(Collection<InstanceState> states) {
+        Set<UUID> versionIds = states.stream()
+                .flatMap(state -> state.monitoredVersionIds().stream())
+                .collect(Collectors.toSet());
+        return versionIds.isEmpty()
+                ? Map.of()
+                : versions.findReferences(versionIds).stream()
+                        .collect(Collectors.toMap(VersionReference::randomId, VersionReference::flowId));
     }
 
     private static boolean hasNoSettingOfItsOwn(@Nullable String audienceId, List<FlowSetting> settings) {

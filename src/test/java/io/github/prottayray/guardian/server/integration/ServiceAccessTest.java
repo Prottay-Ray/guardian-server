@@ -88,7 +88,7 @@ class ServiceAccessTest extends FlowIntegrationTest {
         assertThat(another.path("visible").asBoolean()).isFalse();
         assertThat(another.path("flows").toString())
                 .isEqualTo(("[{\"id\":%d,\"name\":\"Refunds\",\"visible\":false,\"settings\":[{\"environmentId\":2,"
-                                + "\"audienceIds\":[\"team-a\"],\"enforcementMode\":\"ENFORCE\"}],"
+                                + "\"audienceIds\":[\"team-a\"],\"enforcementMode\":\"ENFORCE\",\"monitoredByService\":false}],"
                                 + "\"managers\":[\"asha Ode\",\"Ben Ito\",\"Cai Lum\"]}]")
                         .formatted(foreignFlow));
         JsonNode main = seen.json().path("projects").get(1);
@@ -111,8 +111,9 @@ class ServiceAccessTest extends FlowIntegrationTest {
         // This audience uses a version without the service.
         publish(finalizeNextVersion(flowId, BookingFlow.graph(createService("payments"))), STAGING, "team-a");
         assertThat(usage().toString())
-                .contains("\"settings\":[{\"environmentId\":1,\"audienceIds\":[],\"enforcementMode\":\"MONITOR\"},"
-                        + "{\"environmentId\":2,\"audienceIds\":[],\"enforcementMode\":\"MONITOR\"}]");
+                .contains(
+                        "\"settings\":[{\"environmentId\":1,\"audienceIds\":[],\"enforcementMode\":\"MONITOR\",\"monitoredByService\":false},"
+                                + "{\"environmentId\":2,\"audienceIds\":[],\"enforcementMode\":\"MONITOR\",\"monitoredByService\":false}]");
 
         switchOff(flowId);
         assertThat(usage().findValuesAsString("environmentId")).containsExactly("2");

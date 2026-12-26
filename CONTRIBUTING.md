@@ -110,6 +110,8 @@ People paste real requests. So nothing in `trial` stores or logs anything, and r
 
 `FlowHealthService` waits for PostgreSQL and Redis as often for a hundred flows as for one: it needs a fixed number of queries, and sends all commands of Redis together in `InstanceReportRepository`. It runs outside of a transaction, so that a slow Redis keeps no database connection. When Redis does not answer, the list says that nothing is known.
 
+`MonitoredSettingService` does the same for all flows that use one service, with one query more. `ServiceUsageTest` counts the queries.
+
 ## Without Redis
 
 SDKs get their flows also while Redis is down, because Guardian must never be the reason why an application fails. `RedisOutageService` knows whether Redis works.

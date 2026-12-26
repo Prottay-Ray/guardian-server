@@ -102,18 +102,12 @@ public class PublicationWarningService {
     // Instances say this about the versions that they have, so nothing is known before the first publication.
     private Optional<PublicationWarningResponse> warnAboutMonitoring(
             ManagedService service, long flowId, List<InstanceState> states) {
-        Set<UUID> monitored = states.stream()
-                .flatMap(state -> state.monitoredVersionIds().stream())
-                .collect(Collectors.toSet());
-        Set<UUID> ofFlow = monitored.isEmpty() ? Set.of() : versions.findRandomIdsOfFlow(flowId, monitored);
         return warn(
                 InstanceProblem.MONITORED_BY_SERVICE,
                 service.getName() + " only monitors this flow, by its own configuration. So its requests are not "
                         + "blocked, also when the flow is enforced",
                 service,
-                (int) states.stream()
-                        .filter(state -> state.monitoredVersionIds().stream().anyMatch(ofFlow::contains))
-                        .count());
+                instances.countMonitoring(flowId, states));
     }
 
     private static Optional<PublicationWarningResponse> warn(
