@@ -62,13 +62,16 @@ public class VersionDeliveryRepository {
             """;
     private final JdbcClient jdbc;
 
+    // Looks up each random ID by itself. With a join, PostgreSQL reads all versions of all flows for them.
     public List<DeliveredFlow> findFlows(SdkIdentity caller) {
         List<DeliveredFlow> flows = prepare(caller, DELIVERED + """
                         select f.id, f.project_id, f.name, s.enabled, s.enforcement_mode, used.effective_at,
                           published.random_id published_id, previous.random_id previous_id, versions.random_ids
                         from (
-                            select d.flow_id, array_agg(v.random_id order by v.id desc) random_ids
-                            from delivered d join flow_version v on v.id = d.flow_version_id
+                            select d.flow_id, array_agg(
+                              (select v.random_id from flow_version v where v.id = d.flow_version_id)
+                              order by d.flow_version_id desc) random_ids
+                            from delivered d
                             group by d.flow_id) versions
                           join flow f on f.id = versions.flow_id
                         """ + SETTING_OF_CALLER + """

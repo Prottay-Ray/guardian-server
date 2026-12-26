@@ -96,6 +96,8 @@ Measured with one server with 1 CPU and 768 MB, next to its PostgreSQL and Redis
 
 So one server loads new versions for about 100 instances a second. A new version is used after 60 seconds, and instances notice it within 30. Plan one server for every 3,000 instances that can get a new version at the same time, and at least two so that one can fail. PostgreSQL needs more than a server does: it used up to 2.5 CPUs at 600 requests a second.
 
+The flows of other services hardly count. For a service with 20 flows, the query behind the settings takes about 2 ms, whether the environment has 100 or 1,000 flows with 10 versions each that runs still use.
+
 ### Updates
 
 Start new instances first and stop the old ones when the new ones are ready. Both releases can run at the same time: a new release only adds to the database what the previous one can ignore. So you can also go back to the previous release, without restoring the database.
