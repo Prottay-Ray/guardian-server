@@ -265,6 +265,34 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenTableOfVersionsOrHistoryIsEmptied_thenItIsRejected() {
+        for (String table : List.of(
+                "stage",
+                "stage_connector",
+                "stage_identifier",
+                "stage_validator",
+                "flow_publication",
+                "flow_version",
+                "flow",
+                "service")) {
+            assertRejected("truncate " + table + " cascade", "is never emptied");
+        }
+    }
+
+    @Test
+    void whenArchivedFlowIsSwitchedOn_thenItIsRejected() {
+        finish(versionA);
+        jdbc.sql(setting(versionA, WHOLE)).update();
+        String archive = "update flow set status = 'ARCHIVED' where id = " + flowA;
+        jdbc.sql("update flow_setting set enabled = true").update();
+        assertRejected(archive, "cannot be switched on");
+
+        jdbc.sql("update flow_setting set enabled = false").update();
+        jdbc.sql(archive).update();
+        assertRejected("update flow_setting set enabled = true", "cannot be switched on");
+    }
+
+    @Test
     void whenLastSaveIsIncomplete_thenItIsRejected() {
         assertRejected("update flow_version set saved_edit_revision = 1");
         jdbc.sql("update flow_version set saved_edit_revision = 1, saved_by_session_id = gen_random_uuid()")

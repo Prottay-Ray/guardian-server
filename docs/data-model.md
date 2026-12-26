@@ -208,11 +208,13 @@ The times are stored, not calculated from the history, because a delivery has to
 
 ## What the database guarantees
 
-The server checks these rules first and explains what is wrong. The database enforces them as well, so that neither a bug nor a manual change can break them.
+The server checks these rules first and explains what is wrong. The database enforces them as well, so that a bug or a manual change does not break them by accident. They do not stop the owner of the tables, who can switch triggers off.
 
 - An active account has a password or belongs to a person at the identity provider, but never both. An emergency account is an administrator with a password.
 - A finalized version, its stages and its connectors do not change. Its `random_id` is never used again.
 - Entries of the history are neither changed nor deleted.
+- `TRUNCATE` is refused for the tables of versions, of the history and of the audit log, also when it would only get there from another table.
+- An archived flow is switched off everywhere.
 - A setting only refers to a finalized version of its own flow.
 - A flow has one setting for the whole environment at most, and an audience belongs to one of its settings at most.
 - A setting is always for somebody: the whole environment or at least one audience.
