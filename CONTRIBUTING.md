@@ -134,6 +134,12 @@ Compiling and evaluating the expressions of a whole flow can keep a processor bu
 
 Compiled expressions are not kept for the next call. An ordinary flow compiles in milliseconds, and the flows that take long are too large to keep many of them in memory.
 
+## Too many requests
+
+An SDK waits 5 seconds for an answer and then asks again. When a server gets more than it can answer in this time, it works only for callers that gave up, and nobody gets an answer any more. So `RequestThreadConfig` gives requests 50 threads, and `OverloadFilter` refuses those of SDKs that waited 2 seconds for one. This is the first filter after the request log, because a refusal has to cost nearly nothing. Requests of the console are never refused, and wait less because of it.
+
+To measure this, a client has to give up after 5 seconds and try again as the SDK does. One that waits for ever does not show the problem.
+
 ## Metrics
 
 `MeterService` counts what the libraries do not. A label only takes values from a fixed list, never something that a caller sends. The names are used in the alerts of others, so they do not change.

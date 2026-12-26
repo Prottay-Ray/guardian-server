@@ -69,7 +69,7 @@ public class ErrorResponseConfig {
     private static Set<ErrorCode> errorsOfCaller(HandlerMethod handler) {
         // Only the SDK endpoints name another way to authenticate.
         if (handler.getBeanType().isAnnotationPresent(SecurityRequirement.class)) {
-            return EnumSet.of(ErrorCode.SDK_AUTHENTICATION_FAILED);
+            return EnumSet.of(ErrorCode.SDK_AUTHENTICATION_FAILED, ErrorCode.SERVER_BUSY);
         }
         return isOpen(handler)
                 ? EnumSet.of(ErrorCode.NETWORK_NOT_ALLOWED)

@@ -83,18 +83,31 @@ One limit is per instance: how many people can have a whole flow checked or trie
 
 ### Sizing
 
-Measured with one server with 1 CPU and 768 MB, next to its PostgreSQL and Redis on one computer. 20 services had 5 small flows each. So the numbers show the order of magnitude, and larger flows take longer.
+Give a server at least 2 CPUs and 768 MB, and run two of them so that one can fail. Measured with one server next to its PostgreSQL and Redis on one computer. 20 services had 5 small flows each. So the numbers show the order of magnitude, and larger flows take longer.
 
-| What instances of applications do | One server | Time to answer |
-|---|---|---|
-| Ask for the settings every 30 seconds, without a change | 12,000 instances, 400 requests a second | Mostly under 10 ms, and 95% within 0.2 seconds. Up to a second right after many instances loaded versions |
-| | 18,000 instances, 600 requests a second | The same, with little left |
-| | 24,000 instances, 800 requests a second | Too much: more than 2 seconds |
-| Load the settings and 5 new versions, all at the same moment | 300 instances | All done after 4 seconds |
-| | 1,000 instances | 11 seconds |
-| | 3,000 instances | 24 seconds |
+While nothing changes, every instance of an application asks for the settings every 30 seconds, and reports every 5 minutes what works in it:
 
-So one server loads new versions for about 100 instances a second. A new version is used after 60 seconds, and instances notice it within 30. Plan one server for every 3,000 instances that can get a new version at the same time, and at least two so that one can fail. PostgreSQL needs more than a server does: it used up to 2.5 CPUs at 600 requests a second.
+| Instances of applications | Requests a second | 1 CPU | 2 CPUs |
+|---|---|---|---|
+| 12,000 | 400 and 40 reports | 95% within 0.05 seconds | |
+| 18,000 | 600 and 60 reports | 95% within 0.2 seconds, with little left | |
+| 24,000 | 800 and 80 reports | Too much: 0.6 seconds, and up to 1.1 | 95% within 0.03 seconds |
+
+The reports are less than a fifth of the work. PostgreSQL needs about as much as the server: one CPU at 600 requests a second.
+
+The hardest moment is when all applications start at once, for example after an outage. Each loads the settings and 5 versions, and reports. An SDK waits 5 seconds for an answer and then tries again, for 10 seconds when it has saved flows, and otherwise for 30. After that, it starts with the saved flows, or not at all when it has none. So this is how long it takes until all have the current flows:
+
+| Start at the same moment | 1 CPU | 2 CPUs | 4 CPUs |
+|---|---|---|---|
+| 1,000 instances | 18 to 26 seconds | 5 seconds | 3 seconds |
+| 3,000 instances | Too much: a third to a half gets none in 30 seconds | 13 seconds | 7 seconds |
+| 1,000 instances, and Guardian itself has just started | Too much: three quarters get none in 30 seconds | 19 seconds | 8 seconds |
+
+A server that has just started is up to ten times slower, until Java has compiled what is used often. With one CPU, that takes minutes.
+
+When more requests arrive than a server can answer, those of SDKs that already waited 2 seconds get 429 `SERVER_BUSY` at once, and the SDK tries again. Otherwise the server would work for applications that gave up waiting, and hardly any would get an answer. Requests of the console are never refused for this reason. `guardian_sdk_overload_total` counts the refusals: when it grows for longer than a restart takes, add CPUs or servers.
+
+A published version is no such moment, because instances notice it at different times within 30 seconds, and use it after 60. One server with 2 CPUs loads it for about 200 instances a second.
 
 What one instance loads, for a service with flows of five stages, one of them in another service:
 
@@ -105,7 +118,7 @@ What one instance loads, for a service with flows of five stages, one of them in
 | Nothing changed | No body, 8 ms | No body, 13 ms |
 | After one publication: the settings and one version | 2 KB, 16 ms | 12 KB, 22 ms |
 
-The sizes are those of the bodies. The times are medians of 25 loads, one after the other, with server, database and SDK on one computer, so the network comes on top. Compression makes no measurable difference to them.
+The sizes are those of the bodies. The times are medians of 25 loads, one after the other, with server, database and SDK on one computer, so the network comes on top. Compression takes about a quarter of the computing time of a start, which only matters when very many start at once. Without it, 3,000 instances with 200 flows would load 1.8 GB instead of 0.2.
 
 The flows of other services hardly count. For a service with 20 flows, the query behind the settings takes about 2 ms, whether the environment has 100 or 1,000 flows with 10 versions each that runs still use.
 
@@ -395,6 +408,7 @@ There is no sign-in, so only your monitoring may reach this port. Do not publish
 | How often do services get their settings, or versions? | The same with `uri="/sdk/v1/flows"`, where the status 304 means that nothing changed, or `uri="/sdk/v1/flow-versions"` |
 | Is somebody trying passwords? | `guardian_sign_ins_total`, with the result `succeeded`, `failed`, or `rejected` after too many attempts |
 | Why are services refused? | `guardian_sdk_rejections_total`, with the reason `malformed`, `timestamp`, `service`, `credential`, `network`, `signature` or `nonce` |
+| Is one server enough? | `guardian_sdk_overload_total`: requests of SDKs that were refused because they had waited too long |
 | Do coding agents work? | `guardian_agent_calls_total`, with the result `succeeded` or `refused` |
 | Do emails go out? | `guardian_emails_total`, with the result `sent` or `failed` |
 | Are the database and Redis fast enough? | `hikaricp_connections_pending`, `hikaricp_connections_acquire_seconds`, `spring_data_repository_invocations_seconds`, `lettuce_seconds` |
@@ -616,6 +630,7 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 | `POST /sdk/v1/instance-state` | Nothing. The SDK reports [what works in the instance](#connected-instances) |
 
 - The credential decides the environment. Versions that were only published elsewhere are never returned.
+- 429 `SERVER_BUSY` means that too many requests are waiting. Send the request again after the time in `Retry-After`.
 - `X-Audience-ID` is optional. With it, the setting of this audience applies when it has its own.
 - Each flow has `enabled`, `enforcementMode` and `publishedVersionId`. A flow without a setting for the caller is not returned, and neither is one that the calling service has no stage in.
 - New runs use `publishedVersionId` from `effectiveAt` on. Until then they use `previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.

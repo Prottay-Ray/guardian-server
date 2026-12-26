@@ -175,6 +175,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "MasterKeyRing.statusOf",
             "MeterService.countAgentCall",
             "MeterService.countEmail",
+            "MeterService.countOverload",
             "MeterService.countSdkRejection",
             "MeterService.countSignIn",
             "MetricsEndpointService.isRunning",

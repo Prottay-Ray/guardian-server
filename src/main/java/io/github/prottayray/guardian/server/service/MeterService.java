@@ -7,7 +7,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PostConstruct;
 import java.util.Locale;
 import java.util.stream.Stream;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -17,10 +16,17 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class MeterService {
 
     private final MeterRegistry meters;
+    private final Counter overloads;
+
+    public MeterService(MeterRegistry meters) {
+        this.meters = meters;
+        this.overloads = Counter.builder("guardian.sdk.overload")
+                .description("Requests of SDKs that were refused because they had waited too long")
+                .register(meters);
+    }
 
     // A counter that appears with its first event hides this event from every rate.
     @PostConstruct
@@ -40,6 +46,10 @@ public class MeterService {
         sdkRejections(reason).increment();
     }
 
+    public void countOverload() {
+        overloads.increment();
+    }
+
     public void countEmail(boolean sent) {
         emails(sent).increment();
     }
@@ -51,14 +61,14 @@ public class MeterService {
     private Counter signIns(SignInResult result) {
         return Counter.builder("guardian.sign.ins")
                 .description("Attempts to sign in to the console")
-                .tag("result", lowerCase(result))
+                .tag("result", result.name().toLowerCase(Locale.ROOT))
                 .register(meters);
     }
 
     private Counter sdkRejections(SdkRejection reason) {
         return Counter.builder("guardian.sdk.rejections")
                 .description("Requests of SDKs that failed authentication")
-                .tag("reason", lowerCase(reason))
+                .tag("reason", reason.name().toLowerCase(Locale.ROOT))
                 .register(meters);
     }
 
@@ -74,9 +84,5 @@ public class MeterService {
                 .description("Tools that coding agents called")
                 .tag("result", succeeded ? "succeeded" : "refused")
                 .register(meters);
-    }
-
-    private static String lowerCase(Enum<?> value) {
-        return value.name().toLowerCase(Locale.ROOT);
     }
 }
