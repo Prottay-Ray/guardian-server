@@ -12,6 +12,9 @@ public interface ProjectServiceAssignmentRepository
 
     List<ProjectServiceAssignment> findByProjectId(long projectId);
 
+    @Query("select a.projectId from ProjectServiceAssignment a where a.serviceId = :serviceId")
+    Set<Long> findProjectIds(long serviceId);
+
     @Query("""
             select a.serviceId from ProjectServiceAssignment a
             where a.projectId = :projectId and a.serviceId in :serviceIds

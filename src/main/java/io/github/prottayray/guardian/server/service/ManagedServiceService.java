@@ -39,6 +39,7 @@ public class ManagedServiceService {
     private final ManagedServiceRepository services;
     private final ServiceUsageService usage;
     private final AccessService access;
+    private final ServiceAccessService serviceAccess;
     private final AuditService audit;
 
     public CursorPageResponse<ManagedServiceResponse> list(
@@ -47,14 +48,15 @@ public class ManagedServiceService {
             access.requireServicesOfProject(projectId, caller);
         }
         Optional<Set<Long>> projectIds =
-                projectId == null ? caller.limitedToProjects() : Optional.of(Set.of(projectId));
+                projectId == null ? serviceAccess.findProjects(caller) : Optional.of(Set.of(projectId));
         List<ManagedService> rows = services.findPage(
                 projectIds.isEmpty(), projectIds.orElse(Set.of()), page.idAfterCursor(), page.fetchLimit());
         log.debug("Listed {} services", rows.size());
         return CursorPageResponse.of(rows, page, ManagedService::getId, ManagedServiceMapper::toResponse);
     }
 
-    public ManagedServiceResponse get(long id) {
+    public ManagedServiceResponse get(long id, Caller caller) {
+        serviceAccess.requireVisible(id, caller);
         return services.findById(id)
                 .map(ManagedServiceMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException(RESOURCE));

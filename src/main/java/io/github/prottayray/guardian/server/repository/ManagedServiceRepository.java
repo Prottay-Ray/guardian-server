@@ -25,6 +25,14 @@ public interface ManagedServiceRepository extends JpaRepository<ManagedService, 
             """)
     List<ManagedService> findPage(boolean everywhere, Collection<Long> projectIds, long id, Limit limit);
 
+    @Query("""
+            select count(s) > 0 from ManagedService s
+            where s.id = :id
+              and (:everywhere = true or exists (
+                select 1 from ProjectServiceAssignment a where a.projectId in :projectIds and a.serviceId = s.id))
+            """)
+    boolean existsVisible(long id, boolean everywhere, Collection<Long> projectIds);
+
     // The services that a flow uses wherever it is switched on, but that a project may not use.
     @Query("""
             select s.name from ManagedService s

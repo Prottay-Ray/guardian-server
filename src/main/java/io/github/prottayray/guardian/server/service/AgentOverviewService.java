@@ -54,7 +54,7 @@ public class AgentOverviewService {
             if (assigned.stream().noneMatch(service -> service.serviceId() == request.serviceId())) {
                 throw new ResourceNotFoundException("Service of this project");
             }
-            connections = instances.summarize(request.serviceId());
+            connections = instances.summarize(request.serviceId(), caller);
         }
         List<EnvironmentResponse> all = environments.list().items();
         return new ServiceSetupResponse(assigned, connections, all, guide);

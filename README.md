@@ -133,10 +133,12 @@ An account is an administrator or a member. Members only see projects and flows 
 | Create and edit flows, finalize, delete drafts | | ✓ | ✓ | ✓ |
 | Publish, except to Production | | ✓ | ✓ | ✓ |
 | Publish to Production, archive and move flows, manage people | | | ✓ | ✓ |
-| Create, change and delete projects, assign services | | | ✓ | ✓ |
+| Create, change and delete projects | | | ✓ | ✓ |
+| Assign services to projects | | | | ✓ |
 | Manage accounts, services, credentials and environments, read the audit log | | | | ✓ |
 
 - `GET …/projects/{id}/members` and `…/flows/{id}/members` list the people who were added there. `…/access` lists everyone who can see the project or flow, with each reason: `ADMINISTRATOR`, `PROJECT` or `FLOW`. Both need the level Manager.
+- A flow can block requests of its services, so only administrators decide which services a project may use. Members see the services of their projects, and for each of them the names of all projects that use it. They see the flows of these projects only when they have access to them.
 - Something the caller cannot see is answered with 404. Something they can see but not change is answered with 403 and the `requiredLevel`.
 
 ## Configuration

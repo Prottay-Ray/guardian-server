@@ -10,6 +10,9 @@ public interface FlowMemberRepository extends JpaRepository<FlowMember, FlowMemb
 
     List<FlowMember> findByFlowId(long flowId);
 
+    @Query("select distinct f.projectId from FlowMember m join Flow f on f.id = m.flowId where m.userId = :userId")
+    List<Long> findProjectIds(long userId);
+
     List<FlowMember> findByUserIdAndFlowIdIn(long userId, Collection<Long> flowIds);
 
     @Query("""

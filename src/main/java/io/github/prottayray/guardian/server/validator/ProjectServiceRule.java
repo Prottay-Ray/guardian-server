@@ -13,6 +13,7 @@ final class ProjectServiceRule implements FlowRule {
                         IssueCode.SERVICE_NOT_IN_PROJECT,
                         stage,
                         StageFields.SERVICE_ID,
-                        "The service is not assigned to the project of the flow. Assign it, or choose another one"));
+                        "The project of the flow may not use this service. Choose another one, or ask an administrator to "
+                                + "assign it"));
     }
 }

@@ -88,7 +88,8 @@ public class FlowService {
         if (!missing.isEmpty()) {
             throw new ApiException(
                     ErrorCode.SERVICE_NOT_IN_PROJECT,
-                    "The flow is switched on with services that are not assigned to the other project",
+                    "The flow is switched on with services that the other project may not use. Ask an administrator to "
+                            + "assign them",
                     Map.of("services", missing));
         }
         log.info(

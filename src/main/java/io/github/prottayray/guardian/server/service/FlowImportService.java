@@ -99,8 +99,8 @@ public class FlowImportService {
         if (!missing.isEmpty()) {
             throw new ApiException(
                     ErrorCode.SERVICE_NOT_IN_PROJECT,
-                    "The project has no services with these names. Choose one of its services for each, or let a "
-                            + "manager of the project assign them",
+                    "The project has no services with these names. Choose one of its services for each, or ask an "
+                            + "administrator to assign them",
                     Map.of("services", missing));
         }
         return result;

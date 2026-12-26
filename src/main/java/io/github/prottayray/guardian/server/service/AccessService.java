@@ -84,6 +84,17 @@ public class AccessService {
         }
     }
 
+    // A flow can block requests of its services, so this decides who can do that.
+    public void requireServiceAssignment(Caller caller) {
+        caller.requirePerson();
+        if (!caller.admin()) {
+            log.debug("User {} is no administrator and cannot assign services", caller.userId());
+            throw new ApiException(
+                    ErrorCode.ACCESS_DENIED,
+                    "Only an administrator decides which services a project may use. Ask one to change it");
+        }
+    }
+
     private static void requireLevel(String resource, @Nullable AccessLevel actual, AccessLevel needed, Caller caller) {
         if (actual == null) {
             log.debug("User {} has no access to the requested {}", caller.userId(), resource);

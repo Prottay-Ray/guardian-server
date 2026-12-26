@@ -81,14 +81,20 @@ public class ProjectController {
 
     @PutMapping("/{projectId}/services/{serviceId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(operationId = "assignServiceToProject", summary = "Let the flows of a project use a service")
+    @Operation(
+            operationId = "assignServiceToProject",
+            summary = "Let the flows of a project use a service",
+            description = "Only administrators can do this, because a flow can block requests of its services.")
     void assignService(@PathVariable long projectId, @PathVariable long serviceId, Caller caller) {
         projectAssignmentService.assign(projectId, serviceId, caller);
     }
 
     @DeleteMapping("/{projectId}/services/{serviceId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(operationId = "removeServiceFromProject", summary = "Stop the flows of a project from using a service")
+    @Operation(
+            operationId = "removeServiceFromProject",
+            summary = "Stop the flows of a project from using a service",
+            description = "Only administrators can do this.")
     @ApiErrors(ErrorCode.SERVICE_IN_USE)
     void removeService(@PathVariable long projectId, @PathVariable long serviceId, Caller caller) {
         projectAssignmentService.remove(projectId, serviceId, caller);

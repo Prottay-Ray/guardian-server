@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.controller;
 
 import io.github.prottayray.guardian.server.constant.ApiPaths;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.responsedto.ServiceConnectionsResponse;
 import io.github.prottayray.guardian.server.responsedto.ServiceInstanceListResponse;
@@ -25,8 +26,8 @@ public class ServiceInstanceController {
             operationId = "getServiceConnections",
             summary = "Say in which environments a service is connected",
             description = "Also says at which address services reach this server.")
-    ServiceConnectionsResponse getConnections(@PathVariable long serviceId) {
-        return sdkInstanceService.summarize(serviceId);
+    ServiceConnectionsResponse getConnections(@PathVariable long serviceId, Caller caller) {
+        return sdkInstanceService.summarize(serviceId, caller);
     }
 
     @GetMapping(ApiPaths.SERVICE_INSTANCES)

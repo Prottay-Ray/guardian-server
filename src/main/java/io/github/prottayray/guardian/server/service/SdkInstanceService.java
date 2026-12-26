@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.Environment;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.mapper.SdkInstanceMapper;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
@@ -33,6 +34,7 @@ public class SdkInstanceService {
     private static final Duration CONNECTED = Duration.ofSeconds(90);
 
     private final ManagedServiceRepository services;
+    private final ServiceAccessService serviceAccess;
     private final EnvironmentRepository environments;
     private final SdkInstanceRepository instances;
     private final SdkProperties properties;
@@ -46,8 +48,8 @@ public class SdkInstanceService {
         log.debug("Recorded a request of {}", caller);
     }
 
-    public ServiceConnectionsResponse summarize(long serviceId) {
-        requireService(serviceId);
+    public ServiceConnectionsResponse summarize(long serviceId, Caller caller) {
+        serviceAccess.requireVisible(serviceId, caller);
         List<ServiceConnectionResponse> connections = environments.findAllByOrderByTypeAscIdAsc().stream()
                 .map(environment -> summarize(serviceId, environment))
                 .toList();

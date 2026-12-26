@@ -60,6 +60,7 @@ public class ProjectAssignmentService {
 
     public void assign(long projectId, long serviceId, Caller caller) {
         projectLocks.lockForChange(projectId, caller);
+        access.requireServiceAssignment(caller);
         if (!services.existsById(serviceId)) {
             throw new ResourceNotFoundException(SERVICE_RESOURCE);
         }
@@ -72,6 +73,7 @@ public class ProjectAssignmentService {
 
     public void remove(long projectId, long serviceId, Caller caller) {
         projectLocks.lockForChange(projectId, caller);
+        access.requireServiceAssignment(caller);
         ProjectServiceAssignment assignment = assignments
                 .findById(new ProjectServiceAssignment.Key(projectId, serviceId))
                 .orElseThrow(() -> new ResourceNotFoundException(SERVICE_RESOURCE));

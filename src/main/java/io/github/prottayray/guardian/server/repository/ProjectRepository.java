@@ -39,6 +39,8 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             """)
     List<ProjectStatistics> findStatistics(Collection<Long> ids);
 
+    List<Project> findAllByIdInOrderByNameAscIdAsc(Collection<Long> ids);
+
     Optional<Project> findByNameIgnoreCase(String name);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

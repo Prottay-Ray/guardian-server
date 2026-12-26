@@ -128,6 +128,27 @@ public class VersionDeliveryRepository {
         return deliveries;
     }
 
+    // The flows that check requests of a service now, or whose earlier versions still do for older runs.
+    public List<Long> findFlowIdsWithService(long serviceId) {
+        List<Long> flowIds = jdbc.sql("""
+                        select distinct s.flow_id
+                        from flow_setting s
+                          join flow_version_delivery d on d.flow_id = s.flow_id and d.environment_id = s.environment_id
+                            and (d.flow_version_id = s.flow_version_id
+                              or d.last_used_at > now() - make_interval(days => :days))
+                        where s.enabled and exists (
+                          select 1 from stage
+                          where stage.flow_version_id = d.flow_version_id and stage.service_id = :serviceId)
+                        order by s.flow_id
+                        """)
+                .param("days", DAYS_AFTER_LAST_USE)
+                .param("serviceId", serviceId)
+                .query(Long.class)
+                .list();
+        log.debug("Service {} is in {} flows that are switched on", serviceId, flowIds.size());
+        return flowIds;
+    }
+
     private JdbcClient.StatementSpec prepare(SdkIdentity caller, String sql) {
         return jdbc.sql(sql)
                 .param("serviceId", caller.serviceId())

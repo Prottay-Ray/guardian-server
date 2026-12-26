@@ -9,8 +9,10 @@ import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateServiceRequest;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
 import io.github.prottayray.guardian.server.responsedto.ManagedServiceResponse;
+import io.github.prottayray.guardian.server.responsedto.ServiceUsageResponse;
 import io.github.prottayray.guardian.server.security.AdminOnly;
 import io.github.prottayray.guardian.server.service.ManagedServiceService;
+import io.github.prottayray.guardian.server.service.ServiceOverviewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -34,12 +36,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class ManagedServiceController {
 
     private final ManagedServiceService managedServiceService;
+    private final ServiceOverviewService serviceOverviewService;
 
     @GetMapping
     @Operation(
             operationId = "listServices",
             summary = "List services",
-            description = "With `projectId`, only the ones that flows of this project may use.")
+            description =
+                    "Members see those of the projects and flows they were added to. With `projectId`, only the ones "
+                            + "that flows of this project may use.")
     @ApiErrors({ErrorCode.INVALID_CURSOR, ErrorCode.NOT_FOUND})
     CursorPageResponse<ManagedServiceResponse> list(
             @RequestParam(required = false) Long projectId,
@@ -50,8 +55,17 @@ public class ManagedServiceController {
 
     @GetMapping("/{id}")
     @Operation(operationId = "getService", summary = "Get a service")
-    ManagedServiceResponse get(@PathVariable long id) {
-        return managedServiceService.get(id);
+    ManagedServiceResponse get(@PathVariable long id, Caller caller) {
+        return managedServiceService.get(id, caller);
+    }
+
+    @GetMapping("/{id}/usage")
+    @Operation(
+            operationId = "getServiceUsage",
+            summary = "Say which projects use a service",
+            description = "Names all of them, but only those of their flows that the caller can see.")
+    ServiceUsageResponse getUsage(@PathVariable long id, Caller caller) {
+        return serviceOverviewService.findUsage(id, caller);
     }
 
     @PostMapping
