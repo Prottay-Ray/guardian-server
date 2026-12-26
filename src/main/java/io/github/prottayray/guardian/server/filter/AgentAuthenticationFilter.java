@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.filter;
 
+import io.github.prottayray.guardian.server.constant.AgentScopes;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.model.Caller;
@@ -29,6 +30,8 @@ public class AgentAuthenticationFilter extends OncePerRequestFilter {
 
     private final AgentAuthenticationService authenticationService;
     private final ProblemResponseWriter problemWriter;
+    // Where an agent reads how it gets a token.
+    private final String metadataAddress;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -41,7 +44,10 @@ public class AgentAuthenticationFilter extends OncePerRequestFilter {
         } catch (ApiException exception) {
             log.warn("Rejected agent request with {}", exception.getCode());
             if (exception.getCode() == ErrorCode.UNAUTHENTICATED) {
-                response.setHeader(HttpHeaders.WWW_AUTHENTICATE, SCHEME);
+                response.setHeader(
+                        HttpHeaders.WWW_AUTHENTICATE,
+                        "%s resource_metadata=\"%s\", scope=\"%s\""
+                                .formatted(SCHEME, metadataAddress, AgentScopes.ALL));
             }
             problemWriter.write(response, exception.getCode(), exception.getMessage());
             return;
@@ -61,8 +67,9 @@ public class AgentAuthenticationFilter extends OncePerRequestFilter {
                 .filter(header -> header.regionMatches(true, 0, PREFIX, 0, PREFIX.length()))
                 .map(header -> header.substring(PREFIX.length()).strip())
                 .flatMap(secret -> authenticationService.authenticate(secret, request.getRemoteAddr()))
-                .orElseThrow(() -> new ApiException(
-                        ErrorCode.UNAUTHENTICATED,
-                        "The agent token is missing, expired or revoked. Create a new one in the console"));
+                .orElseThrow(
+                        () -> new ApiException(
+                                ErrorCode.UNAUTHENTICATED,
+                                "The agent token is missing, expired or revoked. Connect again, or create a new token in the console"));
     }
 }

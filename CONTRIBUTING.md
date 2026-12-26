@@ -78,6 +78,18 @@ What does none of these, because it is not in the audit log or belongs to one pe
 
 A tool is a request record, a method of a service whose name starts with `Agent`, a file in `src/main/resources/mcp` with its schema, and an entry in `AgentTools`. Few tools that match a task work better than one for each endpoint. A tool never returns a secret or an email address, and its errors say what the agent can do next. `ToolRunner` answers every failure itself, and `CleanErrorResponse` replaces what the library says about broken messages, because it would show the agent a stack trace.
 
+### Sign-in with the browser
+
+Spring Security checks the requests of a program, as OAuth 2.1 demands. `AgentSignInFilters` puts only the parts together that Guardian needs, and `AgentAuthorizations` translates between them and three services:
+
+- `AgentClientService` decides which programs can ask, and where a person can be sent.
+- `AgentConnectionService` keeps the question, and what the person answers, in Redis for some minutes.
+- `AgentGrantService` creates the row in `agent_token` with the first token, and renews it. `AgentGrantEndingService` ends it.
+
+Everybody can send these requests. So nothing is stored before a request is valid, an error never leaves the console by itself, and Guardian only calls hosts that the deployment lists. `AgentSignInTest` and `AgentRenewalTest` have a test for each kind of misuse. After an update of Spring Security, also try it with a real agent.
+
+The previous release does not know `access_expires_at`. While it runs next to the new one, it accepts such a token for longer than an hour, but not longer than the person allowed.
+
 ## Single sign-on
 
 Spring Security talks to the provider. `SsoAccountService` alone decides which account somebody gets, before anything is stored in the session. After that, a session is the same as one with a password. `SsoTest` signs in at a real Keycloak in a container; `keycloak/guardian-realm.json` describes it, and its secrets are for tests only.

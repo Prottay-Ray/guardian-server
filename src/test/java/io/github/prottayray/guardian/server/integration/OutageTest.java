@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.prottayray.guardian.server.support.AgentClient;
+import io.github.prottayray.guardian.server.support.AgentProgram;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
@@ -62,7 +63,9 @@ class OutageTest extends FlowIntegrationTest {
                         admin.post(session(session) + "/validate", null),
                         visitor.login("admin@guardian.test", PASSWORD),
                         sdk.pull(null),
-                        agent.send("tools/list", Map.of(), Map.of())));
+                        agent.send("tools/list", Map.of(), Map.of()),
+                        visitor.get("/mcp/oauth/authorize"),
+                        visitor.post("/mcp/oauth/token", Map.of())));
 
         assertThat(responses).allSatisfy(response -> {
             assertThat(response.status()).isEqualTo(503);
@@ -96,7 +99,9 @@ class OutageTest extends FlowIntegrationTest {
         SdkClient sdk = new SdkClient(
                 anonymous(), admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT));
         ApiClient platform = anonymous();
+        AgentProgram program = new AgentProgram(anonymous());
         List<Supplier<ApiClient.Response>> calls = List.of(
+                () -> program.revoke("guardian_agent_x"),
                 () -> admin.get("/api/v1/flows"),
                 () -> admin.get("/api/v1/auth/me"),
                 () -> anonymous().login("admin@guardian.test", PASSWORD),

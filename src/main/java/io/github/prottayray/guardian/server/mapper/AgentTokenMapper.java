@@ -33,6 +33,8 @@ public final class AgentTokenMapper {
                         .filter(Objects::nonNull)
                         .sorted(Comparator.comparing(ProjectSummaryResponse::name))
                         .toList(),
+                token.isRenewable(),
+                token.clientName(),
                 token.getCreatedAt(),
                 token.getExpiresAt(),
                 token.getLastUsedAt(),

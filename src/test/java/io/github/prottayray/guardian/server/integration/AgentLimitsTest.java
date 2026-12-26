@@ -43,6 +43,7 @@ import io.github.prottayray.guardian.server.requestdto.UpdateServiceRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateUserRequest;
 import io.github.prottayray.guardian.server.responsedto.ManagedServiceResponse;
+import io.github.prottayray.guardian.server.service.AgentConnectionService;
 import io.github.prottayray.guardian.server.service.AgentTokenService;
 import io.github.prottayray.guardian.server.service.AllowedNetworkService;
 import io.github.prottayray.guardian.server.service.AuditService;
@@ -126,6 +127,22 @@ class AgentLimitsTest extends FlowIntegrationTest {
     private static final Set<String> NOT_FOR_SOMEBODY_SIGNED_IN = Set.of(
             "ActorNameService.find",
             "AgentAuthenticationService.authenticate",
+            "AgentClientDocumentService.read",
+            "AgentClientService.encode",
+            "AgentClientService.find",
+            "AgentClientService.parse",
+            "AgentClientService.readsDescriptions",
+            "AgentClientService.register",
+            "AgentConnectionService.ask",
+            "AgentConnectionService.describe",
+            "AgentConnectionService.findCode",
+            "AgentGrantEndingService.endByProgram",
+            "AgentGrantEndingService.endStolen",
+            "AgentGrantService.findBySecret",
+            "AgentGrantService.findRenewable",
+            "AgentGrantService.issue",
+            "AgentGrantService.refuse",
+            "AgentGrantService.renew",
             "AgentTokenResponseAssembler.forTokens",
             "AgentTokenResponseAssembler.toResponse",
             "AuditRetentionService.removeOldEvents",
@@ -211,6 +228,9 @@ class AgentLimitsTest extends FlowIntegrationTest {
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping") private RequestMappingHandlerMapping mappings;
+
+    @Autowired
+    private AgentConnectionService agentConnectionService;
 
     @Autowired
     private AgentTokenService agentTokenService;
@@ -396,6 +416,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
 
     private void describeRefused() {
         describeAccounts();
+        describeAgents();
         describeServicesAndEnvironments();
         describeProjects();
         describeFlows();
@@ -422,13 +443,20 @@ class AgentLimitsTest extends FlowIntegrationTest {
                         agent.userId(), new ChangePasswordRequest(PASSWORD, "another-password"), session));
         refused.put("SignInAuditService.recordSignOut", () -> signInAuditService.recordSignOut(agent));
         refused.put(
-                "AgentTokenService.create",
-                () -> agentTokenService.create(new CreateAgentTokenRequest("x", null, null, null), agent));
-        refused.put("AgentTokenService.revoke", () -> agentTokenService.revoke(tokenId, agent));
-        refused.put(
                 "AuditService.recordSeparately",
                 () -> auditService.recordSeparately(
                         AuditEntry.of(AuditAction.SIGNED_IN, memberId), AuditOrigin.current()));
+    }
+
+    private void describeAgents() {
+        refused.put(
+                "AgentTokenService.create",
+                () -> agentTokenService.create(new CreateAgentTokenRequest("x", null, null, null), agent));
+        refused.put(
+                "AgentConnectionService.approve",
+                () -> agentConnectionService.approve("x", new CreateAgentTokenRequest("x", null, null, null), agent));
+        refused.put("AgentConnectionService.deny", () -> agentConnectionService.deny("x", agent));
+        refused.put("AgentTokenService.revoke", () -> agentTokenService.revoke(tokenId, agent));
     }
 
     private void describeServicesAndEnvironments() {

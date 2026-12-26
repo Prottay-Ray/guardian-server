@@ -1,9 +1,12 @@
 package io.github.prottayray.guardian.server.entity;
 
 import io.github.prottayray.guardian.server.model.AgentAccess;
+import io.github.prottayray.guardian.server.model.AgentRefreshSecret;
+import io.github.prottayray.guardian.server.model.AgentSecret;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -55,6 +58,10 @@ public class AgentToken {
     @JdbcTypeCode(SqlTypes.INET)
     private InetAddress lastUsedAddress;
 
+    // Null for a token that the person created in the console. Otherwise the token hash is renewed every hour.
+    @Embedded
+    private AgentRenewal renewal;
+
     public AgentToken(AppUser user, String name, String tokenHash, Instant createdAt, Duration lifetime) {
         this.userId = user.getId();
         this.authenticationVersion = user.getAuthenticationVersion();
@@ -72,6 +79,29 @@ public class AgentToken {
         return this;
     }
 
+    public AgentToken renewableWith(AgentRenewal first) {
+        renewal = first;
+        return this;
+    }
+
+    public void renew(AgentSecret access, Instant accessExpiresAt, AgentRefreshSecret refresh) {
+        tokenHash = access.hash();
+        renewal = renewal.next(accessExpiresAt, refresh);
+    }
+
+    public boolean isRenewable() {
+        return renewal != null;
+    }
+
+    public @Nullable String clientName() {
+        return renewal == null ? null : renewal.getClientName();
+    }
+
+    // The agent has to renew it then. Everything it was allowed still holds.
+    public boolean isOutdatedAt(Instant now) {
+        return renewal != null && !now.isBefore(renewal.getAccessExpiresAt());
+    }
+
     public boolean isRevoked() {
         return revokedAt != null;
     }
@@ -85,7 +115,7 @@ public class AgentToken {
         return user.isActive() && user.getAuthenticationVersion() == authenticationVersion;
     }
 
-    public void revoke(long actorId, Instant now) {
+    public void revoke(@Nullable Long actorId, Instant now) {
         revokedAt = now;
         revokedBy = actorId;
     }

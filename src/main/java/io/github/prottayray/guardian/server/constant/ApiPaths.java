@@ -33,6 +33,14 @@ public final class ApiPaths {
     public static final String AGENT_TOKENS = "/api/v1/agent-tokens";
     public static final String MASTER_KEYS = "/api/v1/master-keys";
     public static final String MCP = "/mcp";
+    public static final String AGENT_CONNECTIONS = "/api/v1/agent-connections";
+    public static final String AGENT_SIGN_IN = MCP + "/oauth";
+    public static final String AGENT_AUTHORIZE = AGENT_SIGN_IN + "/authorize";
+    public static final String AGENT_TOKEN = AGENT_SIGN_IN + "/token";
+    public static final String AGENT_REVOKE = AGENT_SIGN_IN + "/revoke";
+    public static final String AGENT_REGISTER = AGENT_SIGN_IN + "/register";
+    public static final String PROTECTED_RESOURCE = "/.well-known/oauth-protected-resource";
+    public static final String AUTHORIZATION_SERVER = "/.well-known/oauth-authorization-server";
     public static final String SDK = "/sdk/v1";
     public static final String SDK_FLOWS = SDK + "/flows";
     public static final String SDK_FLOW_VERSIONS = SDK + "/flow-versions";

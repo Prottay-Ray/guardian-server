@@ -392,7 +392,8 @@ class AgentToolsTest extends FlowIntegrationTest {
         ApiClient.Response large = agent.send("tools/list", Map.of("x", "x".repeat(1_100_000)), Map.of());
 
         assertThat(missing.status()).isEqualTo(401);
-        assertThat(missing.headers().firstValue("WWW-Authenticate")).contains("Bearer");
+        assertThat(missing.headers().firstValue("WWW-Authenticate").orElseThrow())
+                .startsWith("Bearer ");
         assertThat(page.status()).isEqualTo(403);
         assertThat(large.status()).isEqualTo(413);
     }

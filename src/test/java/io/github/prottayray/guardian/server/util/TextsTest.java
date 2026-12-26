@@ -24,6 +24,16 @@ class TextsTest {
         assertThat(Texts.withoutEmails(null)).isEmpty();
     }
 
+    @Test
+    void whenStrangerChoosesName_thenItIsOneVisibleLine() {
+        assertThat(Texts.toVisibleLine(" Claude\u202E\r\n\u200BCode\u3164 ", 128))
+                .isEqualTo("Claude Code");
+        assertThat(Texts.toVisibleLine("\u200B\u2066 ", 128)).isNull();
+        assertThat(Texts.toVisibleLine(null, 128)).isNull();
+        assertThat(Texts.toVisibleLine("ab\uD83D\uDE00", 3)).isEqualTo("ab");
+        assertThat(Texts.toVisibleLine("ab\uD83D\uDE00c", 4)).isEqualTo("ab\uD83D\uDE00");
+    }
+
     @ParameterizedTest
     @CsvSource({
         "Booking, booking",

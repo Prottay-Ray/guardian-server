@@ -55,6 +55,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-session-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    // Not the starter, which would add endpoints that Guardian does not have.
+    implementation("org.springframework.security:spring-security-oauth2-authorization-server")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
     implementation("org.thymeleaf:thymeleaf")

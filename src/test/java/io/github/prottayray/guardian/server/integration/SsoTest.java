@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import io.github.prottayray.guardian.server.support.AgentProgram;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IdentityProvider;
 import io.github.prottayray.guardian.server.support.PasswordLinkClient;
@@ -350,11 +351,14 @@ class SsoTest extends SsoIntegrationTest {
                 .path("secret")
                 .asString();
         assertThat(askAsAgent(secret)).isNotEqualTo(401);
+        AgentProgram program = new AgentProgram(anonymous());
+        JsonNode tokens = program.connect(asha, Map.of());
 
         jdbc.sql("update app_user set last_login_at = now() - interval '8 days'")
                 .update();
 
         assertThat(askAsAgent(secret)).isEqualTo(401);
+        assertThat(program.refresh(tokens).status()).isEqualTo(400);
         assertThat(asha.get("/api/v1/agent-tokens").json().at("/items/0/status").asString())
                 .isEqualTo("SIGN_IN_NEEDED");
 

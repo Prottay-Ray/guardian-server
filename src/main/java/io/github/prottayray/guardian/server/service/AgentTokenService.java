@@ -48,8 +48,7 @@ public class AgentTokenService {
 
     @Transactional(readOnly = true)
     public AgentOptionsResponse options() {
-        return new AgentOptionsResponse(
-                mcp.enabled(), mcp.url().isEmpty() ? guardian.consoleUrl() + "/mcp" : mcp.url());
+        return new AgentOptionsResponse(mcp.enabled(), mcp.addressBelow(guardian.consoleUrl()));
     }
 
     @Transactional(readOnly = true)

@@ -4,6 +4,8 @@ public final class RedisKeys {
 
     public static final String PASSWORD_LINKS = "AUTH:PASSWORD_LINKS:";
     public static final String SSO_LOGOUTS = "AUTH:SSO_LOGOUTS:";
+    public static final String AGENT_REQUESTS = "AUTH:AGENT_REQUESTS:";
+    public static final String AGENT_CODES = "AUTH:AGENT_CODES:";
     public static final String RATE_LIMIT = "AUTH:RATE:";
     public static final String EDITOR_SESSION = "GUARDIAN:EDITOR:";
     public static final String EDITOR_SESSIONS_OF_USER = "GUARDIAN:EDITOR_SESSIONS:";

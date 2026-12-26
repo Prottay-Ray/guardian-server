@@ -47,6 +47,7 @@ class PropertiesTest {
                                 "guardian.sdk.timestamp-skew", "5m",
                                 "guardian.sdk.url", url,
                                 "guardian.mcp.url", url,
+                                "guardian.mcp.client-hosts", "",
                                 "guardian.audit.retention", retention)
                         .entrySet()
                         .stream()

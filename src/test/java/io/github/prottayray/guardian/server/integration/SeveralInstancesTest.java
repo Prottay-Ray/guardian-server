@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.prottayray.guardian.server.GuardianServerApplication;
 import io.github.prottayray.guardian.server.service.AuditRetentionService;
 import io.github.prottayray.guardian.server.support.AgentClient;
+import io.github.prottayray.guardian.server.support.AgentProgram;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.IdentityProvider;
@@ -30,6 +31,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
+import tools.jackson.databind.JsonNode;
 
 // Two servers with one PostgreSQL and one Redis. Every client sends each request to the one that it did not use last,
 // as behind a proxy without sticky sessions.
@@ -184,6 +186,19 @@ class SeveralInstancesTest extends SsoIntegrationTest {
 
         for (int call = 0; call < 4; call++) {
             assertThat(agent.call("find_flows", Map.of()).failed()).isFalse();
+        }
+    }
+
+    @Test
+    void whenProgramSignsInWithTheBrowser_thenEveryRequestCanGoElsewhere() {
+        ApiClient admin = signIn(EMERGENCY);
+        AgentProgram program = new AgentProgram(anonymous());
+
+        JsonNode tokens = program.connect(admin, Map.of());
+        for (int renewal = 0; renewal < 3; renewal++) {
+            tokens = program.refresh(tokens).json();
+            assertThat(program.agent(tokens).call("find_flows", Map.of()).failed())
+                    .isFalse();
         }
     }
 

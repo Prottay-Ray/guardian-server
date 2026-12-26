@@ -68,6 +68,26 @@ class ConsoleNetworkTest extends IntegrationTest {
     }
 
     @Test
+    void whenProgramComesFromOutside_thenItCannotAskToConnect() {
+        for (String path : List.of(
+                "/.well-known/oauth-protected-resource",
+                "/.well-known/oauth-authorization-server",
+                "/mcp/oauth/authorize")) {
+            assertThat(anonymous().get(path, OUTSIDE).code()).as(path).isEqualTo("NETWORK_NOT_ALLOWED");
+            assertThat(anonymous().get(path, from("203.0.113.9")).code())
+                    .as(path)
+                    .isEmpty();
+        }
+        for (String path : List.of("/register", "/token", "/revoke")) {
+            assertThat(anonymous()
+                            .send("POST", "/mcp/oauth" + path, "{}", "application/json", OUTSIDE)
+                            .code())
+                    .as(path)
+                    .isEqualTo("NETWORK_NOT_ALLOWED");
+        }
+    }
+
+    @Test
     void whenProbeComesFromOutside_thenItIsAnswered() {
         for (String probe : List.of("", "/liveness", "/readiness")) {
             assertThat(anonymous().get("/actuator/health" + probe, OUTSIDE).status())

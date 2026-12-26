@@ -78,6 +78,8 @@ public final class AuditMapper {
                 token.getName(),
                 "expiresAt",
                 token.getExpiresAt(),
+                "client",
+                token.clientName(),
                 "readOnly",
                 token.isReadOnly(),
                 "projectIds",

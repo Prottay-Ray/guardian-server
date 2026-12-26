@@ -21,6 +21,15 @@ public record AgentTokenResponse(
         boolean allProjects,
 
         List<ProjectSummaryResponse> projects,
+
+        @Schema(
+                description =
+                        "Whether the person agreed in the browser. Otherwise they created the token in the console")
+        boolean browserSignIn,
+
+        @Schema(description = "What the program calls itself, which nobody checked. Null when it said nothing")
+        @Nullable String clientName,
+
         Instant createdAt,
         Instant expiresAt,
         @Schema(description = "To the minute") @Nullable Instant lastUsedAt,

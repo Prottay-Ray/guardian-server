@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.AgentToken;
 import io.github.prottayray.guardian.server.model.ActorName;
+import jakarta.persistence.LockModeType;
 import java.net.InetAddress;
 import java.time.Instant;
 import java.util.Collection;
@@ -10,12 +11,23 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface AgentTokenRepository extends JpaRepository<AgentToken, Long> {
 
     Optional<AgentToken> findByTokenHash(String tokenHash);
+
+    // Two requests at the same time must not both renew a token.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AgentToken> findByRenewalRefreshFamilyHash(String refreshFamilyHash);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select t from AgentToken t where t.id = :id
+            """)
+    Optional<AgentToken> findLocked(long id);
 
     @Query("""
             select t from AgentToken t

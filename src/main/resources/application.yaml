@@ -155,6 +155,8 @@ guardian:
     tries-per-person: 900
     # A whole office can have one address, and everybody signs in in the morning.
     sso-attempts-per-ip: 1000
+    # The same, and every agent renews its token once an hour.
+    agent-sign-ins-per-ip: 1000
   sso:
     enabled: ${GUARDIAN_SSO_ENABLED:false}
     issuer: ${GUARDIAN_SSO_ISSUER:}
@@ -172,6 +174,7 @@ guardian:
   mcp:
     enabled: ${GUARDIAN_MCP_ENABLED:false}
     url: ${GUARDIAN_MCP_URL:}
+    client-hosts: ${GUARDIAN_MCP_CLIENT_HOSTS:}
   metrics:
     port: ${GUARDIAN_METRICS_PORT:0}
   audit:

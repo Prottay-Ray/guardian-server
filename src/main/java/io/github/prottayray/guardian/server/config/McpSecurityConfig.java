@@ -3,6 +3,9 @@ package io.github.prottayray.guardian.server.config;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.filter.AgentAuthenticationFilter;
 import io.github.prottayray.guardian.server.filter.ConsoleNetworkFilter;
+import io.github.prottayray.guardian.server.model.AgentAddresses;
+import io.github.prottayray.guardian.server.properties.GuardianProperties;
+import io.github.prottayray.guardian.server.properties.McpProperties;
 import io.github.prottayray.guardian.server.properties.NetworkProperties;
 import io.github.prottayray.guardian.server.security.ProblemResponseWriter;
 import io.github.prottayray.guardian.server.service.AgentAuthenticationService;
@@ -22,10 +25,16 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 public class McpSecurityConfig {
 
     @Bean
+    AgentAddresses agentAddresses(McpProperties mcp, GuardianProperties guardian) {
+        return new AgentAddresses(mcp.addressBelow(guardian.consoleUrl()));
+    }
+
+    @Bean
     @Order(1)
     SecurityFilterChain mcpSecurity(
             HttpSecurity http,
             AgentAuthenticationService authenticationService,
+            AgentAddresses addresses,
             NetworkProperties networks,
             ProblemResponseWriter problemWriter) {
         return http.securityMatcher(ApiPaths.MCP)
@@ -38,7 +47,8 @@ public class McpSecurityConfig {
                 .addFilterBefore(
                         new ConsoleNetworkFilter(networks.consoleNetworks(), problemWriter), AuthorizationFilter.class)
                 .addFilterBefore(
-                        new AgentAuthenticationFilter(authenticationService, problemWriter), AuthorizationFilter.class)
+                        new AgentAuthenticationFilter(authenticationService, problemWriter, addresses.metadata()),
+                        AuthorizationFilter.class)
                 .build();
     }
 }

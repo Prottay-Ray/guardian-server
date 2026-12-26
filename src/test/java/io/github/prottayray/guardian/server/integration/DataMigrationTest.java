@@ -39,6 +39,8 @@ class DataMigrationTest extends IntegrationTest {
         insertSettings();
         migrate("15");
         insertAuditEvents();
+        migrate("18");
+        insertAgentTokens();
         migrate("latest");
     }
 
@@ -64,6 +66,23 @@ class DataMigrationTest extends IntegrationTest {
                         insert into audit_event (action, actor_type, actor_id, object_type, changes)
                         values ('DRAFT_SAVED', 'AGENT', 1, 'FLOW', '[]')
                         """).update()).hasMessageContaining("ck_audit_event_agent");
+    }
+
+    @Test
+    void whenDataIsMigrated_thenTokensOfAgentsStayAndCanOnlyBeRenewedWhenComplete() {
+        assertThat(
+                        rows(
+                                "select id, revoked_by from agent_token where client_id_hash is null and revoked_at is not null"))
+                .containsExactly(Map.of("id", 2L, "revoked_by", 1L));
+        assertThat(old.sql("update agent_token set revoked_at = now() where id = 1")
+                        .update())
+                .isEqualTo(1);
+        assertThatThrownBy(() -> old.sql("update agent_token set revoked_at = null where id = 2")
+                        .update())
+                .hasMessageContaining("agent_token_revoked_check");
+        assertThatThrownBy(() -> old.sql("update agent_token set access_expires_at = now() where id = 1")
+                        .update())
+                .hasMessageContaining("agent_token_browser_check");
     }
 
     @Test
@@ -231,6 +250,15 @@ class DataMigrationTest extends IntegrationTest {
                           (1, 2, 1, null, null, null, null, 2, '{b}', 'MONITOR', true)
                         """)
                 .forEach(sql -> old.sql(sql).update());
+    }
+
+    private void insertAgentTokens() {
+        old.sql("""
+                        insert into agent_token (user_id, name, token_hash, authentication_version, read_only,
+                          all_projects, created_at, expires_at, revoked_at, revoked_by) values
+                          (1, 'Laptop', repeat('a', 64), 0, false, true, now(), now() + interval '1 day', null, null),
+                          (1, 'Old', repeat('b', 64), 0, false, true, now(), now() + interval '1 day', now(), 1)
+                        """).update();
     }
 
     private void insertData() {

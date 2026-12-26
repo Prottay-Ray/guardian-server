@@ -36,7 +36,7 @@ public class AgentAuthenticationService {
     public Optional<Caller> authenticate(String secret, String address) {
         Instant now = clock.instant();
         return tokens.findByTokenHash(new AgentSecret(secret).hash())
-                .filter(token -> !token.isRevoked() && !token.isExpiredAt(now))
+                .filter(token -> !token.isRevoked() && !token.isExpiredAt(now) && !token.isOutdatedAt(now))
                 .flatMap(token -> users.findById(token.getUserId())
                         .filter(token::belongsTo)
                         .filter(person -> !policy.mustSignInAgain(person))

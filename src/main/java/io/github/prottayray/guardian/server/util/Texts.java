@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 public final class Texts {
 
@@ -11,6 +12,8 @@ public final class Texts {
 
     private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
     private static final Pattern OTHER_CHARACTERS = Pattern.compile("[^a-z0-9]+");
+
+    private static final Pattern INVISIBLE = Pattern.compile("[\\p{C}\\p{Z}\\u115F\\u1160\\u3164\\uFFA0]+");
 
     private Texts() {}
 
@@ -34,6 +37,19 @@ public final class Texts {
     // For names that people have to tell apart.
     public static String toComparable(String name) {
         return name.strip().toLowerCase(Locale.ROOT);
+    }
+
+    // For a name that a stranger chose. Without characters that nobody sees, or that turn the text around them.
+    public static @Nullable String toVisibleLine(@Nullable String value, int longest) {
+        if (value == null) {
+            return null;
+        }
+        String line = INVISIBLE.matcher(value).replaceAll(" ").strip();
+        if (line.length() <= longest) {
+            return blankToNull(line);
+        }
+        int end = Character.isLowSurrogate(line.charAt(longest)) ? longest - 1 : longest;
+        return line.substring(0, end).strip();
     }
 
     // Names the largest unit that divides the duration without a remainder.

@@ -6,5 +6,7 @@ public enum SystemPart {
     SERVER_START,
     // What the identity provider says about somebody who signs in.
     IDENTITY_PROVIDER,
+    // The sign-in of coding agents, which ends a token when somebody uses a stolen part of it.
+    AGENT_SIGN_IN,
     SCHEDULE
 }

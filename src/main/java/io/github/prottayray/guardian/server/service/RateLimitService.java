@@ -45,7 +45,7 @@ public class RateLimitService {
 
     private int limitOf(RateLimitedAction action, RateLimitScope scope) {
         if (scope == RateLimitScope.IP) {
-            return action == RateLimitedAction.SSO ? properties.ssoAttemptsPerIp() : properties.attemptsPerIp();
+            return limitPerAddress(action);
         }
         if (scope == RateLimitScope.AGENT_TOKEN) {
             return properties.requestsPerAgent();
@@ -56,6 +56,13 @@ public class RateLimitService {
         return action == RateLimitedAction.FORGOT_PASSWORD
                 ? properties.requestedEmailsPerAccount()
                 : properties.attemptsPerAccount();
+    }
+
+    private int limitPerAddress(RateLimitedAction action) {
+        if (action == RateLimitedAction.SSO) {
+            return properties.ssoAttemptsPerIp();
+        }
+        return action == RateLimitedAction.AGENT_SIGN_IN ? properties.agentSignInsPerIp() : properties.attemptsPerIp();
     }
 
     private static String keyOf(RateLimitScope scope, String subject) {

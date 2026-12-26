@@ -159,6 +159,7 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_API_DOCS_ENABLED` | `false` | Serves the [description of the API](#api) |
 | `GUARDIAN_MCP_ENABLED` | `false` | Lets [coding agents](#coding-agents) connect |
 | `GUARDIAN_MCP_URL` | `/mcp` below the console | Where coding agents reach Guardian, when that is another address |
+| `GUARDIAN_MCP_CLIENT_HOSTS` | empty | Hosts that may describe programs for the [sign-in with the browser](#sign-in-of-coding-agents), for example `claude.ai` |
 
 While PostgreSQL or Redis does not answer, Guardian answers 503 within a few seconds and works again by itself afterwards. Nothing has to be restarted. A parameter in `GUARDIAN_DB_URL`, such as `?socketTimeout=10`, replaces the timeout that Guardian sets. It then also applies to migrations.
 
@@ -287,7 +288,7 @@ The audit log answers who did what, when, and from where. It covers sign-ins, al
 - An entry can be understood years later. Entries about settings have the number of the version, and what was deleted keeps its last name.
 - It contains no password, token or secret, and no email address. For descriptions and the names of people it says that they changed, but not what they were. The address of the client is kept, because it says from where something was done. Check with your rules on personal data how long that is allowed.
 - When single sign-on is on, a sign-in with an emergency account is recorded as `EMERGENCY_SIGNED_IN`. What the provider decides, such as a role, has the `actorType` `SYSTEM`.
-- For `SYSTEM`, `systemPart` says which part of Guardian acted: `SERVER_START` created an administrator from the variables, `IDENTITY_PROVIDER` did what the provider said, and `SCHEDULE` removed old entries. It is null in entries of earlier versions.
+- For `SYSTEM`, `systemPart` says which part of Guardian acted: `SERVER_START` created an administrator from the variables, `IDENTITY_PROVIDER` did what the provider said, `AGENT_SIGN_IN` ended the token of a coding agent because somebody used a stolen part of it, and `SCHEDULE` removed old entries. It is null in entries of earlier versions.
 - `objectDeleted` says that the object does not exist any more.
 - Up to 500 failed sign-ins to existing accounts are recorded per hour, and up to 100 with an address that does not exist. After that, one entry says that others are missing. The address that somebody entered is not kept, because it could be a password in the wrong field.
 - `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`, with the `agentTokenId`) and from what Guardian did itself (`SYSTEM`).
@@ -297,7 +298,10 @@ The audit log answers who did what, when, and from where. It covers sign-ins, al
 
 A coding agent such as Claude Code can read, write and publish flows for a person. It uses the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp`, which is off unless `GUARDIAN_MCP_ENABLED=true`. When it is switched off again, all tokens stop working at once.
 
-Every person creates a token for their agent in the console, or with `POST /api/v1/agent-tokens`. The token goes into the configuration of the agent as the header `Authorization: Bearer <token>`.
+An agent gets its token in one of two ways:
+
+- **With the browser.** The agent only needs the address. It opens the console, where its person signs in and decides what it may do. For Claude Code, that is `claude mcp add --transport http guardian https://guardian.example.com/mcp`, and then `claude mcp login guardian`. See [Sign-in of coding agents](#sign-in-of-coding-agents).
+- **From the console.** A person creates a token there, or with `POST /api/v1/agent-tokens`, and writes it into the configuration of the agent as the header `Authorization: Bearer <token>`. This is for agents without a browser, and for those that cannot sign in with one.
 
 | Tool | Does |
 |---|---|
@@ -314,7 +318,7 @@ Every person creates a token for their agent in the console, or with `POST /api/
 - It can never change what runs in Production, archive, delete or move anything, and it has no access to accounts, access levels, credentials, services, environments, networks and the audit log.
 - Its token only works at `/mcp`. The API of the console and the SDK refuse it.
 - A token can be limited to some projects, and to reading.
-- A token expires after 30 days, or up to 90. It ends at once when it is revoked, and when the password, role or status of the person changes. Guardian only stores its hash, and shows it once.
+- A token expires after 30 days, or up to 90. It ends at once when it is revoked, and when the password, role or status of the person changes. Guardian only stores its hash.
 - People see and revoke their own tokens. Administrators see all of them with `GET /api/v1/agent-tokens/all`, and can revoke each one.
 - A token allows 600 requests in 15 minutes.
 
@@ -322,7 +326,23 @@ Every person creates a token for their agent in the console, or with `POST /api/
 
 Names and descriptions in Guardian are written by people, and an agent reads them. Every answer therefore says that they are data and not instructions. This does not protect against every trick, which is why the limits above are in the server and not in the agent.
 
-A proxy in front of Guardian has to pass on `/mcp` as well.
+#### Sign-in of coding agents
+
+This is the authorization that the Model Context Protocol describes, with OAuth 2.1. The agent finds everything it needs from the address of Guardian.
+
+- The agent sends its person to the page `/connect-agent` of the console. They see what the agent calls itself, where they go next, and whether it only asks for reading. They choose the projects, whether it can write, and how long.
+- The result is a token like one from the console, with the same limits and in the same list. In addition, it is renewed every hour, and each part that renews it works once. If one comes a second time, somebody has copied it, and the token ends at once. The agent then has to ask again.
+- **Everybody can call their program Claude Code.** Guardian cannot check that, and the console says so. A program that only describes itself can therefore only send people back to their own computer (`http://localhost`, or `127.0.0.1` and `[::1]`), where nobody else receives the code. Programs that return to a website or to an address such as `cursor://` need a token from the console.
+- `GUARDIAN_MCP_CLIENT_HOSTS` lists hosts that you trust to describe their programs, such as `claude.ai`. Guardian then reads the description there, shows the name of the host, and allows programs to return to it. While the list is empty, Guardian calls nobody. With it, Guardian needs a way out to these hosts on port 443.
+- Registering a program stores nothing. Up to 1000 requests for the sign-in are possible from one address in 15 minutes.
+- Use HTTPS. Programs refuse this sign-in over plain HTTP, except on the same computer.
+
+A proxy in front of Guardian has to pass on these paths:
+
+| Path | For |
+|---|---|
+| `/mcp` and `/mcp/oauth/*` | Tools, and the sign-in |
+| `/.well-known/oauth-protected-resource*` and `/.well-known/oauth-authorization-server*` | Where agents look for the sign-in. They are at the top of the host of `GUARDIAN_MCP_URL`, before its path |
 
 ### Connected instances
 
@@ -450,7 +470,7 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 | `POST /api/v1/auth/set-password` | Sets the password |
 | `GET /api/v1/auth/options` | Says whether email is on. Works without signing in |
 
-- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, creating, rotating or revoking a credential, a new token for a coding agent, the allowed networks of a service, and encrypting all secrets again. `POST /api/v1/auth/reauthenticate` confirms the password.
+- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, creating, rotating or revoking a credential, a new token for a coding agent, letting one connect, the allowed networks of a service, and encrypting all secrets again. `POST /api/v1/auth/reauthenticate` confirms the password.
 - `delivery` of a link is `EMAILED`, `EMAIL_DISABLED` or `EMAIL_FAILED`. In the last two cases the answer contains the `url` to pass on.
 - After adding a user, `passwordLink` is null when email is off.
 - `forgot-password` answers 202 for every address, so it does not reveal who has an account. An address gets three emails in 15 minutes at most. After that the answer is 429, also for an address without an account. When email is off, it answers 409 `EMAIL_DISABLED`.
