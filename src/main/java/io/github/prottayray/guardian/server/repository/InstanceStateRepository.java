@@ -4,7 +4,7 @@ import io.github.prottayray.guardian.server.constant.RedisKeys;
 import io.github.prottayray.guardian.server.model.FlowEnvironment;
 import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
-import java.nio.charset.StandardCharsets;
+import io.github.prottayray.guardian.server.util.RedisPipelines;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -12,11 +12,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -55,15 +55,26 @@ public class InstanceStateRepository {
     }
 
     // To the minute, so that nobody can tell from it which request it was.
-    public void recordRequests(long environmentId, long flowId, Collection<UUID> stageKeys, Instant now) {
-        String minute = now.truncatedTo(ChronoUnit.MINUTES).toString();
-        String key = key(new FlowEnvironment(flowId, environmentId));
-        redis.opsForHash()
-                .putAll(key, stageKeys.stream().distinct().collect(Collectors.toMap(UUID::toString, stage -> minute)));
-        // The template would send EXPIRE, for which the user of Redis has no right.
-        redis.execute((RedisCallback<Boolean>) connection ->
-                connection.keyCommands().pExpire(key.getBytes(StandardCharsets.UTF_8), REQUESTS_KEPT.toMillis()));
-        log.debug("Recorded requests to {} stages of flow {}", stageKeys.size(), flowId);
+    public void recordRequests(long environmentId, Map<Long, Set<UUID>> stageKeysByFlow, Instant now) {
+        if (stageKeysByFlow.isEmpty()) {
+            return;
+        }
+        byte[] minute = RedisPipelines.bytes(now.truncatedTo(ChronoUnit.MINUTES).toString());
+        // Together, because a busy service can have requests in hundreds of flows. The template would send EXPIRE,
+        // for which the user of Redis has no right.
+        RedisPipelines.ask(redis, commands -> {
+            stageKeysByFlow.forEach((flowId, stageKeys) -> {
+                byte[] key = RedisPipelines.bytes(key(new FlowEnvironment(flowId, environmentId)));
+                commands.hashCommands()
+                        .hMSet(
+                                key,
+                                stageKeys.stream()
+                                        .collect(Collectors.toMap(
+                                                stage -> RedisPipelines.bytes(stage.toString()), stage -> minute)));
+                commands.keyCommands().pExpire(key, REQUESTS_KEPT.toMillis());
+            });
+        });
+        log.debug("Recorded requests to stages of {} flows", stageKeysByFlow.size());
     }
 
     public Map<UUID, Instant> findLastRequests(long environmentId, long flowId) {

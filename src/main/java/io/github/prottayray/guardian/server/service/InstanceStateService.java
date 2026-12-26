@@ -72,12 +72,11 @@ public class InstanceStateService {
                         VersionStateRequest::flowVersionId,
                         version -> Set.copyOf(version.matchedStageKeys()),
                         (first, second) -> second));
-        own.stream()
+        Map<Long, Set<UUID>> keysByFlow = own.stream()
                 .filter(stage -> matched.get(stage.versionId()).contains(stage.stageKey()))
                 .collect(Collectors.groupingBy(
-                        DeliveredStage::flowId, Collectors.mapping(DeliveredStage::stageKey, Collectors.toSet())))
-                .forEach((flowId, stageKeys) ->
-                        states.recordRequests(caller.environmentId(), flowId, stageKeys, clock.instant()));
+                        DeliveredStage::flowId, Collectors.mapping(DeliveredStage::stageKey, Collectors.toSet())));
+        states.recordRequests(caller.environmentId(), keysByFlow, clock.instant());
     }
 
     private static VersionState toState(VersionStateRequest version, Set<UUID> ownStages) {
