@@ -661,6 +661,8 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 - New runs use `publishedVersionId` from `effectiveAt` on. Until then they use `previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.
 - IDs of versions are random UUIDs, because the numbers of a database start again when it is restored, and an old run must never belong to another version. Stages are named by `stageKey`, which is unique in a version.
 - `requires` of a version names the rules that an SDK has to know to check it. It is empty for everything in 1.0. An SDK that does not know one cannot use the version, and says which rule it is.
+- `stageKey`, `name`, `serviceName` and `requestMatcher` of a stage keep their meaning in all versions 1.x, whatever `requires` says. So an SDK can read them also in a version that it cannot use. It then knows which requests the version is about, and answers exactly these with 503 in `ENFORCE` when it has no older version. Otherwise it would have to let them through unchecked, or stop the whole application.
+- A new mode or a new kind of setting only comes in 1.x when an older SDK can ignore it safely, because an SDK learns about it without having been updated.
 - Requests with `GET` are answered [while Redis is down](#when-postgresql-or-redis-is-down). The report then gets 503, and the next one is sent as usual.
 - `versionIds` are the versions with a stage in the calling service that a run can still use: those of the current setting, and those that were replaced less than 31 days ago.
 - Send the `ETag` of `/flows` back as `If-None-Match` to get 304 when nothing changed. It is a weak one, `W/"<snapshotId>"`.
