@@ -74,10 +74,11 @@ management:
       probes:
         enabled: true
       group:
-        # Guardian cannot do anything without PostgreSQL and Redis. An instance that cannot reach them gets no
-        # requests, so that a wrong configuration does not replace the instances that work.
+        # Guardian cannot do anything without PostgreSQL. Without Redis, SDKs still get their flows, so an instance
+        # stays ready when Redis fails. It only becomes ready after it reached Redis once, so that a wrong
+        # configuration does not replace the instances that work.
         readiness:
-          include: readinessState, db, redis
+          include: readinessState, db, redisReached
   metrics:
     distribution:
       # Buckets can be added up over several instances, percentiles cannot.

@@ -71,9 +71,14 @@ class MetricsTest extends FlowIntegrationTest {
                 .isEqualTo(badSignatures + 1);
         assertThat(value("http_server_requests_seconds_count", "status=\"200\",uri=\"/sdk/v1/flows\""))
                 .isPositive();
+    }
+
+    @Test
+    void whenNothingHappenedYet_thenMetricIsThereWithZero() throws Exception {
         assertThat(scrape("GET", "/metrics").body())
                 .contains(
                         "guardian_emails_total{result=\"failed\"}",
+                        "guardian_sdk_without_redis_total 0.0",
                         "hikaricp_connections_active",
                         "lettuce_seconds_count",
                         "jvm_memory_used_bytes");

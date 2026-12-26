@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.prottayray.guardian.server.GuardianServerApplication;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
+import io.github.prottayray.guardian.server.constant.RedisKeys;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
@@ -178,6 +179,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "MeterService.countOverload",
             "MeterService.countSdkRejection",
             "MeterService.countSignIn",
+            "MeterService.countWithoutRedis",
             "MetricsEndpointService.isRunning",
             "MetricsEndpointService.start",
             "MetricsEndpointService.stop",
@@ -199,6 +201,11 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "RateLimitService.check",
             "RateLimitService.reset",
             "RateLimitService.takeBack",
+            "RedisOutageService.ask",
+            "RedisOutageService.isRunning",
+            "RedisOutageService.start",
+            "RedisOutageService.stop",
+            "RedisOutageService.wasReached",
             "RejectionLogService.record",
             "RejectionLogService.summarize",
             "SdkAuthenticationService.authenticate",
@@ -615,6 +622,9 @@ class AgentLimitsTest extends FlowIntegrationTest {
                                 .query(String.class)
                                 .single())
                 .collect(Collectors.joining(" "));
-        return tables + new TreeSet<>(redis.keys("*"));
+        Set<String> keys = new TreeSet<>(redis.keys("*"));
+        // The server writes it every second, whatever anybody does.
+        keys.remove(RedisKeys.PROBE);
+        return tables + keys;
     }
 }

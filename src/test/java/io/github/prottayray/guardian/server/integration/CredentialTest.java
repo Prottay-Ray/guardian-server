@@ -4,13 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IntegrationTest;
-import io.github.prottayray.guardian.server.support.RedisServer;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.DockerClientFactory;
 
 class CredentialTest extends IntegrationTest {
 
@@ -186,21 +184,6 @@ class CredentialTest extends IntegrationTest {
     @Test
     void whenRequestUsesConsoleSession_thenSdkApiRejectsIt() {
         assertThat(admin.get("/sdk/v1/flow-versions").status()).isEqualTo(401);
-    }
-
-    @Test
-    void whenRedisIsUnavailable_thenSdkAuthenticationFailsClosed() {
-        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
-        var docker = DockerClientFactory.instance().client();
-        docker.pauseContainerCmd(RedisServer.container().getContainerId()).exec();
-        try {
-            ApiClient.Response response = sdk.pull(null);
-
-            assertThat(response.status()).isEqualTo(503);
-            assertThat(response.code()).isEqualTo("DEPENDENCY_UNAVAILABLE");
-        } finally {
-            docker.unpauseContainerCmd(RedisServer.container().getContainerId()).exec();
-        }
     }
 
     private SdkClient sdk(ApiClient.Response issued) {

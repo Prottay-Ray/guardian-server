@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.filter;
 
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.SdkAuthenticationException;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
 import io.github.prottayray.guardian.server.security.CachedBodyRequest;
@@ -46,6 +47,10 @@ public class SdkAuthenticationFilter extends OncePerRequestFilter {
         } catch (SdkAuthenticationException exception) {
             meters.countSdkRejection(exception.getRejection());
             reject(request, exception.getReason());
+            problemWriter.write(response, exception.getCode(), exception.getMessage());
+            return;
+        } catch (ApiException exception) {
+            log.debug("Refused SDK request: {}", exception.getMessage());
             problemWriter.write(response, exception.getCode(), exception.getMessage());
             return;
         }

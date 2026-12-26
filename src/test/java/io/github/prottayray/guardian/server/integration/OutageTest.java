@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.Outage;
 import io.github.prottayray.guardian.server.support.RedisServer;
 import io.github.prottayray.guardian.server.support.SdkClient;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.EOFException;
 import java.sql.SQLException;
 import java.time.Duration;
@@ -40,6 +41,9 @@ class OutageTest extends FlowIntegrationTest {
     private static final int ROUNDS = 4;
 
     @Autowired
+    private MeterRegistry meters;
+
+    @Autowired
     private PostgreSQLContainer postgresContainer;
 
     @Autowired
@@ -62,7 +66,7 @@ class OutageTest extends FlowIntegrationTest {
                         admin.get("/api/v1/flows"),
                         admin.post(session(session) + "/validate", null),
                         visitor.login("admin@guardian.test", PASSWORD),
-                        sdk.pull(null),
+                        sdk.report("{\"versions\":[]}"),
                         agent.send("tools/list", Map.of(), Map.of()),
                         visitor.get("/mcp/oauth/authorize"),
                         visitor.post("/mcp/oauth/token", Map.of())));
@@ -74,8 +78,10 @@ class OutageTest extends FlowIntegrationTest {
         });
         String logged = output.getAll().substring(before);
         assertThat(logged).doesNotContain("\tat ");
-        assertThat(logged.lines().filter(line -> line.contains(" ERROR ")))
-                .hasSizeGreaterThanOrEqualTo(responses.size())
+        assertThat(logged).containsOnlyOnce("Redis does not work. ");
+        // The report of the SDK is refused without a line of its own, because the first line says it for all.
+        assertThat(logged.lines().filter(line -> line.contains(" ERROR ") && !line.contains("RedisOutageService")))
+                .hasSizeGreaterThanOrEqualTo(responses.size() - 1)
                 .allMatch(line -> line.contains("A required data store is unavailable. "));
     }
 
@@ -84,13 +90,44 @@ class OutageTest extends FlowIntegrationTest {
         ApiClient platform = anonymous();
 
         int status = Outage.of(
-                RedisServer.container(),
+                postgresContainer,
                 () -> platform.get("/actuator/health/readiness").status());
 
         assertThat(status).isEqualTo(503);
         assertThat(output)
                 .contains(" INFO ", "GET /actuator/health/readiness -> 503")
                 .doesNotContain("\tat ");
+    }
+
+    // A new instance of an application has to start, although the server cannot check whether a request is repeated.
+    @Test
+    void whenRedisDoesNotAnswer_thenSdkGetsItsFlowsAndOnlyTheFirstRequestWaits(CapturedOutput output) {
+        ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        publish(version);
+        SdkClient sdk = new SdkClient(
+                anonymous(), admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT));
+        sdk.pull(null);
+        ApiClient platform = anonymous();
+        double before = answeredWithoutRedis();
+
+        Outage.of(RedisServer.container(), () -> {
+            assertThat(timed(() -> assertDelivered(sdk.pull(null), "Booking"))).isLessThan(Duration.ofMillis(3_500));
+            Map<String, String> signed = sdk.sign("GET", null, "", System.currentTimeMillis(), SdkClient.newNonce());
+            assertThat(timed(() -> askOften(sdk, signed, version))).isLessThan(Duration.ofMillis(2_500));
+            signed.put("X-Signature", "wrong");
+            assertThat(sdk.send("GET", null, null, signed).status()).isEqualTo(401);
+            assertThat(platform.get("/actuator/health/readiness").status()).isEqualTo(200);
+            return null;
+        });
+
+        assertThat(answeredWithoutRedis()).isEqualTo(before + 22);
+        assertThat(output.getAll().lines().filter(line -> line.contains(" ERROR ")))
+                .singleElement()
+                .asString()
+                .contains("Redis does not work. ");
+        waitForRedis();
+        assertThat(output).contains("Redis works again after ").doesNotContain("\tat ");
+        assertNonceIsChecked(sdk);
     }
 
     // More calls than the pool has connections, and the first ones use connections that nobody checks before.
@@ -144,6 +181,21 @@ class OutageTest extends FlowIntegrationTest {
                 .isSameAs(failure);
     }
 
+    private static void assertDelivered(ApiClient.Response response, String content) {
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(response.text()).contains(content);
+    }
+
+    private static Duration timed(Runnable calls) {
+        Instant start = Instant.now();
+        calls.run();
+        return Duration.between(start, Instant.now());
+    }
+
+    private double answeredWithoutRedis() {
+        return meters.get("guardian.sdk.without.redis").counter().count();
+    }
+
     private static List<Integer> atOnce(List<Supplier<ApiClient.Response>> calls) {
         ExecutorService threads = Executors.newFixedThreadPool(calls.size() * ROUNDS);
         try {
@@ -155,5 +207,19 @@ class OutageTest extends FlowIntegrationTest {
         } finally {
             threads.shutdown();
         }
+    }
+
+    private static void askOften(SdkClient sdk, Map<String, String> signed, ApiClient.Response version) {
+        for (int request = 0; request < 20; request++) {
+            assertDelivered(sdk.send("GET", null, null, signed), "Booking");
+        }
+        assertDelivered(sdk.load(randomId(version)), "Create booking");
+        assertThat(sdk.report("{\"versions\":[]}").status()).isEqualTo(503);
+    }
+
+    private static void assertNonceIsChecked(SdkClient sdk) {
+        Map<String, String> signed = sdk.sign("GET", null, "", System.currentTimeMillis(), SdkClient.newNonce());
+        assertThat(sdk.send("GET", null, null, signed).status()).isEqualTo(200);
+        assertThat(sdk.send("GET", null, null, signed).status()).isEqualTo(401);
     }
 }

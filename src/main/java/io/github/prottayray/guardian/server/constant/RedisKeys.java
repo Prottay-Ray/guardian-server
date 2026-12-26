@@ -9,6 +9,8 @@ public final class RedisKeys {
     public static final String RATE_LIMIT = "AUTH:RATE:";
     public static final String EDITOR_SESSION = "GUARDIAN:EDITOR:";
     public static final String EDITOR_SESSIONS_OF_USER = "GUARDIAN:EDITOR_SESSIONS:";
+    // Below SDK:, because the user of Redis has rights for these prefixes only.
+    public static final String PROBE = "SDK:PROBE";
     public static final String SDK_NONCE = "SDK:NONCE:";
     public static final String SDK_INSTANCES = "SDK:INSTANCES:";
     public static final String SDK_SNAPSHOT = "SDK:KNOWN_FLOWS:";

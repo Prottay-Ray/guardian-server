@@ -110,6 +110,14 @@ People paste real requests. So nothing in `trial` stores or logs anything, and r
 
 `FlowHealthService` waits for PostgreSQL and Redis as often for a hundred flows as for one: it needs a fixed number of queries, and sends all commands of Redis together in `InstanceReportRepository`. It runs outside of a transaction, so that a slow Redis keeps no database connection. When Redis does not answer, the list says that nothing is known.
 
+## Without Redis
+
+SDKs get their flows also while Redis is down, because Guardian must never be the reason why an application fails. `RedisOutageService` knows whether Redis works.
+
+- What a `GET` of an SDK needs from Redis goes through `RedisOutageService.ask`. While Redis is down, that returns nothing and does not wait. Only a request that cannot change anything may go on without the check of its nonce.
+- It writes `SDK:PROBE` once per second, on a thread of its own. It writes because a full Redis still answers reads.
+- `redisReached` in the readiness probe is about the start only. An outage of Redis must not make an instance unready.
+
 ## Slow statements
 
 While PostgreSQL or Redis is down or does not answer, a request gets its 503 within a few seconds, so that waiting requests do not use up all threads. The timeouts are in `application.yaml`. A statement of a request has to answer within 5 seconds, or its connection is closed and the change undone.

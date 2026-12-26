@@ -1,8 +1,14 @@
 package io.github.prottayray.guardian.server.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.prottayray.guardian.server.service.RedisOutageService;
 import io.github.prottayray.guardian.server.service.RejectionLogService;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +44,9 @@ public abstract class IntegrationTest {
     protected final StringRedisTemplate redis = RedisServer.unlimited();
 
     @Autowired
+    private RedisOutageService outage;
+
+    @Autowired
     private RejectionLogService rejections;
 
     @LocalServerPort
@@ -53,6 +62,7 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void resetState() {
+        waitForRedis();
         clearStores();
         if (!ErrorDocumentation.isLoaded()) {
             ErrorDocumentation.load(signedInAs("ADMIN").get("/v3/api-docs").json());
@@ -69,6 +79,15 @@ public abstract class IntegrationTest {
     protected void forgetRejections() {
         rejections.summarize();
         rejections.summarize();
+    }
+
+    // After an outage, the server uses Redis again as soon as it notices that it works.
+    protected void waitForRedis() {
+        Instant latest = Instant.now().plusSeconds(20);
+        while (!outage.wasReached() || outage.ask(() -> true).isEmpty()) {
+            assertThat(Instant.now()).isBefore(latest);
+            LockSupport.parkNanos(Duration.ofMillis(50).toNanos());
+        }
     }
 
     private void clearStores() {

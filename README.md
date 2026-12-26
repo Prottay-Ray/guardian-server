@@ -71,7 +71,9 @@ docker run --detach --name guardian-server --publish 8080:8080 \
 | Probe | Path | Answers `UP` while |
 |---|---|---|
 | Liveness | `/actuator/health/liveness` | The process works. A failure means that it has to be restarted |
-| Readiness | `/actuator/health/readiness` | The instance accepts requests, and PostgreSQL and Redis answer |
+| Readiness | `/actuator/health/readiness` | The instance accepts requests, PostgreSQL answers, and Redis answered at least once since the start |
+
+An instance stays ready [while Redis is down](#when-postgresql-or-redis-is-down). Otherwise a load balancer would take all instances away, and with them the flows of the SDKs. A new instance only becomes ready after it reached Redis, so an update with a wrong address or password does not replace those that work. `/actuator/health` also says whether Redis answers now.
 
 The health check of the image uses the readiness probe. When the server is asked to stop, it accepts no new requests, finishes the current ones within 20 seconds, and sends the emails it has started within another 20. Give it 45 seconds before it is killed: `--stop-timeout 45` in Docker, or `terminationGracePeriodSeconds: 45` in Kubernetes.
 
@@ -192,7 +194,22 @@ An account is an administrator or a member. Members only see projects and flows 
 | `GUARDIAN_MCP_URL` | `/mcp` below the console | Where coding agents reach Guardian, when that is another address |
 | `GUARDIAN_MCP_CLIENT_HOSTS` | empty | Hosts that may describe programs for the [sign-in with the browser](#sign-in-of-coding-agents), for example `claude.ai` |
 
-While PostgreSQL or Redis does not answer, Guardian answers 503 within a few seconds and works again by itself afterwards. Nothing has to be restarted. A parameter in `GUARDIAN_DB_URL`, such as `?socketTimeout=10`, replaces the timeout that Guardian sets. It then also applies to migrations.
+### When PostgreSQL or Redis is down
+
+| | PostgreSQL is down | Redis is down |
+|---|---|---|
+| SDKs that ask for flows and versions | 503. Applications that run go on with the flows they have | Work as always, without the check for repeated requests |
+| Reports of SDKs about [their instance](#connected-instances) | 503. No application waits for them | 503 at once. No application waits for them |
+| Console and coding agents | 503 | 503, because sessions, limits and unsaved work are in Redis |
+| [Connected instances](#connected-instances) | 503 | Nothing is known, and requests of this time are not counted |
+| Readiness | `DOWN` | Stays `UP` |
+
+- 503 comes within a few seconds, and Guardian works again by itself afterwards. Nothing has to be restarted.
+- The first requests after Redis stops answering can wait up to 2 seconds. Then Guardian knows it, and asks Redis once per second whether it is back, while the requests of SDKs no longer wait for it. Redis also counts as down when it is full or refuses to write.
+- The log has one line when Redis stops working and one when it is back. `guardian_sdk_without_redis_total` counts the requests of SDKs that were answered without it.
+- Without the check for repeated requests, somebody who recorded a signed request can send it again while its `X-Timestamp` is valid. They only get the same settings that the service gets. A request that changes something is never accepted without the check.
+
+A parameter in `GUARDIAN_DB_URL`, such as `?socketTimeout=10`, replaces the timeout that Guardian sets. It then also applies to migrations.
 
 ### PostgreSQL
 
@@ -208,7 +225,7 @@ GUARDIAN_DB_URL='jdbc:postgresql://db.example.com:5432/guardian?sslmode=verify-f
 
 ### Redis
 
-Redis keeps sessions, unsaved work and rate limits. It needs version 7.
+Redis keeps sessions, unsaved work, rate limits, and what is known about connected instances. It needs version 7. SDKs get their flows [also without it](#when-postgresql-or-redis-is-down).
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -391,6 +408,8 @@ Guardian knows from the requests of the SDKs which instances of a service are ru
 - An instance has a change when it confirms it with its next request. So it is counted up to 30 seconds later than it really has it.
 - **A flow can look right and still protect nothing**, for example when the path in a matcher has a typing error. So an SDK reports what it sees after every change and every 5 minutes: whether it has server-side storage and of which type, which versions it cannot use and why, which stages fit no handler of the application, and which got a request. The rollout has these `problems` by service and stage. `reportingInstances` says how many instances it is about. Nothing is known about the others.
 - The list of flows and the rollout decide with the same code, so they never disagree. While Redis does not answer, `health` is null in the list, and nothing is known.
+- A service can decide in its own configuration that it only monitors. Then a flow in `ENFORCE` blocks none of its requests. The rollout, the list of flows and the check before publishing say so with `MONITORED_BY_SERVICE`. Nothing is known about it for a flow that is not on yet in the environment.
+- When an instance cannot use a version, `usesOlderVersion` in the rollout says whether it goes on with an older one. Without one, it answers requests to these stages with 503 in `ENFORCE`.
 - A report has no value of a request and nothing about a user. The server keeps it for 15 minutes, and the time of the last request to a stage for 90 days, to the minute. An instance can only report about its own stages, in versions that it receives.
 - A stage needs server-side storage when it or a stage before it uses `SERVER`, or when it has a lookup. The check before publishing warns when connected instances have none. It does not stop anybody, because somebody may set it up next.
 - Before limiting the allowed networks of a service, compare them with the addresses of its instances. Before revoking a credential, see whether an instance still uses it.
@@ -408,15 +427,16 @@ There is no sign-in, so only your monitoring may reach this port. Do not publish
 | How often do services get their settings, or versions? | The same with `uri="/sdk/v1/flows"`, where the status 304 means that nothing changed, or `uri="/sdk/v1/flow-versions"` |
 | Is somebody trying passwords? | `guardian_sign_ins_total`, with the result `succeeded`, `failed`, or `rejected` after too many attempts |
 | Why are services refused? | `guardian_sdk_rejections_total`, with the reason `malformed`, `timestamp`, `service`, `credential`, `network`, `signature` or `nonce` |
+| Did services get their flows without Redis? | `guardian_sdk_without_redis_total`: requests of SDKs that were answered while [Redis was down](#when-postgresql-or-redis-is-down). Set an alert for it |
 | Is one server enough? | `guardian_sdk_overload_total`: requests of SDKs that were refused because they had waited too long |
-- A service can decide in its own configuration that it only monitors. Then a flow in `ENFORCE` blocks none of its requests. The rollout, the list of flows and the check before publishing say so with `MONITORED_BY_SERVICE`. Nothing is known about it for a flow that is not on yet in the environment.
-- When an instance cannot use a version, `usesOlderVersion` in the rollout says whether it goes on with an older one. Without one, it answers requests to these stages with 503 in `ENFORCE`.
 | Do coding agents work? | `guardian_agent_calls_total`, with the result `succeeded` or `refused` |
 | Do emails go out? | `guardian_emails_total`, with the result `sent` or `failed` |
 | Are the database and Redis fast enough? | `hikaricp_connections_pending`, `hikaricp_connections_acquire_seconds`, `spring_data_repository_invocations_seconds`, `lettuce_seconds` |
 | Is there enough memory? | `jvm_memory_used_bytes`, `jvm_gc_pause_seconds` |
 
 No label contains an ID, a name or an address of a client, so the number of time series stays limited. The log says who was refused.
+
+For refused requests of SDKs, the log has the address, the reason, and the ID of the credential when it exists. The first one is a line of its own. More of the same are counted, and written as one line per minute. After 100 different ones in a minute, the others are only counted together. So nobody can fill the log with wrong signatures.
 
 ### Email
 
@@ -437,8 +457,6 @@ Guardian can send password links through any SMTP server. This is optional. With
 - A mail server that is down does not affect the health of Guardian. Administrators then receive the link to pass on. The reason of a failed email is in the log, without the address.
 - The templates are in `src/main/resources/email`. They use the colours of the console, in light and dark. After a change, look at them in light, dark and on a narrow screen. Outlook for Windows has its own rules in comments that start with `[if mso]`.
 - An email greets people by their name, but leaves it out when it contains an address or a number that an email program would turn into a link.
-For refused requests of SDKs, the log has the address, the reason, and the ID of the credential when it exists. The first one is a line of its own. More of the same are counted, and written as one line per minute. After 100 different ones in a minute, the others are only counted together. So nobody can fill the log with wrong signatures.
-
 
 ### Master key
 
@@ -448,6 +466,8 @@ The master key encrypts the secrets of all credentials, and nothing else. To rep
 2. Set `GUARDIAN_MASTER_KEY_ID=k2` and restart. New secrets now use the new key.
 3. Call `POST /api/v1/master-keys/re-encrypt` as an administrator. It encrypts all secrets again with the new key. The secrets stay the same, so services notice nothing.
 4. `GET /api/v1/master-keys` shows how many credentials still use each key. When `removable` is `true` for the old one, remove `GUARDIAN_MASTER_KEY` and restart.
+
+The server does not start with a key that somebody could guess, such as one that repeats a few bytes or counts, or with the same key under two IDs. The message says how to create one.
 
 The next key is then `GUARDIAN_SECRETS_KEYS_K3`. An ID has lower case letters and digits, and is never used for another key.
 
@@ -472,8 +492,6 @@ Endpoints are under `/api/v1`.
 Errors are `application/problem+json` with a stable `code`, and some codes have additional fields. A field that Guardian does not know is an error too, so that a misspelled one is never ignored: the answer is 400 with `INVALID_REQUEST` and its name in `errors`. Only the reports of SDKs can have more fields, because an SDK can be newer than the server. Lists take `limit` and `cursor` and return `nextCursor`.
 
 Checking, trying and finalizing a flow can take a lot of computing time. So that the server stays fast for everybody else, only a few of these calls run at once, on half of the processors at most. The others wait for up to two seconds, and then the answer is 429 `SERVER_BUSY` with `Retry-After`. The same happens at once when a person, together with their coding agents, already has four such calls. Nothing was changed then, so send the request again. Publishing a finalized version, changing its mode and switching a flow off never wait.
-The server does not start with a key that somebody could guess, such as one that repeats a few bytes or counts, or with the same key under two IDs. The message says how to create one.
-
 
 `GET /api/v1/flows` can also be searched, filtered and sorted. Filters combine with AND.
 
@@ -642,6 +660,7 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 - New runs use `publishedVersionId` from `effectiveAt` on. Until then they use `previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.
 - IDs of versions are random UUIDs, because the numbers of a database start again when it is restored, and an old run must never belong to another version. Stages are named by `stageKey`, which is unique in a version.
 - `requires` of a version names the rules that an SDK has to know to check it. It is empty for everything in 1.0. An SDK that does not know one cannot use the version, and says which rule it is.
+- Requests with `GET` are answered [while Redis is down](#when-postgresql-or-redis-is-down). The report then gets 503, and the next one is sent as usual.
 - `versionIds` are the versions with a stage in the calling service that a run can still use: those of the current setting, and those that were replaced less than 31 days ago.
 - Send the `ETag` of `/flows` back as `If-None-Match` to get 304 when nothing changed. It is a weak one, `W/"<snapshotId>"`.
 - Send `Accept-Encoding: gzip`. Answers above 2 KB are then compressed and have `Content-Encoding: gzip`. Limit the size of what you unpack.
@@ -658,7 +677,7 @@ Every request is signed:
 | `X-Instance-Identifier` | Name of the instance, different for each running copy of the service |
 | `X-Audience-ID` | Optional; 1–128 characters of `A-Z a-z 0-9 . _ : -` |
 | `X-Timestamp` | Epoch milliseconds, within 5 minutes of server time |
-| `X-Nonce` | 16–128 characters of `A-Z a-z 0-9 _ -`, never reused |
+| `X-Nonce` | 16–128 characters of `A-Z a-z 0-9 _ -`, new for each request |
 | `X-Signature` | Unpadded Base64URL of the HMAC-SHA256 |
 
 The HMAC key is the Base64URL-decoded secret. The signed text is these values joined by `\n`:

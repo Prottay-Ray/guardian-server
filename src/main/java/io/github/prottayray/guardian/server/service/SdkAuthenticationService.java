@@ -3,7 +3,9 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
 import io.github.prottayray.guardian.server.enums.EntityStatus;
+import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.SdkRejection;
+import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.SdkAuthenticationException;
 import io.github.prottayray.guardian.server.model.AllowedNetwork;
 import io.github.prottayray.guardian.server.model.NetworkRange;
@@ -21,8 +23,10 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -35,6 +39,8 @@ public class SdkAuthenticationService {
     private final ServiceCredentialRepository credentials;
     private final AllowedNetworkRepository allowedNetworks;
     private final NonceRepository nonces;
+    private final RedisOutageService redis;
+    private final MeterService meters;
     private final SecretEncryptionService secretEncryption;
     private final SdkProperties properties;
     private final Clock clock;
@@ -106,10 +112,20 @@ public class SdkAuthenticationService {
         return " of credential %d of service %d".formatted(credential.getId(), credential.getServiceId());
     }
 
+    /*
+     * While Redis is down, a request that only reads goes on without this check, so that applications can start.
+     * Whoever repeats it gets an answer that they could already read, and only until the timestamp is too old.
+     */
     private void requireNewNonce(ServiceCredential credential, SignedRequest request) {
         // A timestamp can be one skew ahead and stay valid until one skew behind, hence twice the skew.
         Duration ttl = properties.timestampSkew().multipliedBy(2).plusSeconds(1);
-        if (!nonces.reserve(credential.getId(), request.nonce(), ttl)) {
+        Optional<Boolean> reserved = redis.ask(() -> nonces.reserve(credential.getId(), request.nonce(), ttl));
+        if (reserved.isEmpty()) {
+            if (!HttpMethod.GET.matches(request.method())) {
+                throw new ApiException(ErrorCode.DEPENDENCY_UNAVAILABLE, "A required data store is unavailable");
+            }
+            meters.countWithoutRedis();
+        } else if (!reserved.get()) {
             throw new SdkAuthenticationException(SdkRejection.NONCE, "nonce reuse" + of(credential));
         }
     }

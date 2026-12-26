@@ -33,15 +33,21 @@ public class SdkInstanceService {
     private final ServiceAccessService serviceAccess;
     private final EnvironmentRepository environments;
     private final SdkInstanceRepository instances;
+    private final RedisOutageService redis;
     private final SdkProperties properties;
     private final Clock clock;
 
+    // The SDK gets its answer, also when nobody can record it.
     public void recordRequest(SdkIdentity caller, HttpServletRequest request, SdkConfigurationResponse answer) {
-        instances.recordSnapshot(answer.snapshotId(), SdkInstanceMapper.toKnownFlows(answer.flows()));
-        instances.record(
-                new ServiceEnvironment(caller.serviceId(), caller.environmentId()),
-                SdkInstanceMapper.toInstance(caller, request, clock.instant()));
-        log.debug("Recorded a request of {}", caller);
+        boolean recorded = redis.ask(() -> {
+                    instances.recordSnapshot(answer.snapshotId(), SdkInstanceMapper.toKnownFlows(answer.flows()));
+                    instances.record(
+                            new ServiceEnvironment(caller.serviceId(), caller.environmentId()),
+                            SdkInstanceMapper.toInstance(caller, request, clock.instant()));
+                    return true;
+                })
+                .orElse(false);
+        log.debug("Recorded a request of {}: {}", caller, recorded);
     }
 
     public ServiceConnectionsResponse summarize(long serviceId, Caller caller) {
