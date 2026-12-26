@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.entity;
 
+import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.EntityStatus;
 import io.github.prottayray.guardian.server.enums.EnvironmentType;
 import jakarta.persistence.Column;
@@ -9,7 +10,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -17,7 +17,7 @@ import org.hibernate.type.SqlTypes;
 
 @Entity
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 public class Environment extends AuditableEntity {
 
     @Id
@@ -37,6 +37,10 @@ public class Environment extends AuditableEntity {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private EntityStatus status;
 
+    @Getter(lombok.AccessLevel.NONE)
+    @Column(name = "protected")
+    private boolean markedAsProtected;
+
     protected Environment(String name, String description, EnvironmentType type) {
         super();
         this.name = name;
@@ -45,8 +49,19 @@ public class Environment extends AuditableEntity {
         status = EntityStatus.ACTIVE;
     }
 
-    public static Environment staging(String name, String description) {
-        return new Environment(name, description, EnvironmentType.STAGING);
+    public static Environment staging(String name, String description, boolean isProtected) {
+        Environment environment = new Environment(name, description, EnvironmentType.STAGING);
+        environment.protect(isProtected);
+        return environment;
+    }
+
+    public boolean isProtected() {
+        return type == EnvironmentType.PRODUCTION || markedAsProtected;
+    }
+
+    // An agent never has the level of a manager, so it never changes anything in a protected environment.
+    public AccessLevel getPublishingLevel() {
+        return isProtected() ? AccessLevel.MANAGER : AccessLevel.EDITOR;
     }
 
     public boolean isActive() {
@@ -63,6 +78,10 @@ public class Environment extends AuditableEntity {
 
     public void describe(String newDescription) {
         description = newDescription;
+    }
+
+    public final void protect(boolean isProtected) {
+        markedAsProtected = isProtected;
     }
 
     public void changeStatus(EntityStatus newStatus) {

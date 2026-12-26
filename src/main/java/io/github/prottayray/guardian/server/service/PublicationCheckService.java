@@ -6,7 +6,6 @@ import io.github.prottayray.guardian.server.entity.FlowSetting;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.PublicationState;
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
-import io.github.prottayray.guardian.server.enums.EnvironmentType;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
@@ -59,8 +58,8 @@ public class PublicationCheckService {
         if (!environment.isActive()) {
             throw new ApiException(ErrorCode.CONFLICT, "The environment is inactive");
         }
-        if (environment.getType() == EnvironmentType.PRODUCTION && !requested.coversWholeEnvironment()) {
-            throw new ApiException(ErrorCode.INVALID_REQUEST, "Production cannot be split into audiences");
+        if (environment.isProtected() && !requested.coversWholeEnvironment()) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST, "A protected environment cannot be split into audiences");
         }
     }
 

@@ -98,9 +98,11 @@ public class FlowPublicationService {
     }
 
     private Flow lock(long flowId, long environmentId, Caller caller) {
-        Environment environment =
-                environments.findById(environmentId).orElseThrow(() -> new ResourceNotFoundException("Environment"));
-        return flowLocks.lockForChange(flowId, environment.getType().getPublishingLevel(), caller);
+        // The shared lock stops the environment from becoming protected until the change commits.
+        Environment environment = environments
+                .findByIdForShare(environmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Environment"));
+        return flowLocks.lockForChange(flowId, environment.getPublishingLevel(), caller);
     }
 
     private FlowSetting requireCurrent(SettingReference reference, long revision) {

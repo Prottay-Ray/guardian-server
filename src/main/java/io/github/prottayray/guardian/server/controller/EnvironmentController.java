@@ -65,7 +65,9 @@ public class EnvironmentController {
     @Operation(
             operationId = "updateEnvironment",
             summary = "Change an environment",
-            description = "Only the description of Development and Production can change.")
+            description =
+                    "Only the description of Development and Production can change. An environment with settings for "
+                            + "audiences cannot become protected.")
     @ApiErrors({ErrorCode.ENVIRONMENT_FIXED, ErrorCode.ENVIRONMENT_IN_USE})
     EnvironmentResponse update(@PathVariable long id, @Valid @RequestBody UpdateEnvironmentRequest request) {
         return environmentService.update(id, request);

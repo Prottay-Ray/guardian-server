@@ -41,7 +41,9 @@ public final class AuditMapper {
                 AuditChange.DESCRIPTION,
                 environment.getDescription(),
                 STATUS,
-                environment.getStatus());
+                environment.getStatus(),
+                "protected",
+                environment.isProtected());
     }
 
     public static Map<String, String> describe(ManagedService service) {

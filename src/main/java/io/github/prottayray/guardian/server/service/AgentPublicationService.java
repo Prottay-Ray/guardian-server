@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.service;
 
-import io.github.prottayray.guardian.server.enums.EnvironmentType;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
@@ -99,10 +98,10 @@ public class AgentPublicationService {
 
     // The access level already stops this. The answer says who can do it, and where.
     private void requireOpenEnvironment(PublishFlowRequest request) {
-        if (environments.get(request.environmentId()).type() == EnvironmentType.PRODUCTION) {
+        if (environments.get(request.environmentId()).isProtected()) {
             throw new ApiException(
                     ErrorCode.ACCESS_DENIED,
-                    "Only a person can publish to Production. Ask the user to do it in the console: "
+                    "Only a person can publish to a protected environment such as Production. Ask the user to do it in the console: "
                             + guardian.linkToFlow(request.flowId()));
         }
     }

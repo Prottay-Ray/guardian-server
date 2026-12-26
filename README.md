@@ -113,13 +113,15 @@ Server, console and SDK are released together under one version number, which fo
 
 **Environments** belong to the whole organisation. Development and Production exist once and keep their names. Staging environments can be added, renamed and removed by an administrator.
 
+An environment can be **protected**. Then only managers and administrators change what runs there, coding agents never do, and it is not split into audiences. Production always is protected and Development never. Administrators decide it for the others, for example for a second region that real users have.
+
 **Services** have separate credentials for each environment, and can be limited to [allowed networks](#allowed-networks).
 
 **Projects** contain flows and the services that these flows may use. The first project is "Main", and it can be renamed.
 
 **Publishing** creates a setting: the version, the enforcement mode, and whether the flow is on. Every environment has its own settings, so the same version can run in `ENFORCE` in staging and in `MONITOR` in production.
 
-**Audiences** separate teams that share an environment. Outside Production, a setting can be limited to a list of audience IDs. An SDK that sends one of them uses this setting. Every other SDK uses the setting for the whole environment.
+**Audiences** separate teams that share an environment. Outside protected environments, a setting can be limited to a list of audience IDs. An SDK that sends one of them uses this setting. Every other SDK uses the setting for the whole environment.
 
 [docs/data-model.md](docs/data-model.md) describes how all of this is stored.
 
@@ -131,8 +133,8 @@ An account is an administrator or a member. Members only see projects and flows 
 |---|---|---|---|---|
 | See flows, versions and history | ✓ | ✓ | ✓ | ✓ |
 | Create and edit flows, finalize, delete drafts | | ✓ | ✓ | ✓ |
-| Publish, except to Production | | ✓ | ✓ | ✓ |
-| Publish to Production, archive and move flows, manage people | | | ✓ | ✓ |
+| Publish, except to protected environments | | ✓ | ✓ | ✓ |
+| Publish to protected environments such as Production, archive and move flows, manage people | | | ✓ | ✓ |
 | Create, change and delete projects | | | ✓ | ✓ |
 | Assign services to projects | | | | ✓ |
 | Manage accounts, services, credentials and environments, read the audit log | | | | ✓ |
@@ -313,12 +315,12 @@ An agent gets its token in one of two ways:
 | `flow_guide` | Explains how to write a flow |
 | `check_flow` | Checks a flow without saving it |
 | `save_draft` | Creates a flow, or saves a new draft of one |
-| `publish_flow` | Finalizes a draft and publishes it, except to Production |
+| `publish_flow` | Finalizes a draft and publishes it, except to protected environments |
 | `connect_service` | Explains how a service uses the SDK, and shows whether it is connected |
 
 **An agent has less than the rights of its person**, also when that is an administrator:
 
-- It can never change what runs in Production, archive, delete or move anything, and it has no access to accounts, access levels, credentials, services, environments, networks and the audit log.
+- It can never change what runs in Production and other protected environments, archive, delete or move anything, and it has no access to accounts, access levels, credentials, services, environments, networks and the audit log.
 - Its token only works at `/mcp`. The API of the console and the SDK refuse it.
 - A token can be limited to some projects, and to reading.
 - A token expires after 30 days, or up to 90. It ends at once when it is revoked, and when the password, role or status of the person changes. Guardian only stores its hash.

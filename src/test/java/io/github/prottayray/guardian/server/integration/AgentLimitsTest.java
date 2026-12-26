@@ -481,11 +481,12 @@ class AgentLimitsTest extends FlowIntegrationTest {
                                 List.of(new AllowedNetworkRequest("10.0.0.0/8", null))),
                         agent.userId()));
         refused.put(
-                "EnvironmentService.create", () -> environmentService.create(new CreateEnvironmentRequest("x", null)));
+                "EnvironmentService.create",
+                () -> environmentService.create(new CreateEnvironmentRequest("x", null, null)));
         refused.put(
                 "EnvironmentService.update",
                 () -> environmentService.update(
-                        STAGING, new UpdateEnvironmentRequest(null, null, EntityStatus.INACTIVE)));
+                        STAGING, new UpdateEnvironmentRequest(null, null, EntityStatus.INACTIVE, null)));
         refused.put("EnvironmentService.delete", () -> environmentService.delete(STAGING));
     }
 

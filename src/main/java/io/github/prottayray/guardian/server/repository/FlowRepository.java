@@ -36,4 +36,13 @@ public interface FlowRepository extends JpaRepository<Flow, Long> {
             order by f.id
             """)
     Page<FlowReference> findPublishedInEnvironment(long environmentId, Pageable page);
+
+    @Query("""
+            select f.id, f.name from Flow f
+            where exists (
+                select 1 from FlowSetting setting join setting.audiences audience
+                where setting.flowId = f.id and setting.environmentId = :environmentId and audience.audienceId <> '')
+            order by f.id
+            """)
+    Page<FlowReference> findWithAudiences(long environmentId, Pageable page);
 }

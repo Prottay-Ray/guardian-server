@@ -18,7 +18,7 @@ public class McpConfig {
 
     private static final String INSTRUCTIONS = "Guardian enforces the order of requests across backend services. Start "
             + "with find_flows. Read flow_guide before you write a flow, and use check_flow before you save it. You act "
-            + "for a person and with less than their rights: you cannot change what runs in Production, manage people "
+            + "for a person and with less than their rights: you cannot change what runs in Production and other protected environments, manage people "
             + "or credentials, or delete anything. Ask the user to do that in the console.";
 
     @Bean

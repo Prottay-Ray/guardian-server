@@ -75,7 +75,8 @@ public class EnvironmentService {
 
     public EnvironmentResponse create(CreateEnvironmentRequest request) {
         requireNameAvailable(request.name());
-        Environment environment = environments.save(Environment.staging(request.name(), request.description()));
+        Environment environment = environments.save(
+                Environment.staging(request.name(), request.description(), Boolean.TRUE.equals(request.isProtected())));
         audit.recordChange(
                 AuditAction.ENVIRONMENT_CREATED, environment.getId(), Map.of(), AuditMapper.describe(environment));
         log.info("Created environment {}", environment.getId());
@@ -84,19 +85,18 @@ public class EnvironmentService {
 
     public EnvironmentResponse update(long id, UpdateEnvironmentRequest request) {
         Environment environment = lock(id);
-        if (request.name() != null || request.status() != null) {
+        if (request.name() != null || request.status() != null || request.isProtected() != null) {
             requireAdjustable(environment);
         }
         if (request.name() != null && !request.name().equalsIgnoreCase(environment.getName())) {
             requireNameAvailable(request.name());
         }
-        if (request.status() == EntityStatus.INACTIVE) {
-            requireNoPublishedFlow(id);
-        }
+        requirePossible(id, request);
         Map<String, String> before = AuditMapper.describe(environment);
         Optional.ofNullable(request.name()).ifPresent(environment::rename);
         Optional.ofNullable(request.description()).ifPresent(environment::describe);
         Optional.ofNullable(request.status()).ifPresent(environment::changeStatus);
+        Optional.ofNullable(request.isProtected()).ifPresent(environment::protect);
         audit.recordChange(AuditAction.ENVIRONMENT_UPDATED, id, before, AuditMapper.describe(environment));
         log.info("Updated environment {}: status {}", id, environment.getStatus());
         return EnvironmentMapper.toResponse(environments.saveAndFlush(environment));
@@ -118,14 +118,25 @@ public class EnvironmentService {
         return environments.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException(RESOURCE));
     }
 
-    private void requireNoPublishedFlow(long id) {
-        Page<FlowReference> published =
-                flows.findPublishedInEnvironment(id, PageRequest.ofSize(Limits.FLOWS_PER_ERROR));
-        if (!published.isEmpty()) {
+    private void requirePossible(long id, UpdateEnvironmentRequest request) {
+        PageRequest some = PageRequest.ofSize(Limits.FLOWS_PER_ERROR);
+        if (request.status() == EntityStatus.INACTIVE) {
+            requireNone(flows.findPublishedInEnvironment(id, some), "Switch off every flow in this environment first");
+        }
+        // Everybody with an audience would suddenly get the setting of the whole environment.
+        if (Boolean.TRUE.equals(request.isProtected())) {
+            requireNone(
+                    flows.findWithAudiences(id, some),
+                    "A protected environment cannot be split into audiences. Remove the settings for audiences first");
+        }
+    }
+
+    private static void requireNone(Page<FlowReference> found, String message) {
+        if (!found.isEmpty()) {
             throw new ApiException(
                     ErrorCode.ENVIRONMENT_IN_USE,
-                    "Switch off every flow in this environment first",
-                    Map.of("flows", published.getContent(), "flowCount", published.getTotalElements()));
+                    message,
+                    Map.of("flows", found.getContent(), "flowCount", found.getTotalElements()));
         }
     }
 

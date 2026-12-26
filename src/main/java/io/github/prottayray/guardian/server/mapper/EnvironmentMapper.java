@@ -14,6 +14,7 @@ public final class EnvironmentMapper {
                 environment.getDescription(),
                 environment.getType(),
                 environment.getStatus(),
+                environment.isProtected(),
                 environment.getCreatedAt(),
                 environment.getModifiedAt());
     }

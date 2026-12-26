@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /*
- * Everything that coding agents can do. There is deliberately no tool for what runs in Production, for accounts, access
+ * Everything that coding agents can do. There is deliberately no tool for what runs in protected environments, for accounts, access
  * and credentials, and for deleting. A tool never returns a secret, an email address or the audit log.
  */
 @Component

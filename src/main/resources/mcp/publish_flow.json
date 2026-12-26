@@ -1,6 +1,6 @@
 {
   "title": "Publish a flow",
-  "description": "Publishes a version to an environment other than Production, where running services then use it. A draft is finalized first. After that nobody can change or delete it, also not in the console. Only call it when the user asked for it. For Production, a person has to publish in the console.",
+  "description": "Publishes a version to an environment that is not protected, where running services then use it. A draft is finalized first. After that nobody can change or delete it, also not in the console. Only call it when the user asked for it. For Production, a person has to publish in the console.",
   "readOnly": false,
   "inputSchema": {
     "type": "object",
@@ -19,7 +19,7 @@
       },
       "environmentId": {
         "type": "integer",
-        "description": "ID from find_flows. Not Production"
+        "description": "ID from find_flows. Not one that is protected, such as Production"
       },
       "enforcementMode": {
         "enum": [

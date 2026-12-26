@@ -65,6 +65,7 @@ erDiagram
         text name UK
         environment_type type
         entity_status status
+        boolean protected
     }
     service {
         text name UK
@@ -165,7 +166,7 @@ erDiagram
 
 | Table | Meaning |
 |---|---|
-| `environment` | Development, Production, or a staging environment. Development and Production exist once and are always active |
+| `environment` | Development, Production, or a staging environment. Development and Production exist once and are always active. In a `protected` one, only managers and administrators change something. Production always is protected, whatever the column says, and Development never |
 | `service` | A backend service that uses the SDK. Its name is part of every signed request, so it cannot change |
 | `service_credential` | The secret with which a service signs its requests in one environment, encrypted with the master key. Each service has at most one active credential per environment. A rotated one keeps working until `expires_at` |
 | `service_allowed_network` | From where a service may use its credentials in an environment. Without rows, it may do so from everywhere |
@@ -213,7 +214,7 @@ The server checks these rules first and explains what is wrong. The database enf
 - A setting only refers to a finalized version of its own flow.
 - A flow has one setting for the whole environment at most, and an audience belongs to one of its settings at most.
 - A setting is always for somebody: the whole environment or at least one audience.
-- Production is not divided into audiences.
+- Production and other protected environments are not divided into audiences.
 - The allowed networks of a service in an environment do not overlap, and none has bits set after its prefix.
 - Connectors only join stages of the same version.
 - A token of an agent has an end, and an entry of the audit log names a token exactly when an agent acted.

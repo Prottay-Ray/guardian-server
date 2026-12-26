@@ -71,7 +71,7 @@ public class AgentTokenController {
             operationId = "createAgentToken",
             summary = "Create a token for a coding agent",
             description = "The token is only returned here. It never gives more than your own rights, and nothing that "
-                    + "changes what runs in Production.")
+                    + "changes what runs in Production and other protected environments.")
     @ApiErrors({ErrorCode.AGENTS_DISABLED, ErrorCode.NOT_FOUND})
     IssuedAgentTokenResponse create(@Valid @RequestBody CreateAgentTokenRequest request, Caller caller) {
         return agentTokenService.create(request, caller);
