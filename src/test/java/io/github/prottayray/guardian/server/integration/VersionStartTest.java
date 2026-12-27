@@ -217,11 +217,13 @@ class VersionStartTest extends StartIntegrationTest {
         RunningInstance instance = instance("a");
         change(flowId, setting(flowId, STAGING), next(second, "MONITOR"));
         assertThat(mode(instance)).isEqualTo("MONITOR");
+        assertThat(start().at("/newRuns/0/enforcementMode").asString()).isEqualTo("MONITOR");
         instance.load();
         assertStarts();
 
         change(flowId, setting(flowId, STAGING), next(third, "ENFORCE"));
         assertThat(mode(instance)).isEqualTo("MONITOR");
+        assertThat(start().at("/newRuns/0/enforcementMode").asString()).isEqualTo("MONITOR");
         instance.load();
         assertStarts();
         assertThat(mode(instance)).isEqualTo("ENFORCE");
