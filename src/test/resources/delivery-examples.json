@@ -595,6 +595,57 @@
         "serverSideStorage": "REDIS",
         "versions": []
       }
+    },
+    {
+      "case": "The service only monitors the flow, by its own configuration.",
+      "request": {
+        "serverSideStorage": "REDIS",
+        "versions": [
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000002",
+            "problem": null,
+            "monitoredByService": true,
+            "unhandledStageKeys": [],
+            "matchedStageKeys": []
+          }
+        ]
+      }
+    },
+    {
+      "case": "Two versions that the instance cannot use. It goes on with an older one of the first flow, and has none of the second.",
+      "request": {
+        "serverSideStorage": "REDIS",
+        "versions": [
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000002",
+            "problem": "RULE_UNKNOWN",
+            "usesOlderVersion": true,
+            "unhandledStageKeys": [],
+            "matchedStageKeys": []
+          },
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000003",
+            "problem": "NOT_LOADED",
+            "usesOlderVersion": false,
+            "unhandledStageKeys": [],
+            "matchedStageKeys": []
+          }
+        ]
+      }
+    },
+    {
+      "case": "The instance cannot read the setting of the flow and has no earlier one, so it says nothing about an older version.",
+      "request": {
+        "serverSideStorage": "REDIS",
+        "versions": [
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000003",
+            "problem": "SETTING_UNREADABLE",
+            "unhandledStageKeys": [],
+            "matchedStageKeys": []
+          }
+        ]
+      }
     }
   ]
 }

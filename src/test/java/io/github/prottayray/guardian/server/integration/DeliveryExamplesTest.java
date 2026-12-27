@@ -3,6 +3,9 @@ package io.github.prottayray.guardian.server.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.InstanceState;
+import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.repository.InstanceStateRepository;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
@@ -10,9 +13,11 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -25,6 +30,9 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final JsonNode EXAMPLES = readExamples();
+
+    @Autowired
+    private InstanceStateRepository states;
 
     // From the IDs in the file to those in the database, and back.
     private final Map<String, ApiClient.Response> versions = new HashMap<>();
@@ -94,14 +102,40 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
     }
 
     @Test
-    void whenStateIsReported_thenEveryExampleIsAccepted() {
+    void whenStateIsReported_thenEveryExampleIsStored() {
+        // Reports of an instance that never asked for the settings are ignored.
+        sdk(null).pull(null);
         for (JsonNode example : EXAMPLES.path("instanceStates")) {
             String request = example.path("request").toString();
             for (Map.Entry<String, ApiClient.Response> version : versions.entrySet()) {
                 request = request.replace(version.getKey(), randomId(version.getValue()));
             }
             assertThat(sdk(null).report(request).status()).isEqualTo(204);
+            assertStored(JSON.readTree(request));
         }
+    }
+
+    // A field that the server does not know is accepted too, so the status alone says little.
+    private void assertStored(JsonNode request) {
+        InstanceState stored = states.find(new ServiceEnvironment(serviceId, DEVELOPMENT), List.of("instance-1"))
+                .get(0);
+        List<InstanceState.VersionState> expected = request.path("versions")
+                .valueStream()
+                .map(version -> new InstanceState.VersionState(
+                        UUID.fromString(version.path("flowVersionId").asString()),
+                        version.path("problem").asStringOpt().orElse(null),
+                        version.has("usesOlderVersion")
+                                ? version.path("usesOlderVersion").asBoolean()
+                                : null,
+                        version.path("monitoredByService").asBoolean(false),
+                        version.path("unhandledStageKeys")
+                                .valueStream()
+                                .map(key -> UUID.fromString(key.asString()))
+                                .toList()))
+                .toList();
+        assertThat(stored.versions()).isEqualTo(expected);
+        assertThat(stored.serverSideStorage())
+                .isEqualTo(request.path("serverSideStorage").asStringOpt().orElse(null));
     }
 
     // The flows come one after another, and their versions in the order of the numbers.
