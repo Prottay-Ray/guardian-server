@@ -19,7 +19,7 @@ final class VariablePatternDetector {
                 .anyMatch(pattern -> ExpressionNodes.textOf(pattern).isEmpty());
         return isVariable
                 ? List.of("The pattern of matches() must be a text in the expression itself, such as "
-                        + "request.path.matches(\"^/bookings/[0-9]+$\"). Use ==, startsWith() or contains() to compare "
+                        + "request.path.matches(\"^/bookings/[^/]+$\"). Use ==, startsWith() or contains() to compare "
                         + "with a value of the request or the context")
                 : List.of();
     }

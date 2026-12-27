@@ -36,7 +36,15 @@ class ExpressionCheckerTest {
         assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, "request.path.matches(request.body.pattern)")))
                 .singleElement()
                 .asString()
-                .contains("must be a text in the expression itself", "startsWith()");
+                .contains("must be a text in the expression itself", "^/bookings/[^/]+$", "startsWith()");
+    }
+
+    // The guide for agents recommends it for applications that ignore case.
+    @Test
+    void whenPatternIgnoresCase_thenItIsAccepted() {
+        assertThat(errorsOf(
+                        new Example(ExpressionKind.REQUEST_MATCHER, "request.path.matches('(?i)^/bookings/[^/]+$')")))
+                .isEmpty();
     }
 
     @ParameterizedTest

@@ -57,6 +57,31 @@ class AgentToolsTest extends FlowIntegrationTest {
         assertThat(setting.path("modifiedByAgent").path("name").asString()).isEqualTo("Claude Code");
     }
 
+    // Spring reads all of these as a number, so they reach the same code as /bookings/7/confirm.
+    @Test
+    void whenIdIsWrittenInAnotherWay_thenExampleOfTheGuideStillChecksTheRequest() throws IOException {
+        JsonNode version = saveExample();
+
+        JsonNode steps = admin.post(
+                        "/api/v1/flows/" + version.path("flowId").asLong() + "/versions/"
+                                + version.path("id").asLong() + "/try",
+                        Map.of(
+                                "steps",
+                                List.of(
+                                        Map.of("request", post("/bookings"), "stores", Map.of("bookingId", 7)),
+                                        Map.of("request", post("/payments")),
+                                        Map.of("request", post("/bookings/+7/confirm")),
+                                        Map.of("request", post("/bookings/0x7/confirm")),
+                                        Map.of("request", post("/bookings/%237/confirm")),
+                                        Map.of("request", post("/bookings/7;v=1/confirm/")))))
+                .json()
+                .path("steps");
+
+        assertThat(texts(steps, "outcome"))
+                .as(steps.toString())
+                .containsExactly("DONE", "DONE", "BLOCKED", "BLOCKED", "BLOCKED", "DONE");
+    }
+
     @Test
     void whenAgentChangesFlow_thenHistoryAndAuditLogNameIt() throws IOException {
         JsonNode version = saveExample();
@@ -442,6 +467,18 @@ class AgentToolsTest extends FlowIntegrationTest {
         jdbc.sql("alter table stage disable trigger user").update();
         jdbc.sql("update stage set position_x = 700, position_y = 50").update();
         jdbc.sql("alter table stage enable trigger user").update();
+    }
+
+    private static Map<String, Object> post(String target) {
+        return Map.of(
+                "method",
+                "POST",
+                "target",
+                target,
+                "headers",
+                List.of(Map.of("name", "Content-Type", "value", "application/json")),
+                "body",
+                "{\"bookingId\": 7}");
     }
 
     private JsonNode saveExample() throws IOException {
