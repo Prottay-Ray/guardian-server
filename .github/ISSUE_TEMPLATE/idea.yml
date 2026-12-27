@@ -1,0 +1,15 @@
+name: An idea
+description: Something that the server should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to achieve?
+      description: The situation is more useful than a solution.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?

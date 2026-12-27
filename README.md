@@ -172,5 +172,6 @@ Server, console and SDK are released together under one version number, which fo
 ## Contributing and security
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) explains the structure, the checks and the conventions.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) says how we treat each other.
 - [SECURITY.md](SECURITY.md) says how to report a vulnerability.
 - Guardian is under the [Apache License 2.0](LICENSE).

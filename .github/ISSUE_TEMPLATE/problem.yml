@@ -1,0 +1,30 @@
+name: Something does not work
+description: The server does something else than its documents say
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      description: The steps, and the flow if it matters. Leave out secrets and personal data.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 1.0.0, or the commit
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages in the log
+      description: Look for secrets before you paste it.
+      render: text
