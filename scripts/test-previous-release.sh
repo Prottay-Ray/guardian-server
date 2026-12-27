@@ -20,18 +20,13 @@ if git diff --quiet "$previous" -- "$migrations"; then
     exit 0
 fi
 
-# V26 drops columns that no release ever had, so what came before it cannot run on it. This exception ends with the
-# first release, or with the next migration.
-if [ -z "${1:-}" ] && [ -z "$(git tag --list 'v*')" ] \
-    && [ "$(git diff --name-only "$previous" -- "$migrations")" = "$migrations/V26__start_when_ready.sql" ]; then
-    echo "Skipped: V26 is only for the time before the first release, so there is no previous release to test"
-    exit 0
-fi
-
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git archive "$previous" | tar -x -C "$work"
 cp "$migrations"/*.sql "$work/$migrations/"
+# These two migrate data of the past to the newest schema. The new release does that, and has its own tests for it.
+rm -f "$work"/src/test/java/io/github/prottayray/guardian/server/integration/DataMigrationTest.java \
+    "$work"/src/test/java/io/github/prottayray/guardian/server/integration/StartMigrationTest.java
 echo "Testing $previous with $(git diff --name-only "$previous" -- "$migrations" | xargs -n1 basename | xargs)"
 cd "$work"
 ./gradlew test --tests '*.integration.*'
