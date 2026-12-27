@@ -90,7 +90,9 @@ public final class ExpressionChecker {
             return ExpressionResult.invalid(mistakes);
         }
         ExpressionResult result = kind.isPredicate() ? ExpressionResult.valid() : GroupExtractor.extract(ast.getExpr());
-        return result.reading(references);
+        // Only a request that fits no stage goes through without a check. Other expressions refuse what does not fit.
+        List<String> warnings = kind == ExpressionKind.REQUEST_MATCHER ? DigitsOnlyDetector.detect(ast) : List.of();
+        return result.reading(references).warning(warnings);
     }
 
     private static String exampleOf(ExpressionKind kind) {

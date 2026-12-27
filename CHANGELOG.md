@@ -12,6 +12,7 @@ The first release will be 1.0.0.
 - Checks of a flow before it is published, with messages that say what to change
 - An error for a path with a placeholder of another tool, such as `/orders/:id` or `/orders/*`, which no request ever fits, also in the pattern of `matches()`. The message has the pattern to write instead
 - Advice in the guide for coding agents and in messages to match an ID in a path with `[^/]+`. With `[0-9]+`, a request such as `/bookings/+7` reaches the application without a check
+- A warning when the pattern for a part of the path only fits digits, as with `[0-9]+` or `\d+`. The version can still be finalized and published
 - Export of a finalized version as a file, with which an application tests its flow without a server
 - Import of such a file, also one that was written by hand, as unsaved work on a new or an existing flow
 - Names of stages that are unique in a version, so that logs, metrics and tests always say which stage they mean

@@ -15,6 +15,8 @@ final class ExpressionRule implements FlowRule {
 
     private static void report(StageNode stage, ExpressionKind kind, ExpressionResult result, IssueCollector issues) {
         result.errors().forEach(message -> issues.error(IssueCode.INVALID_EXPRESSION, stage, kind.getField(), message));
+        result.warnings()
+                .forEach(message -> issues.warn(IssueCode.INVALID_EXPRESSION, stage, kind.getField(), message));
         if (!kind.isPredicate() && result.isValid() && result.groups().isEmpty()) {
             issues.warn(
                     IssueCode.UNVERIFIED_GROUPS,

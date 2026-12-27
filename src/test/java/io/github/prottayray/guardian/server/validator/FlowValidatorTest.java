@@ -532,6 +532,71 @@ class FlowValidatorTest {
         assertThat(validate(withMatcher(matcher))).isEqualTo(new ValidationReport(List.of(), List.of()));
     }
 
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = ';',
+            value = {
+                "request.path.matches('^/rentals/[0-9]+/deposit$'); [0-9]+",
+                "request.method == 'POST' && request.path.matches('^/rentals/[0-9]+$'); [0-9]+",
+                "matches(request.path, r'^/rentals/\\d+/?$'); \\d+",
+                "request['path'].matches('^/rentals/[0-9]{1,10}$'); [0-9]{1,10}",
+                "request.path.matches('^/rentals/[1-9][0-9]*/deposit'); [1-9][0-9]*",
+                "request.path.matches('^/rentals/(0|[1-9][0-9]*)$'); (0|[1-9][0-9]*)",
+                "request.path.matches('^/v2/(rentals|tours)/(?:[[:digit:]]+)$'); (?:[[:digit:]]+)",
+                "request.path.matches('^/[^/]+/2[0-9]{3}$'); 2[0-9]{3}",
+                "request.method == 'POST' && request.segments[1].matches('^[0-9]+$'); [0-9]+",
+                "request.method == 'POST' && matches(request.segments[1], '^[0-9]+$'); [0-9]+"
+            })
+    void whenPartOfPathOnlyFitsDigits_thenWarningSaysWhatToWrite(String matcher, String part) {
+        ValidationReport report = validate(withMatcher(matcher));
+
+        assertThat(report.errors()).isEmpty();
+        assertThat(report.warnings()).singleElement().satisfies(issue -> {
+            assertThat(issue.code()).isEqualTo(IssueCode.INVALID_EXPRESSION);
+            assertThat(issue.stageKey()).isEqualTo(CREATE);
+            assertThat(issue.field()).isEqualTo("identifier.requestMatcher");
+            assertThat(issue.message())
+                    .isEqualTo("\"" + part + "\" in the path only fits digits, but an application can also read a "
+                            + "number from +7 or 0x7. Such a request would not be checked. Use [^/]+ instead");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "request.path.matches('^/rentals/[^/]+/deposit$')",
+                "request.path.matches('^/v2/rentals/2024$')",
+                "request.path.matches('^/v[0-9]+/rentals/[^/]+$')",
+                "request.path.matches('^/rentals/[0-9]+-[a-z]+$')",
+                "request.path.matches('^/rentals/([0-9]+|new)$')",
+                "request.path.matches('^/rentals/[^0-9]+$')",
+                "request.path.matches('^/rentals/[0-9a-f]{8}-[0-9a-f]{4}$')",
+                "request.path.matches('[0-9]+$')",
+                "request.path.startsWith('/rentals/') && !request.path.matches('^/rentals/[0-9]+$')",
+                "request.path.startsWith('/a/') && !(request.path.matches('^/a/[0-9]+$') || request.body.x == 1)",
+                "request.method == 'POST' && request.segments[1].matches('^[^/]+$')",
+                "request.method == 'POST' && request.segments[1].matches('[0-9]+')",
+                "request.path == '/a' && request.body.code.matches('^[0-9]+$')",
+                "request.path == '/a' && request.body.link.matches('^/rentals/[0-9]+$')",
+                "request.path == '/a' && request.headers['x-id'].matches('^[0-9]+$')",
+                "request.path == '/a' && request.query.id[0].matches('^[0-9]+$')"
+            })
+    void whenPathFitsMoreThanDigitsOrValueIsNoPath_thenThereAreNoIssues(String matcher) {
+        assertThat(validate(withMatcher(matcher))).isEqualTo(new ValidationReport(List.of(), List.of()));
+    }
+
+    // What does not fit there is blocked, so nothing gets around the flow.
+    @Test
+    void whenRequestCheckOnlyFitsDigits_thenThereIsNoWarning() {
+        FlowGraph graph = withStage(
+                valid,
+                COMPLETE,
+                stage -> withValidator(
+                        stage, new ValidatorSpec(0L, null, 1, 1, "request.path.matches('^/a/[0-9]+$')", null)));
+
+        assertThat(validate(graph)).isEqualTo(new ValidationReport(List.of(), List.of()));
+    }
+
     @Test
     void whenContextIsNotPropagated_thenEveryUseOfItIsRejected() {
         FlowGraph graph = withStage(

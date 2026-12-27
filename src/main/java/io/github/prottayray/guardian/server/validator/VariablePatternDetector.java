@@ -10,7 +10,7 @@ import java.util.stream.Stream;
 // A caller could send a pattern that takes very long, so the SDK refuses a version that reads one from a request.
 final class VariablePatternDetector {
 
-    private static final String MATCHES = "matches";
+    static final String MATCHES = "matches";
 
     private VariablePatternDetector() {}
 
@@ -33,7 +33,7 @@ final class VariablePatternDetector {
     }
 
     // Last in both text.matches(pattern) and matches(text, pattern).
-    private static CelExpr patternOf(CelCall call) {
+    static CelExpr patternOf(CelCall call) {
         return call.args().get(call.args().size() - 1);
     }
 }

@@ -18,7 +18,7 @@ A flow is the allowed order of requests, such as *create booking → pay → con
 
 **It has to fit every request that reaches the same code.** A request that fits no stage goes through without a check. So look at the handler in the code, and write the matcher as wide as it is:
 
-- For an ID in the path, use `[^/]+` and not `[0-9]+`: `request.path.matches('^/bookings/[^/]+$')`. Spring also reads a number from `+7`, `0x7` or `#7`, and the application itself refuses an ID that is none.
+- For an ID in the path, use `[^/]+` and not `[0-9]+`: `request.path.matches('^/bookings/[^/]+$')`. Spring also reads a number from `+7`, `0x7` or `#7`, and the application itself refuses an ID that is none. `check_flow` warns about a part that only fits digits, but not about a pattern for a UUID, which Spring also reads from capital letters. Use `[^/]+` there too.
 - Guardian already evens out some differences. It removes a slash at the end and matrix parameters such as `;v=1`, counts repeated slashes as one, and decodes `%20`, but keeps an encoded slash as `%2F`. `HEAD` appears as `GET`.
 - It does not change upper and lower case in the path. When the application ignores case there, begin the pattern with `(?i)`, as in `'(?i)^/bookings/[^/]+$'`.
 - A handler with several paths or methods needs all of them in the matcher.

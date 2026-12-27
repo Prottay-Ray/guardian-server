@@ -222,6 +222,30 @@ class AgentToolsTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenPathOnlyFitsDigits_thenAgentReadsWarningAndCanStillPublish() throws IOException {
+        JsonNode graph = JSON.readTree(exampleOfGuide().toString().replace("/bookings/[^/]+/", "/bookings/[0-9]+/"));
+
+        JsonNode check = agent.call("check_flow", Map.of("projectId", MAIN, "graph", graph))
+                .result();
+        JsonNode saved = agent.call("save_draft", Map.of("projectId", MAIN, "name", "Booking", "graph", graph))
+                .result();
+        AgentClient.Answer published = publish(saved.path("version"), DEVELOPMENT, Map.of());
+
+        assertThat(check.path("valid").asBoolean()).isTrue();
+        assertThat(saved.path("validation")).isEqualTo(check);
+        assertThat(check.path("warnings")).singleElement().satisfies(warning -> {
+            assertThat(warning.path("stageKey").asString()).isEqualTo("confirm");
+            assertThat(warning.path("field").asString()).isEqualTo("identifier.requestMatcher");
+            assertThat(warning.path("message").asString()).contains("[0-9]+", "Use [^/]+ instead");
+        });
+        assertThat(published.failed()).as(published.text()).isFalse();
+        assertThat(version(saved.path("version").path("flowId").asLong())
+                        .path("status")
+                        .asString())
+                .isEqualTo("FINALIZED");
+    }
+
+    @Test
     void whenGraphIsWrong_thenIssuesNameTheStageAsTheAgentDid() {
         Map<String, Object> graph = Map.of(
                 "stages", List.of(Map.of("stageKey", "pay", "serviceId", 999, "name", "Pay")), "connectors", List.of());
