@@ -9,7 +9,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.MountableFile;
 
 /*
- * One Redis for all tests, which asks for encrypted connections. Guardian has only the rights that the README names.
+ * One Redis for all tests, which asks for encrypted connections. Guardian has only the rights that docs/configuration.md names.
  * It is not a bean, because Guardian connects before Spring would have started it.
  */
 public final class RedisServer {

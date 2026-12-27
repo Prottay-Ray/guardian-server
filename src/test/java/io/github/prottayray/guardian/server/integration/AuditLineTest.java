@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(OutputCaptureExtension.class)
 class AuditLineTest extends FlowIntegrationTest {
 
-    // The same as in the README, where people search with it.
+    // The same as in docs/configuration.md, where people search with it.
     private static final Pattern LINE =
             Pattern.compile("^[^ ]+ +INFO [0-9]+ --- (\\[[^]]*\\] )+guardian\\.audit +: (\\{.*\\})$");
     private static final JsonMapper JSON = JsonMapper.shared();

@@ -1,6 +1,6 @@
 # Working on guardian-server
 
-These rules keep the code easy to read and to change. The build enforces most of them. [README.md](README.md) explains what the server does.
+These rules keep the code easy to read and to change. The build enforces most of them. [README.md](README.md) explains what the server does, and `docs/` how to run and use it.
 
 ## Structure
 
@@ -175,7 +175,7 @@ To measure this, a client has to give up after 5 seconds and try again as the SD
 
 Every change that lasts records an `AuditAction` through `AuditService`, in the transaction of the change. What no person decided names the `SystemPart` that did. `AuditMapper` says which fields of an entity are kept, and `AuditEventMapper` turns an entry into the response. Never add a secret, a password, a token or an email address. `AuditLogTest` fails when an endpoint is missing in its lists, or an action is never recorded. The names of the actions are part of the API and never change. An action that deletes something ends with `_DELETED` and records its name, which all older entries about it then show.
 
-`AuditLineService` writes each entry also into the log, after the commit. Others search in these lines, so the logger `guardian.audit` writes nothing else, and the fields of `AuditLine` never change their names. `AuditLineTest` finds them with the expression that the README gives.
+`AuditLineService` writes each entry also into the log, after the commit. Others search in these lines, so the logger `guardian.audit` writes nothing else, and the fields of `AuditLine` never change their names. `AuditLineTest` finds them with the expression that [docs/configuration.md](docs/configuration.md#audit-entries-in-the-log) gives.
 
 ## Data model
 
@@ -224,12 +224,12 @@ Apart from the lines of the audit log, log IDs only, and the address of a client
 ## Tests
 
 - Test behaviour, including failures, concurrency and access rights. A fixed bug and a new constraint get a test that fails without the change.
-- Tests use a real PostgreSQL and Redis, both with TLS. Guardian is a user of Redis who has only the rights in `src/test/resources/redis/users.acl`. A new command or prefix of keys needs a right there and in the README. `redis` in `IntegrationTest` is for the tests themselves and can do everything.
+- Tests use a real PostgreSQL and Redis, both with TLS. Guardian is a user of Redis who has only the rights in `src/test/resources/redis/users.acl`. A new command or prefix of keys needs a right there and in [docs/configuration.md](docs/configuration.md#rights-in-redis). `redis` in `IntegrationTest` is for the tests themselves and can do everything.
 - The name of a test states a condition and an outcome: `whenAudienceIsTaken_thenSettingIsRejected`.
 - `hmac-vectors.json`, `path-examples.json`, `expression-examples.json`, `delivery-examples.json` and `flow-check-examples.json` are shared with the SDK, which tests against the same files. A new rule for expressions gets an example: in `refused` when the SDK has the same rule, and otherwise in `refusedOnlyByServer`.
 
 ## Changes
 
 - Commits do one thing each. The message says what changed for the reader and why, in plain English.
-- A document changes in the same commit as the code it describes. What matters to users also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
+- A document changes in the same commit as the code it describes. The README is only the front page: what the server is, how to start it, and where to read more. Everything else goes to `docs/`. Other repositories link to the headings there, so a heading that changes needs a change there too. What matters to users also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
 - A migration that was pushed never changes. Add a new one, and test it with existing data in `DataMigrationTest`.
