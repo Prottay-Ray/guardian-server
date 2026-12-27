@@ -39,7 +39,7 @@ A person can give an agent one flow, and keep it away from the rest of the proje
 - When another flow already checks the same request, the agent only learns that there is one, and not which.
 - When the flow moves to another project, the token goes on with it, as long as its person can open it there. When the flow is deleted, the token reaches nothing.
 
-The list of tokens names their flows. For a flow that the reader cannot open, it only has the ID.
+The list of tokens names their projects and flows. For one that the reader cannot open, it only has the ID.
 
 ## Sign-in of coding agents
 

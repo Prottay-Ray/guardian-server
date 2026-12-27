@@ -23,7 +23,7 @@ public record AgentTokenResponse(
                                 + "what is in projects and flows, and nothing when both are empty")
         boolean allFlows,
 
-        List<ProjectSummaryResponse> projects,
+        List<AgentTokenProjectResponse> projects,
 
         @Schema(description = "Single flows, also when their project is not in projects")
         List<AgentTokenFlowResponse> flows,

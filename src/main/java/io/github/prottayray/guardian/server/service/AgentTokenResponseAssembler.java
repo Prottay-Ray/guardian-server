@@ -55,7 +55,7 @@ public class AgentTokenResponseAssembler {
         };
     }
 
-    // Somebody can lose a flow after they created a token for it, and must not learn how it is called now.
+    // Somebody can lose a project or a flow after they created a token for it, and must not learn its name of today.
     private AgentTokenNames findNames(List<AgentToken> rows, Caller reader) {
         List<Flow> chosen = flows.findAllById(rows.stream()
                 .flatMap(row -> row.getReach().getFlowIds().stream())
@@ -64,8 +64,11 @@ public class AgentTokenResponseAssembler {
         List<Flow> visible = chosen.stream()
                 .filter(flow -> visibleIds.contains(flow.getId()))
                 .toList();
+        Set<Long> chosenProjectIds = rows.stream()
+                .flatMap(row -> row.getReach().getProjectIds().stream())
+                .collect(Collectors.toSet());
         Set<Long> projectIds = Stream.concat(
-                        rows.stream().flatMap(row -> row.getReach().getProjectIds().stream()),
+                        levels.onProjects(chosenProjectIds, reader).keySet().stream(),
                         visible.stream().map(Flow::getProjectId))
                 .collect(Collectors.toSet());
         Map<Long, String> projectNames =

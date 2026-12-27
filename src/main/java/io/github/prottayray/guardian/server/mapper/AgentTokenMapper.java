@@ -6,6 +6,7 @@ import io.github.prottayray.guardian.server.enums.AgentTokenStatus;
 import io.github.prottayray.guardian.server.model.AgentTokenNames;
 import io.github.prottayray.guardian.server.model.FlowName;
 import io.github.prottayray.guardian.server.responsedto.AgentTokenFlowResponse;
+import io.github.prottayray.guardian.server.responsedto.AgentTokenProjectResponse;
 import io.github.prottayray.guardian.server.responsedto.AgentTokenResponse;
 import io.github.prottayray.guardian.server.responsedto.ProjectSummaryResponse;
 import java.util.Comparator;
@@ -41,15 +42,16 @@ public final class AgentTokenMapper {
                 names.actors().of(token.getRevokedBy()));
     }
 
-    private static List<ProjectSummaryResponse> toProjects(AgentToken token, AgentTokenNames names) {
+    // Those without a name come last, here and among the flows.
+    private static List<AgentTokenProjectResponse> toProjects(AgentToken token, AgentTokenNames names) {
         return token.getReach().getProjectIds().stream()
-                .filter(names.projects()::containsKey)
-                .map(id -> new ProjectSummaryResponse(id, names.projects().get(id)))
-                .sorted(Comparator.comparing(ProjectSummaryResponse::name))
+                .map(id -> new AgentTokenProjectResponse(id, names.projects().get(id)))
+                .sorted(Comparator.comparing(
+                                AgentTokenProjectResponse::name, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(AgentTokenProjectResponse::id))
                 .toList();
     }
 
-    // Flows without a name come last.
     private static List<AgentTokenFlowResponse> toFlows(AgentToken token, AgentTokenNames names) {
         return token.getReach().getFlowIds().stream()
                 .map(id -> toFlow(id, names.flows().get(id)))

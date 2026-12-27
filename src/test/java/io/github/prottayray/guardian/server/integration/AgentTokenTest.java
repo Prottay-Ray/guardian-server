@@ -128,6 +128,26 @@ class AgentTokenTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenPersonLosesProject_thenListOnlyHasItsId() {
+        long userId = createUser("asha@guardian.test", "MEMBER");
+        ApiClient asha = signIn("asha@guardian.test");
+        long lost = createProject("Partners");
+        long kept = createProject("Payments");
+        for (long project : new long[] {lost, kept}) {
+            admin.put("/api/v1/projects/" + project + "/members/" + userId, Map.of("accessLevel", "EDITOR"));
+        }
+        agentOf(asha, Map.of("projectIds", List.of(lost, kept)));
+
+        admin.delete("/api/v1/projects/" + lost + "/members/" + userId);
+        admin.patch("/api/v1/projects/" + lost, Map.of("name", "Secret plan"));
+
+        assertThat(first(asha).path("projects").toString())
+                .isEqualTo("[{\"id\":%d,\"name\":\"Payments\"},{\"id\":%d,\"name\":null}]".formatted(kept, lost));
+        assertThat(admin.get(TOKENS + "/all").json().at("/items/0/projects").toString())
+                .contains("Secret plan");
+    }
+
+    @Test
     void whenOnlyProjectOfTokenIsDeleted_thenTokenReachesNothingInstead() {
         long projectId = createProject("Short");
         AgentClient agent = agentOf(admin, Map.of("projectIds", List.of(projectId)));
