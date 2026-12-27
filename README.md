@@ -613,6 +613,7 @@ The body contains up to 20 `steps`. Each has a raw request, and optionally what 
 - `NO_STAGE` means that the request goes through without a check. `matchers` then contains the matchers that came closest.
 - `sendsCookie: false` is a caller without the cookie of the browser, such as a webhook. A stage with a lookup then searches the runs that the earlier steps started. `lookup` in the answer has the values it looked for, the values by which each run could be found, and why there was no result: nothing matched, several runs matched, or an expression gave no values. The number 5 is not the text "5".
 - When a lookup finds a run that cannot go on, the caller gets the same `FLOW_RUN_NOT_FOUND` as for no run, so that nobody can try out values. `rule` says what really failed.
+- An SDK answers 409 `FLOW_RUN_OUTDATED` when a client sends an older state of a run that has moved on, for example a last step again whose answer got lost. Trying out never has this code, because its browser always sends its newest cookie.
 - A body has up to 65,536 characters, and all steps together 262,144. When the expressions need too much work, the answer is 422 `TOO_MUCH_WORK`. A person can try 900 times in 15 minutes.
 
 The server has its own implementation of the rules. [`flow-examples.json`](src/test/resources/flow-examples.json) contains requests, flows and their outcomes. The SDK sends them to a real application, and the server has to come to the same results.
