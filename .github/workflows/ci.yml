@@ -26,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
+      - name: Check that all links between documents lead somewhere
+        run: python3 .github/check_links.py
       - run: ./gradlew build
       - name: Keep the test reports of a failed build
         if: failure()

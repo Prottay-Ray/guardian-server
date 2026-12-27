@@ -58,7 +58,7 @@ Then pass the file to Gradle:
 ./gradlew --init-script /tmp/guardian.init.gradle build
 ```
 
-CI also builds the image and runs `docker/smoke-test.sh`, which starts it without root and with a read-only file system, waits until it is healthy, and stops it.
+CI also checks with `python3 .github/check_links.py` that every link between documents leads to a file and a heading. It builds the image and runs `docker/smoke-test.sh`, which starts it without root and with a read-only file system, waits until it is healthy, and stops it.
 
 ## Releases
 
