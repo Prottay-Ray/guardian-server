@@ -1,13 +1,23 @@
 {
   "title": "Check a flow",
-  "description": "Validates a flow without saving it. Every error and warning names the stage and the field, and says what to change. Repeat it until valid is true, and tell the user about the warnings that remain.",
+  "description": "Validates a flow without saving it. For a change of an existing flow send flowId, and for a new flow projectId, but never both. Every error and warning names the stage and the field, and says what to change. Repeat it until valid is true, and tell the user about the warnings that remain.",
   "readOnly": true,
   "inputSchema": {
     "type": "object",
     "properties": {
       "projectId": {
-        "type": "integer",
-        "description": "The project that the flow belongs to"
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "The project of a new flow. Leave it out with flowId"
+      },
+      "flowId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "The flow to change. Leave it out with projectId"
       },
       "graph": {
         "type": "object",
@@ -202,7 +212,6 @@
       }
     },
     "required": [
-      "projectId",
       "graph"
     ],
     "additionalProperties": false

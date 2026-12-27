@@ -262,6 +262,39 @@ class AgentToolsTest extends FlowIntegrationTest {
         assertThat(count("flow")).isZero();
     }
 
+    // Who only has access to a flow does not see the project, so the flow has to be enough.
+    @Test
+    void whenPersonHasOneFlow_thenAgentChecksItWithTheServicesOfItsProject() throws IOException {
+        long flowId = saveExample().path("flowId").asLong();
+        long ashaId = createUser("asha@guardian.test", "MEMBER");
+        admin.put("/api/v1/flows/" + flowId + "/members/" + ashaId, Map.of("accessLevel", "VIEWER"));
+        AgentClient ofAsha = agentOf(signIn("asha@guardian.test"), Map.of());
+        JsonNode graph = exampleOfGuide();
+        Map<String, Object> foreign = Map.of(
+                "stages",
+                List.of(Map.of("stageKey", "pay", "serviceId", createUnassignedService("foreign"), "name", "Pay")),
+                "connectors",
+                List.of());
+
+        AgentClient.Answer right = ofAsha.call("check_flow", Map.of("flowId", flowId, "graph", graph));
+        AgentClient.Answer wrong = ofAsha.call("check_flow", Map.of("flowId", flowId, "graph", foreign));
+
+        assertThat(right.result().path("valid").asBoolean()).as(right.text()).isTrue();
+        assertThat(wrong.result().path("errors"))
+                .anySatisfy(error -> assertThat(error.path("code").asString()).isEqualTo("SERVICE_NOT_IN_PROJECT"));
+        assertThat(ofAsha.call("check_flow", Map.of("projectId", MAIN, "graph", graph))
+                        .code())
+                .isEqualTo("NOT_FOUND");
+        for (Map<String, Object> target : List.of(
+                Map.<String, Object>of("graph", graph),
+                Map.<String, Object>of("graph", graph, "flowId", flowId, "projectId", MAIN))) {
+            AgentClient.Answer answer = ofAsha.call("check_flow", target);
+            assertThat(answer.code()).isEqualTo("INVALID_REQUEST");
+            assertThat(answer.text()).contains("flowId", "projectId");
+        }
+        assertThat(count("flow_version")).isEqualTo(1);
+    }
+
     @Test
     void whenArgumentsAreWrong_thenAnswerSaysWhichOne() {
         assertThat(agent.call("explain_flow", Map.of()).text()).contains("flowId");

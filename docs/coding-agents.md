@@ -12,7 +12,7 @@ An agent gets its token in one of two ways:
 | `find_flows` | Finds projects, environments and flows |
 | `explain_flow` | Shows a flow with its versions, settings, history and problems, and compares versions |
 | `flow_guide` | Explains how to write a flow |
-| `check_flow` | Checks a flow without saving it |
+| `check_flow` | Checks a flow without saving it, for a project or as the next version of a flow |
 | `save_draft` | Creates a flow, or saves a new draft of one |
 | `publish_flow` | Finalizes a draft and publishes it, except to protected environments |
 | `connect_service` | Explains how a service uses the SDK, and shows whether it is connected |

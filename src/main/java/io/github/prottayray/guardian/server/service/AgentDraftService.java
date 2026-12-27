@@ -47,9 +47,22 @@ public class AgentDraftService {
 
     @Transactional(readOnly = true)
     public CheckedFlowResponse check(CheckFlowRequest request, Caller caller) {
-        access.requireProject(request.projectId(), AccessLevel.VIEWER, caller);
-        KeyedGraph keyed = AgentGraphMapper.toFlowGraph(request.graph(), FlowGraph.empty());
-        return check(keyed, request.projectId());
+        long projectId = requireProject(request, caller);
+        return check(AgentGraphMapper.toFlowGraph(request.graph(), FlowGraph.empty()), projectId);
+    }
+
+    // The project decides which services the flow may use.
+    private long requireProject(CheckFlowRequest request, Caller caller) {
+        if ((request.flowId() == null) == (request.projectId() == null)) {
+            throw new ApiException(
+                    ErrorCode.INVALID_REQUEST,
+                    "Send either flowId, to check a change of a flow, or projectId, to check a new one");
+        }
+        return request.flowId() == null
+                ? access.requireProject(request.projectId(), AccessLevel.VIEWER, caller)
+                        .getId()
+                : access.requireFlow(request.flowId(), AccessLevel.VIEWER, caller)
+                        .getProjectId();
     }
 
     public SavedDraftResponse saveDraft(SaveDraftRequest request, Caller caller) {

@@ -129,6 +129,6 @@ A user creates a booking, pays up to three times, and confirms. Replace 1 with t
 ## Steps
 
 1. Find the stages in the code of the services, and the IDs of project and services with `find_flows` and `connect_service`.
-2. Write the graph, and repeat `check_flow` until it is valid. Explain the warnings that stay.
+2. Write the graph, and repeat `check_flow` until it is valid, with `flowId` for an existing flow and `projectId` for a new one. Explain the warnings that stay.
 3. Save it with `save_draft`, and show the user the link of the answer.
 4. Publish only when the user asks for it, first with `MONITOR`. The logs of the services then say what would be blocked.
