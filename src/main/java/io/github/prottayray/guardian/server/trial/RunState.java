@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.trial;
 
+import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.TriedRun;
 import java.util.Map;
@@ -22,8 +23,9 @@ record RunState(
     // The ID of a run that KnownRuns does not have yet.
     static final int NEW = 0;
 
-    // The clocks of two instances can differ a little, so the SDK allows this much.
-    static final long CLOCK_TOLERANCE_MS = 5000;
+    boolean isInCookie() {
+        return storage == StoragePolicy.CLIENT;
+    }
 
     RunState withId(int newId) {
         return new RunState(
@@ -39,8 +41,9 @@ record RunState(
         return !hasEnded && !isExpired(now);
     }
 
+    // Generous wherever the run is, because this is no rule of order.
     boolean isExpired(long now) {
-        return now > endsAt() + CLOCK_TOLERANCE_MS;
+        return now > endsAt() + Limits.CLOCK_TOLERANCE_MS;
     }
 
     TriedRun at(long now) {

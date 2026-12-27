@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.prottayray.guardian.server.constant.Limits;
+import io.github.prottayray.guardian.server.constant.StageFields;
 import io.github.prottayray.guardian.server.enums.IssueCode;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
 import io.github.prottayray.guardian.server.enums.StoragePolicy;
@@ -580,6 +581,32 @@ class FlowValidatorTest {
         assertThat(validate(graph).warnings())
                 .extracting(ValidationIssue::code)
                 .containsExactly(IssueCode.INVALID_TIMING);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "CLIENT, 1, true",
+        "CLIENT, 5000, true",
+        "CLIENT, 5001, false",
+        "CLIENT, 0, false",
+        "SERVER, 5000, false"
+    })
+    void whenEarliestTimeIsWithinTolerance_thenOnlyClientStorageBeforeItGetsWarning(
+            StoragePolicy before, long minimum, boolean warned) {
+        FlowGraph graph = withStage(
+                withStage(valid, INITIATE, stage -> withStorage(stage, before, 60_000L)),
+                PROCESS,
+                stage -> withValidator(stage, new ValidatorSpec(minimum, null, 1, 1, null, null)));
+
+        List<ValidationIssue> timing = validate(graph).warnings().stream()
+                .filter(issue -> issue.code() == IssueCode.INVALID_TIMING)
+                .toList();
+
+        assertThat(timing).hasSize(warned ? 1 : 0).allSatisfy(issue -> {
+            assertThat(issue.stageKey()).isEqualTo(PROCESS);
+            assertThat(issue.field()).isEqualTo(StageFields.DELAY_MIN_MS);
+            assertThat(issue.message()).contains("no effect", "clocks", "server-side storage", "more than 5 seconds");
+        });
     }
 
     @Test

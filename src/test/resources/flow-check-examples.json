@@ -1,5 +1,5 @@
 {
-  "description": "Valid and invalid flows, as flow files. errors has every problem that prevents finalizing the flow, with the key of its stage, or null for the whole flow. Warnings are left out. An SDK that reads a flow file has to accept the ones without errors, and to refuse the others, unless refusedOnlyByServer is true. All services exist, are active and belong to the project. guardian-server owns this file.",
+  "description": "Valid and invalid flows, as flow files. errors has every problem that prevents finalizing the flow, with the key of its stage, or null for the whole flow. Some examples also have warnings, which is every warning of the server about the flow. An SDK can ignore them. An SDK that reads a flow file has to accept the ones without errors, and to refuse the others, unless refusedOnlyByServer is true. All services exist, are active and belong to the project. guardian-server owns this file.",
   "examples": [
     {
       "case": "CLIENT, then SERVER with an index, then a webhook with a lookup",
@@ -2225,6 +2225,218 @@
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
               "lookupParams": "{'payment': [request.body.paymentId]}"
+            }
+          }
+        ],
+        "connectors": [
+          {
+            "fromStageKey": "create",
+            "toStageKey": "pay"
+          },
+          {
+            "fromStageKey": "pay",
+            "toStageKey": "done"
+          }
+        ]
+      }
+    },
+    {
+      "case": "An earliest time of 5 seconds after CLIENT, which has no effect",
+      "errors": [],
+      "warnings": [
+        {
+          "code": "INVALID_TIMING",
+          "stageKey": "pay"
+        }
+      ],
+      "refusedOnlyByServer": false,
+      "flow": {
+        "formatVersion": 1,
+        "name": "Booking",
+        "version": 1,
+        "contextPropagationEnabled": true,
+        "sharesRequests": false,
+        "stages": [
+          {
+            "stageKey": "create",
+            "name": "Create",
+            "service": "booking",
+            "type": "API",
+            "storagePolicy": "CLIENT",
+            "ttlMs": 900000,
+            "contextWhitelist": [
+              "bookingId"
+            ],
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/bookings'",
+              "resolutionPolicy": "INITIALIZE"
+            }
+          },
+          {
+            "stageKey": "pay",
+            "name": "Pay",
+            "service": "payment",
+            "type": "API",
+            "storagePolicy": "SERVER",
+            "ttlMs": 1800000,
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/payments'",
+              "resolutionPolicy": "COOKIE_ONLY",
+              "indexParams": "{'payment': [context.paymentId]}"
+            },
+            "validator": {
+              "delayMinMs": 5000,
+              "repeatMin": 1,
+              "repeatMax": 1
+            }
+          },
+          {
+            "stageKey": "done",
+            "name": "Webhook",
+            "service": "payment",
+            "type": "API",
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
+              "resolutionPolicy": "IDENTIFIER_ONLY",
+              "lookupParams": "{'payment': [request.body.paymentId]}"
+            }
+          }
+        ],
+        "connectors": [
+          {
+            "fromStageKey": "create",
+            "toStageKey": "pay"
+          },
+          {
+            "fromStageKey": "pay",
+            "toStageKey": "done"
+          }
+        ]
+      }
+    },
+    {
+      "case": "An earliest time of more than 5 seconds after CLIENT",
+      "errors": [],
+      "warnings": [],
+      "refusedOnlyByServer": false,
+      "flow": {
+        "formatVersion": 1,
+        "name": "Booking",
+        "version": 1,
+        "contextPropagationEnabled": true,
+        "sharesRequests": false,
+        "stages": [
+          {
+            "stageKey": "create",
+            "name": "Create",
+            "service": "booking",
+            "type": "API",
+            "storagePolicy": "CLIENT",
+            "ttlMs": 900000,
+            "contextWhitelist": [
+              "bookingId"
+            ],
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/bookings'",
+              "resolutionPolicy": "INITIALIZE"
+            }
+          },
+          {
+            "stageKey": "pay",
+            "name": "Pay",
+            "service": "payment",
+            "type": "API",
+            "storagePolicy": "SERVER",
+            "ttlMs": 1800000,
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/payments'",
+              "resolutionPolicy": "COOKIE_ONLY",
+              "indexParams": "{'payment': [context.paymentId]}"
+            },
+            "validator": {
+              "delayMinMs": 5001,
+              "repeatMin": 1,
+              "repeatMax": 1
+            }
+          },
+          {
+            "stageKey": "done",
+            "name": "Webhook",
+            "service": "payment",
+            "type": "API",
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
+              "resolutionPolicy": "IDENTIFIER_ONLY",
+              "lookupParams": "{'payment': [request.body.paymentId]}"
+            }
+          }
+        ],
+        "connectors": [
+          {
+            "fromStageKey": "create",
+            "toStageKey": "pay"
+          },
+          {
+            "fromStageKey": "pay",
+            "toStageKey": "done"
+          }
+        ]
+      }
+    },
+    {
+      "case": "An earliest time of 5 seconds after SERVER, which is exact",
+      "errors": [],
+      "warnings": [],
+      "refusedOnlyByServer": false,
+      "flow": {
+        "formatVersion": 1,
+        "name": "Booking",
+        "version": 1,
+        "contextPropagationEnabled": true,
+        "sharesRequests": false,
+        "stages": [
+          {
+            "stageKey": "create",
+            "name": "Create",
+            "service": "booking",
+            "type": "API",
+            "storagePolicy": "CLIENT",
+            "ttlMs": 900000,
+            "contextWhitelist": [
+              "bookingId"
+            ],
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/bookings'",
+              "resolutionPolicy": "INITIALIZE"
+            }
+          },
+          {
+            "stageKey": "pay",
+            "name": "Pay",
+            "service": "payment",
+            "type": "API",
+            "storagePolicy": "SERVER",
+            "ttlMs": 1800000,
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/payments'",
+              "resolutionPolicy": "COOKIE_ONLY",
+              "indexParams": "{'payment': [context.paymentId]}"
+            }
+          },
+          {
+            "stageKey": "done",
+            "name": "Webhook",
+            "service": "payment",
+            "type": "API",
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
+              "resolutionPolicy": "IDENTIFIER_ONLY",
+              "lookupParams": "{'payment': [request.body.paymentId]}"
+            },
+            "validator": {
+              "delayMinMs": 5000,
+              "repeatMin": 1,
+              "repeatMax": 1
             }
           }
         ],

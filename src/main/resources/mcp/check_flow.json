@@ -123,7 +123,7 @@
                         "integer",
                         "null"
                       ],
-                      "description": "The least time since the previous stage"
+                      "description": "The least time since the previous stage, in milliseconds. Up to 5000 has no effect after a stage with CLIENT"
                     },
                     "delayMaxMs": {
                       "type": [

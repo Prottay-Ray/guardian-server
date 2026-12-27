@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.trial;
 
+import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
 import io.github.prottayray.guardian.server.enums.TrialRule;
 import io.github.prottayray.guardian.server.model.FlowGraph;
@@ -78,12 +79,12 @@ final class RunRules {
     private static Optional<TrialRule> findTimingProblem(RunState run, StageNode next, long now) {
         ValidatorSpec validator = next.validatorOrDefault();
         long passed = now - run.doneAt();
-        if (passed + RunState.CLOCK_TOLERANCE_MS < validator.delayMinMs()) {
+        // The clocks of instances differ. A run in Redis only knows the one of Redis.
+        long tolerance = run.isInCookie() ? Limits.CLOCK_TOLERANCE_MS : 0;
+        if (passed + tolerance < validator.delayMinMs()) {
             return Optional.of(TrialRule.TOO_EARLY);
         }
         Long maximum = validator.delayMaxMs();
-        return maximum != null && passed - RunState.CLOCK_TOLERANCE_MS > maximum
-                ? Optional.of(TrialRule.TOO_LATE)
-                : Optional.empty();
+        return maximum != null && passed - tolerance > maximum ? Optional.of(TrialRule.TOO_LATE) : Optional.empty();
     }
 }

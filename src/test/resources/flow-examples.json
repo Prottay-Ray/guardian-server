@@ -7,7 +7,7 @@
     "startAfter: the run is after this stage, which was done once, a moment ago, and stored this context.",
     "afterMs: time since the step before. response and stores: what the application answers and puts into the context, when the request reaches it. It is not reached when the outcome is BLOCKED.",
     "expected.runAfter: the run after the step. null means that there is none, and it does not matter when it is left out. expiresAfterMs counts from this step.",
-    "Clocks can differ, so times are tolerated 5 seconds in favour of the user.",
+    "Clocks can differ, so 5 seconds are tolerated in favour of the user: for the expiry of every run, and for the delays of a stage when the run is in the cookie before it. A run in Redis only knows the clock of Redis, so its delays are exact.",
     "A step with sendsCookie false comes from somebody else. When it starts a run, this is another run, and runAfter is still the one of the user. A stage with a lookup never changes a cookie."
   ],
   "defaults": {
@@ -1178,7 +1178,7 @@
       ]
     },
     {
-      "name": "delays are the same in Redis",
+      "name": "a minimum delay is exact for a run in Redis",
       "flow": {
         "stages": [
           {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "storagePolicy": "SERVER"},
@@ -1190,8 +1190,48 @@
       },
       "steps": [
         {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
-        {"afterMs": 50000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_EARLY"}},
-        {"afterMs": 8000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+        {"afterMs": 56000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_EARLY"}},
+        {"afterMs": 5000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}}
+      ]
+    },
+    {
+      "name": "a maximum delay is exact for a run in Redis",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "storagePolicy": "SERVER"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "delayMaxMs": 120000}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 110000, "request": {"method": "POST", "target": "/pay"}, "response": {"status": 500, "headers": [], "body": ""}, "expected": {"outcome": "NOT_DONE", "stageKey": "pay", "rule": "RESPONSE_STATUS"}},
+        {"afterMs": 14000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "BLOCKED", "stageKey": "pay", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_LATE"}}
+      ]
+    },
+    {
+      "name": "the place of the run before a stage decides whether its delay is tolerated",
+      "flow": {
+        "stages": [
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "delayMinMs": 60000, "storagePolicy": "SERVER"},
+          {"stageKey": "check", "requestMatcher": "request.method == 'POST' && request.path == '/check'", "delayMinMs": 60000},
+          {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'", "delayMinMs": 60000}
+        ],
+        "connectors": [
+          {"from": "book", "to": "pay"},
+          {"from": "pay", "to": "check"},
+          {"from": "check", "to": "confirm"}
+        ]
+      },
+      "steps": [
+        {"request": {"method": "POST", "target": "/book"}, "expected": {"outcome": "DONE", "stageKey": "book"}},
+        {"afterMs": 56000, "request": {"method": "POST", "target": "/pay"}, "expected": {"outcome": "DONE", "stageKey": "pay"}},
+        {"afterMs": 56000, "request": {"method": "POST", "target": "/check"}, "expected": {"outcome": "BLOCKED", "stageKey": "check", "blockedReason": "FLOW_VIOLATION", "rule": "TOO_EARLY"}},
+        {"afterMs": 5000, "request": {"method": "POST", "target": "/check"}, "expected": {"outcome": "DONE", "stageKey": "check"}},
+        {"afterMs": 56000, "request": {"method": "POST", "target": "/confirm"}, "expected": {"outcome": "DONE", "stageKey": "confirm"}}
       ]
     },
     {
@@ -1328,7 +1368,7 @@
         {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "ORDER"}},
         {"request": {"method": "POST", "target": "/choose"}, "expected": {"outcome": "DONE", "stageKey": "choose", "runAfter": {"stageKey": "choose", "stageCount": 1, "storagePolicy": "SERVER", "expiresAfterMs": 1800000, "context": {"id": "p1"}}}},
         {"sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "BLOCKED", "stageKey": "webhook", "blockedReason": "FLOW_RUN_NOT_FOUND", "rule": "TOO_EARLY"}},
-        {"afterMs": 60000, "sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
+        {"afterMs": 61000, "sendsCookie": false, "request": {"method": "POST", "target": "/webhook", "headers": [{"name": "Content-Type", "value": "application/json"}], "body": "{\"id\": \"p1\"}"}, "expected": {"outcome": "DONE", "stageKey": "webhook"}}
       ]
     },
     {

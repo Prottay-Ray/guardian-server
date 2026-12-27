@@ -20,6 +20,9 @@ public final class Limits {
     public static final long CLIENT_STORAGE_TTL_MS = 86_400_000L;
     public static final int RUN_DAYS = 30;
     public static final long RUN_MS = RUN_DAYS * CLIENT_STORAGE_TTL_MS;
+    // The clocks of two instances can differ a little. The SDK allows this much for the end of every run, and for the
+    // time limits of a stage when the run was in the cookie before it.
+    public static final long CLOCK_TOLERANCE_MS = 5000;
     public static final int STAGES_PER_FLOW = 200;
     public static final int CONNECTORS_PER_FLOW = 2000;
     public static final int AUDIENCES_PER_SETTING = 100;

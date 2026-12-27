@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.validator;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.constant.StageFields;
 import io.github.prottayray.guardian.server.enums.IssueCode;
+import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
 
@@ -18,6 +19,9 @@ final class TimingRule implements FlowRule {
                 context.predecessorsOf(stage).stream()
                         .filter(source -> source.ttlMs() != null)
                         .forEach(source -> compareWithTtl(stage, source, issues));
+                context.predecessorsOf(stage).stream()
+                        .filter(source -> source.storagePolicy() == StoragePolicy.CLIENT)
+                        .forEach(source -> warnAboutMinimumWithoutEffect(stage, source, issues));
             }
         }
     }
@@ -43,6 +47,20 @@ final class TimingRule implements FlowRule {
                     stage,
                     StageFields.DELAY_MAX_MS,
                     "The latest time is at most 30 days, because a run ends 30 days after it started");
+        }
+    }
+
+    // With server-side storage, only one clock counts, so there every time is exact.
+    private static void warnAboutMinimumWithoutEffect(StageNode stage, StageNode source, IssueCollector issues) {
+        long minimum = stage.validatorOrDefault().delayMinMs();
+        if (minimum > 0 && minimum <= Limits.CLOCK_TOLERANCE_MS) {
+            issues.warn(
+                    IssueCode.INVALID_TIMING,
+                    stage,
+                    StageFields.DELAY_MIN_MS,
+                    "The earliest time has no effect after \"" + source.name() + "\". With client-side storage there, "
+                            + "a request can come up to 5 seconds too early, because the clocks of your instances can "
+                            + "differ. Use server-side storage there, or an earliest time of more than 5 seconds");
         }
     }
 

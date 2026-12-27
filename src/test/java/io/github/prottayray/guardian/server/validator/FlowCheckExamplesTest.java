@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.model.FlowFile;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.ServiceAvailability;
 import io.github.prottayray.guardian.server.model.ValidationIssue;
+import io.github.prottayray.guardian.server.model.ValidationReport;
 import io.github.prottayray.guardian.server.support.Wording;
 import java.util.List;
 import java.util.Map;
@@ -40,13 +41,19 @@ class FlowCheckExamplesTest {
         FlowFile file = JSON.treeToValue(example.path("flow"), FlowFile.class);
         FlowGraph graph = FlowFileMapper.toGraph(file, SERVICES, FlowGraph.empty());
 
-        List<ValidationIssue> errors =
-                Wording.check(FlowValidator.validate(graph, ALL_ACTIVE)).errors();
+        ValidationReport report = Wording.check(FlowValidator.validate(graph, ALL_ACTIVE));
 
-        assertThat(errors)
-                .as(example.path("case").asString() + ": " + errors)
+        assertProblems(report.errors(), example, "errors");
+        if (example.has("warnings")) {
+            assertProblems(report.warnings(), example, "warnings");
+        }
+    }
+
+    private static void assertProblems(List<ValidationIssue> found, JsonNode example, String kind) {
+        assertThat(found)
+                .as(example.path("case").asString() + ": " + found)
                 .extracting(issue -> issue.code().name(), ValidationIssue::stageKey)
-                .containsExactlyInAnyOrder(example.path("errors")
+                .containsExactlyInAnyOrder(example.path(kind)
                         .valueStream()
                         .map(FlowCheckExamplesTest::toTuple)
                         .toArray(Tuple[]::new));

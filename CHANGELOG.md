@@ -37,6 +37,7 @@ The first release will be 1.0.0.
 - Whether instances that cannot use a version go on with an older one, or refuse requests now, for each flow in the list
 - A warning before publishing when another flow already checks a request of the version, with its project, its mode and whom to ask
 - A master key that is easy to guess, also one that is readable text, stops the server at the start, with a message that says how to create one
+- An earliest and a latest time of a stage that are exact when the stage before has server-side storage. With client-side storage there, 5 seconds are tolerated, and a warning says when an earliest time has no effect because of it
 - Refused requests of SDKs cannot fill the log
 - Answers in time also when all applications start at once, for example after an outage
 - Small downloads for SDKs: compressed, and only with what the service needs. A service with 200 flows starts with 67 KB
