@@ -4,6 +4,11 @@ name: Release
 # https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md has all steps.
 on:
   workflow_dispatch:
+    inputs:
+      first_release:
+        description: The image has never been published
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -70,3 +75,5 @@ jobs:
           TOKEN: ${{ github.token }}
       - name: Build the image for both architectures and push it
         run: .github/scripts/release-image.sh "$GITHUB_REF_NAME" ghcr.io/prottay-ray/guardian-server
+        env:
+          FIRST_RELEASE: ${{ inputs.first_release }}
