@@ -138,6 +138,10 @@ class FlowTryTest extends FlowIntegrationTest {
                 .isEqualTo(400);
         assertThat(admin.post(url, steps(booking("x".repeat(65_537)))).status()).isEqualTo(400);
         assertThat(admin.post(url, Map.of("steps", List.of())).status()).isEqualTo(400);
+        // Time never goes back, so no step is before the one that was done last.
+        Map<String, Object> earlier =
+                Map.of("afterMs", -1, "request", booking("{}").get("request"));
+        assertThat(admin.post(url, steps(earlier)).status()).isEqualTo(400);
     }
 
     @Test
