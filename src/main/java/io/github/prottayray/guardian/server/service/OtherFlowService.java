@@ -27,9 +27,11 @@ public class OtherFlowService {
     private final AccessLevelService levels;
     private final ProjectManagerService managers;
 
-    // By their ID.
+    // By their ID. Without the flows that the token of an agent does not cover, because it must not name them.
     public Map<Long, OtherFlow> describe(Set<Long> flowIds, Caller caller) {
-        List<Flow> found = flows.findAllById(flowIds);
+        List<Flow> found = flows.findAllById(flowIds).stream()
+                .filter(flow -> caller.coversFlow(flow.getId(), flow.getProjectId()))
+                .toList();
         Set<Long> visibleIds = levels.onFlows(found, caller).keySet();
         Set<Long> projectIds = found.stream().map(Flow::getProjectId).collect(Collectors.toSet());
         Map<Long, String> projectNames =

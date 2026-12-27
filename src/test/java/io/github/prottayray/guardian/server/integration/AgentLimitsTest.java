@@ -20,6 +20,7 @@ import io.github.prottayray.guardian.server.model.AuditEntry;
 import io.github.prottayray.guardian.server.model.AuditOrigin;
 import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.FlowSelection;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.model.SettingReference;
 import io.github.prottayray.guardian.server.requestdto.AllowedNetworkRequest;
@@ -437,8 +438,31 @@ class AgentLimitsTest extends FlowIntegrationTest {
                 .containsExactly("shared");
     }
 
+    @Test
+    void whenTokenIsLimitedToFlow_thenListsOnlyHaveWhatBelongsToIt() {
+        ApiClient.Response other = finalizeNewFlow("Other", BookingFlow.graph(serviceId));
+        publish(other, STAGING, "team-other");
+        publish(finalizeNextVersion(flowId, BookingFlow.graph(serviceId)), STAGING, "team-main");
+        createUnassignedService("unused");
+        Caller limited = new Caller(
+                agent.userId(), 0, true, new AgentAccess(tokenId, false, new FlowSelection(Set.of(), Set.of(flowId))));
+
+        assertThat(environmentService.listAudiences(STAGING, limited).audienceIds())
+                .containsExactly("team-main");
+        assertThat(projectService.list(limited).items()).isEmpty();
+        assertThat(managedServiceService
+                        .list(null, new CursorPageRequest(null, null), limited)
+                        .items())
+                .extracting(ManagedServiceResponse::name)
+                .containsExactly("booking");
+    }
+
     private Caller limitedTo(long projectId) {
-        return new Caller(agent.userId(), 0, true, new AgentAccess(tokenId, false, Set.of(projectId)));
+        return new Caller(
+                agent.userId(),
+                0,
+                true,
+                new AgentAccess(tokenId, false, new FlowSelection(Set.of(projectId), Set.of())));
     }
 
     private void describeRefused() {
@@ -478,10 +502,11 @@ class AgentLimitsTest extends FlowIntegrationTest {
     private void describeAgents() {
         refused.put(
                 "AgentTokenService.create",
-                () -> agentTokenService.create(new CreateAgentTokenRequest("x", null, null, null), agent));
+                () -> agentTokenService.create(new CreateAgentTokenRequest("x", null, null, null, null), agent));
         refused.put(
                 "AgentConnectionService.approve",
-                () -> agentConnectionService.approve("x", new CreateAgentTokenRequest("x", null, null, null), agent));
+                () -> agentConnectionService.approve(
+                        "x", new CreateAgentTokenRequest("x", null, null, null, null), agent));
         refused.put("AgentConnectionService.deny", () -> agentConnectionService.deny("x", agent));
         refused.put("AgentTokenService.revoke", () -> agentTokenService.revoke(tokenId, agent));
     }

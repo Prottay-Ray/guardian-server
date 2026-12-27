@@ -27,6 +27,13 @@ public interface ManagedServiceRepository extends JpaRepository<ManagedService, 
     List<ManagedService> findPage(boolean everywhere, Collection<Long> projectIds, long id, Limit limit);
 
     @Query("""
+            select s from ManagedService s
+            where s.id in (select a.serviceId from ProjectServiceAssignment a where a.projectId = :projectId)
+            order by s.name
+            """)
+    List<ManagedService> findByProject(long projectId);
+
+    @Query("""
             select count(s) > 0 from ManagedService s
             where s.id = :id
               and (:everywhere = true or exists (

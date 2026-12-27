@@ -6,11 +6,11 @@ import io.github.prottayray.guardian.server.requestdto.ConnectServiceRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.FindFlowsRequest;
 import io.github.prottayray.guardian.server.requestdto.FlowSearchRequest;
+import io.github.prottayray.guardian.server.responsedto.AgentServiceResponse;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
 import io.github.prottayray.guardian.server.responsedto.EnvironmentResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import io.github.prottayray.guardian.server.responsedto.FoundFlowsResponse;
-import io.github.prottayray.guardian.server.responsedto.ProjectServiceResponse;
 import io.github.prottayray.guardian.server.responsedto.ServiceConnectionsResponse;
 import io.github.prottayray.guardian.server.responsedto.ServiceSetupResponse;
 import java.util.List;
@@ -31,7 +31,7 @@ public class AgentOverviewService {
     private static final int FLOWS = 20;
 
     private final ProjectService projects;
-    private final ProjectAssignmentService assignments;
+    private final ManagedServiceService services;
     private final EnvironmentService environments;
     private final FlowSearchService search;
     private final SdkInstanceService instances;
@@ -47,8 +47,7 @@ public class AgentOverviewService {
     }
 
     public ServiceSetupResponse setup(ConnectServiceRequest request, String guide, Caller caller) {
-        List<ProjectServiceResponse> assigned =
-                assignments.list(request.projectId(), caller).items();
+        List<AgentServiceResponse> assigned = services.listForAgent(request.projectId(), caller);
         ServiceConnectionsResponse connections = null;
         if (request.serviceId() != null) {
             if (assigned.stream().noneMatch(service -> service.serviceId() == request.serviceId())) {

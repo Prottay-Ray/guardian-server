@@ -6,6 +6,7 @@ import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.OtherFlow;
 import io.github.prottayray.guardian.server.model.PlannedPublication;
 import io.github.prottayray.guardian.server.model.RequestKey;
+import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.responsedto.OtherFlowResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationWarningResponse;
 import java.util.Comparator;
@@ -19,7 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Warns when another flow already checks a request. Whoever may not see the service only learns that there is one.
+// Warns when another flow already checks a request. Who may not see the service only learns that there is one. The same
+// goes for an agent whose token does not cover that flow.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -48,19 +50,27 @@ public class OtherFlowWarningService {
         log.debug("Warning user {} about {} requests", caller.userId(), uses.size());
         return planned.stagesWithRequest().stream()
                 .filter(stage -> uses.containsKey(RequestKey.of(stage)))
-                .flatMap(stage -> {
-                    String serviceName = serviceNames.get(stage.serviceId());
-                    return visibleServices.contains(stage.serviceId())
-                            ? toResponses(uses.get(RequestKey.of(stage)), described)
-                                    .map(other -> PublicationWarningMapper.aboutRequest(stage, serviceName, other))
-                            : Stream.of(PublicationWarningMapper.aboutRequest(stage, serviceName, null));
-                })
+                .flatMap(stage -> toWarnings(
+                        stage,
+                        serviceNames.get(stage.serviceId()),
+                        uses.get(RequestKey.of(stage)),
+                        visibleServices.contains(stage.serviceId()) ? described : Map.of()))
                 .toList();
+    }
+
+    // One warning stands for all flows that the caller must not learn about.
+    private static Stream<PublicationWarningResponse> toWarnings(
+            StageNode stage, String serviceName, Map<Long, EnforcementMode> modes, Map<Long, OtherFlow> described) {
+        Stream<OtherFlowResponse> unnamed =
+                described.keySet().containsAll(modes.keySet()) ? Stream.empty() : Stream.of((OtherFlowResponse) null);
+        return Stream.concat(toResponses(modes, described), unnamed)
+                .map(other -> PublicationWarningMapper.aboutRequest(stage, serviceName, other));
     }
 
     private static Stream<OtherFlowResponse> toResponses(
             Map<Long, EnforcementMode> modes, Map<Long, OtherFlow> described) {
         return modes.entrySet().stream()
+                .filter(entry -> described.containsKey(entry.getKey()))
                 .map(entry -> PublicationWarningMapper.toResponse(described.get(entry.getKey()), entry.getValue()))
                 .sorted(STRICTER_FIRST);
     }

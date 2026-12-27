@@ -79,7 +79,7 @@ class AgentSignInTest extends FlowIntegrationTest {
         assertThat(redis.keys("*").toString()).contains("AUTH:AGENT_REQUESTS:").doesNotContain(request);
 
         String code = AgentProgram.approve(admin, request, Map.of());
-        assertThat(redis.keys("*").toString()).contains("AUTH:AGENT_CODES:").doesNotContain(code, "AGENT_REQUESTS");
+        assertThat(redis.keys("*").toString()).contains("AUTH:AGENT_CONSENTS:").doesNotContain(code, "AGENT_REQUESTS");
 
         JsonNode tokens = program.exchange(code).json();
         String stored = jdbc.sql("select row_to_json(t)::text from agent_token t")
@@ -378,7 +378,7 @@ class AgentSignInTest extends FlowIntegrationTest {
     @Test
     void whenOneMinutePassed_thenCodeIsTooOld() {
         String code = program.getCode(admin, Map.of());
-        String key = redis.keys("AUTH:AGENT_CODES:*").iterator().next();
+        String key = redis.keys("AUTH:AGENT_CONSENTS:*").iterator().next();
         String consent = redis.<String, String>opsForHash().get(key, "consent");
         redis.opsForHash().put(key, "consent", consent.replaceFirst("\"expiresAtMs\":\\d+", "\"expiresAtMs\":1000"));
 

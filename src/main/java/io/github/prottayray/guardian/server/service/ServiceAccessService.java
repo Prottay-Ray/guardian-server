@@ -2,7 +2,7 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.model.Caller;
-import io.github.prottayray.guardian.server.repository.FlowMemberRepository;
+import io.github.prottayray.guardian.server.model.FlowSelection;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
 import java.util.Collection;
@@ -26,17 +26,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class ServiceAccessService {
     private final ManagedServiceRepository services;
     private final ProjectMemberRepository projectMembers;
-    private final FlowMemberRepository flowMembers;
+    private final AccessLevelService levels;
 
     // Empty when nothing limits the caller. Who only has access to a flow needs to know what its project may use.
     public Optional<Set<Long>> findProjects(Caller caller) {
-        if (caller.admin()) {
-            return caller.limitedToProjects();
+        Optional<FlowSelection> selection = caller.selection();
+        if (caller.admin() && selection.isEmpty()) {
+            return Optional.empty();
         }
-        return Optional.of(Stream.concat(
-                        projectMembers.findProjectIds(caller.userId()).stream(),
-                        flowMembers.findProjectIds(caller.userId()).stream())
-                .filter(caller::covers)
+        Stream<Long> open = caller.admin()
+                ? selection.get().projectIds().stream()
+                : projectMembers.findProjectIds(caller.userId()).stream().filter(caller::coversProject);
+        return Optional.of(Stream.concat(open, levels.findProjectsOfSingleFlows(caller).stream())
                 .collect(Collectors.toSet()));
     }
 

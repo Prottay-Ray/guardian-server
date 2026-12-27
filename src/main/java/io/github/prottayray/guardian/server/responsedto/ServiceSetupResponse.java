@@ -4,7 +4,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public record ServiceSetupResponse(
-        List<ProjectServiceResponse> services,
+        List<AgentServiceResponse> services,
         @Nullable ServiceConnectionsResponse connections,
         List<EnvironmentResponse> environments,
         String guide) {}

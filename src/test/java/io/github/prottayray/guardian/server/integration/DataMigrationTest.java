@@ -285,6 +285,18 @@ class DataMigrationTest extends IntegrationTest {
                 .containsExactly("idx_flow_version_modified_by_agent", "idx_stage_service_version");
     }
 
+    @Test
+    void whenTokensCanBeForFlows_thenEarlierOnesReachWhatTheyDid() {
+        assertThat(rows("select id, all_flows from agent_token order by id"))
+                .containsExactly(
+                        Map.of("id", 1L, "all_flows", true),
+                        Map.of("id", 2L, "all_flows", true),
+                        Map.of("id", 3L, "all_flows", false));
+        assertThat(rows("select token_id, project_id from agent_token_project"))
+                .containsExactly(Map.of("token_id", 3L, "project_id", 1L));
+        assertThat(rows("select * from agent_token_flow")).isEmpty();
+    }
+
     // As the server before version 24 wrote them: a flow in the mode DISABLED, and a version that an agent saved last.
     private void insertLeftovers() {
         List.of("""
@@ -349,8 +361,11 @@ class DataMigrationTest extends IntegrationTest {
                         insert into agent_token (user_id, name, token_hash, authentication_version, read_only,
                           all_projects, created_at, expires_at, revoked_at, revoked_by) values
                           (1, 'Laptop', repeat('a', 64), 0, false, true, now(), now() + interval '1 day', null, null),
-                          (1, 'Old', repeat('b', 64), 0, false, true, now(), now() + interval '1 day', now(), 1)
+                          (1, 'Old', repeat('b', 64), 0, false, true, now(), now() + interval '1 day', now(), 1),
+                          (1, 'Limited', repeat('c', 64), 0, true, false, now(), now() + interval '1 day', null, null)
                         """).update();
+        old.sql("insert into agent_token_project (token_id, project_id) values (3, 1)")
+                .update();
     }
 
     private void insertData() {

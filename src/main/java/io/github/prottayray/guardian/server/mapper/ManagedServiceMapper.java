@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.mapper;
 
 import io.github.prottayray.guardian.server.entity.ManagedService;
+import io.github.prottayray.guardian.server.responsedto.AgentServiceResponse;
 import io.github.prottayray.guardian.server.responsedto.ManagedServiceResponse;
 
 public final class ManagedServiceMapper {
@@ -16,5 +17,10 @@ public final class ManagedServiceMapper {
                 service.getCredentialRotationGracePeriodMs(),
                 service.getCreatedAt(),
                 service.getModifiedAt());
+    }
+
+    public static AgentServiceResponse toAgentResponse(ManagedService service) {
+        return new AgentServiceResponse(
+                service.getId(), service.getName(), service.getDescription(), service.getStatus());
     }
 }

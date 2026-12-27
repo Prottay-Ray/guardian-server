@@ -5,7 +5,6 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import java.util.Optional;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -64,13 +63,18 @@ public record Caller(
         return agent == null ? level : agent.limit(level);
     }
 
-    public boolean covers(long projectId) {
-        return agent == null || agent.covers(projectId);
+    // Whether a token leaves it to the access of the person, which has to be checked too.
+    public boolean coversProject(long projectId) {
+        return selection().map(chosen -> chosen.hasProject(projectId)).orElse(true);
     }
 
-    // Empty when nothing but the access of the person limits the projects.
-    public Optional<Set<Long>> limitedToProjects() {
-        return Optional.ofNullable(agent).map(AgentAccess::projectIds);
+    public boolean coversFlow(long flowId, long projectId) {
+        return selection().map(chosen -> chosen.covers(flowId, projectId)).orElse(true);
+    }
+
+    // Empty when nothing but the access of the person limits the projects and flows.
+    public Optional<FlowSelection> selection() {
+        return Optional.ofNullable(agent).map(AgentAccess::selection);
     }
 
     public String toUsername() {

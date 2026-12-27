@@ -37,6 +37,7 @@ public final class Limits {
     public static final int DEFAULT_AGENT_TOKEN_DAYS = 30;
     public static final int MAX_AGENT_TOKEN_DAYS = 90;
     public static final int PROJECTS_PER_AGENT_TOKEN = 100;
+    public static final int FLOWS_PER_AGENT_TOKEN = 100;
     public static final int ADDRESSES_PER_AGENT = 10;
     public static final int AGENT_ADDRESS_LENGTH = 300;
     public static final int AGENT_REGISTRATION_BYTES = 16 * 1024;

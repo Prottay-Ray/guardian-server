@@ -92,6 +92,8 @@ class OpenApiTest extends FlowIntegrationTest {
         assertMatches("/api/v1/environments/{id}/audiences", admin.get("/api/v1/environments/1/audiences"));
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows?limit=1"));
         assertMatches("/api/v1/flows", admin.get("/api/v1/flows"));
+        createToken(admin, Map.of("flowIds", List.of(1)));
+        assertMatches("/api/v1/agent-tokens", admin.get("/api/v1/agent-tokens"));
         assertMatches("/api/v1/editor-sessions", admin.get("/api/v1/editor-sessions"));
     }
 

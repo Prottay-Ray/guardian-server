@@ -7,7 +7,7 @@
     "properties": {
       "projectId": {
         "type": "integer",
-        "description": "ID from find_flows"
+        "description": "ID from find_flows: one of the projects, or the project of a flow"
       },
       "serviceId": {
         "type": [

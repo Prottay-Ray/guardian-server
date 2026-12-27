@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.service;
 
-import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.model.AgentClient;
 import io.github.prottayray.guardian.server.model.AgentCode;
@@ -38,7 +37,7 @@ public class AgentConnectionService {
     private static final int CODE_BYTES = 32;
 
     private final AgentSignInRepository signIns;
-    private final AccessService access;
+    private final AgentSelectionService selections;
     private final GuardianProperties guardian;
     private final McpProperties mcp;
     private final Clock clock;
@@ -63,9 +62,7 @@ public class AgentConnectionService {
     public AgentConnectionAnswerResponse approve(String id, CreateAgentTokenRequest request, Caller caller) {
         caller.requirePerson();
         AgentSignIn signIn = find(id);
-        if (request.projectIds() != null) {
-            request.projectIds().forEach(project -> access.requireProject(project, AccessLevel.VIEWER, caller));
-        }
+        selections.requireVisible(request.selection(), caller);
         String code = Base64Url.encode(SecureRandomBytes.generate(CODE_BYTES));
         AgentConsent consent = new AgentConsent(
                 signIn,
@@ -73,7 +70,7 @@ public class AgentConnectionService {
                 caller.authenticationVersion(),
                 request.name(),
                 request.lifetime().toMillis(),
-                request.projectIds(),
+                request.selection(),
                 signIn.readOnly() || request.readOnly(),
                 clock.instant().plus(CODE_VALIDITY).toEpochMilli());
         finish(id);

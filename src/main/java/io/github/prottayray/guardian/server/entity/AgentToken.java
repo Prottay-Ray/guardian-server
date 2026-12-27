@@ -3,20 +3,16 @@ package io.github.prottayray.guardian.server.entity;
 import io.github.prottayray.guardian.server.model.AgentAccess;
 import io.github.prottayray.guardian.server.model.AgentRefreshSecret;
 import io.github.prottayray.guardian.server.model.AgentSecret;
-import jakarta.persistence.CollectionTable;
+import io.github.prottayray.guardian.server.model.FlowSelection;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
 import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -42,12 +38,9 @@ public class AgentToken {
 
     private long authenticationVersion;
     private boolean readOnly;
-    private boolean allProjects;
 
-    @ElementCollection
-    @CollectionTable(name = "agent_token_project", joinColumns = @JoinColumn(name = "token_id"))
-    @Column(name = "project_id")
-    private Set<Long> projectIds = new HashSet<>();
+    @Embedded
+    private AgentReach reach;
 
     private Instant createdAt;
     private Instant expiresAt;
@@ -69,12 +62,11 @@ public class AgentToken {
         this.tokenHash = tokenHash;
         this.createdAt = createdAt;
         this.expiresAt = createdAt.plus(lifetime);
-        this.allProjects = true;
+        this.reach = new AgentReach(null);
     }
 
-    public AgentToken limitedTo(@Nullable Set<Long> allowedProjectIds, boolean onlyReads) {
-        allProjects = allowedProjectIds == null;
-        projectIds = allowedProjectIds == null ? new HashSet<>() : new HashSet<>(allowedProjectIds);
+    public AgentToken limitedTo(@Nullable FlowSelection selection, boolean onlyReads) {
+        reach = new AgentReach(selection);
         readOnly = onlyReads;
         return this;
     }
@@ -121,6 +113,6 @@ public class AgentToken {
     }
 
     public AgentAccess toAccess() {
-        return new AgentAccess(id, readOnly, allProjects ? null : Set.copyOf(projectIds));
+        return new AgentAccess(id, readOnly, reach.toSelection());
     }
 }

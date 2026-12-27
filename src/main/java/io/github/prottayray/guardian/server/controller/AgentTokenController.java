@@ -60,8 +60,10 @@ public class AgentTokenController {
             description = "Newest first. With `userId`, only the ones of this person.")
     @ApiErrors(ErrorCode.INVALID_CURSOR)
     CursorPageResponse<AgentTokenResponse> list(
-            @RequestParam(required = false) Long userId, @ParameterObject @Valid CursorPageRequest page) {
-        return agentTokenService.list(userId, page);
+            @RequestParam(required = false) Long userId,
+            @ParameterObject @Valid CursorPageRequest page,
+            Caller caller) {
+        return agentTokenService.list(userId, page, caller);
     }
 
     @PostMapping

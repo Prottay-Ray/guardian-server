@@ -17,10 +17,16 @@ public record AgentTokenResponse(
         AgentTokenStatus status,
         boolean readOnly,
 
-        @Schema(description = "Whether the agent reaches all projects of the person. Otherwise only those in projects")
-        boolean allProjects,
+        @Schema(
+                description =
+                        "Whether the agent reaches everything that the person can see, also later. Otherwise only "
+                                + "what is in projects and flows, and nothing when both are empty")
+        boolean allFlows,
 
         List<ProjectSummaryResponse> projects,
+
+        @Schema(description = "Single flows, also when their project is not in projects")
+        List<AgentTokenFlowResponse> flows,
 
         @Schema(
                 description =

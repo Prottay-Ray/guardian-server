@@ -82,9 +82,10 @@ public class FlowSearchRepository {
         if (!caller.admin()) {
             conditions.add("(%s or %s)".formatted(IN_VISIBLE_PROJECT, IS_SHARED));
         }
-        caller.limitedToProjects().ifPresent(projectIds -> {
-            conditions.add("f.projectId in (:agentProjectIds)");
-            parameters.put("agentProjectIds", projectIds);
+        caller.selection().ifPresent(selection -> {
+            conditions.add("(f.projectId in (:agentProjectIds) or f.id in (:agentFlowIds))");
+            parameters.put("agentProjectIds", selection.projectIds());
+            parameters.put("agentFlowIds", selection.flowIds());
         });
         if (sharedWithMe != null || !caller.admin()) {
             parameters.put("userId", caller.userId());

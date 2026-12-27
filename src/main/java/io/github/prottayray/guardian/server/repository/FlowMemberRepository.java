@@ -14,10 +14,4 @@ public interface FlowMemberRepository extends JpaRepository<FlowMember, FlowMemb
     List<Long> findProjectIds(long userId);
 
     List<FlowMember> findByUserIdAndFlowIdIn(long userId, Collection<Long> flowIds);
-
-    @Query("""
-            select count(m) > 0 from FlowMember m join Flow f on f.id = m.flowId
-            where m.userId = :userId and f.projectId = :projectId
-            """)
-    boolean existsInProject(long userId, long projectId);
 }

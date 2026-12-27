@@ -24,5 +24,6 @@ public record PublicationWarningResponse(
 
         @Schema(
                 description = "Only for REQUEST_IN_OTHER_FLOW: the flow that already checks the request. Null when "
-                        + "the caller may not see the service, and then the warning stands for all of them")
+                        + "the caller may not see the service, or when the token of an agent does not cover the flow. Then "
+                        + "one warning stands for all of these flows")
         @Nullable OtherFlowResponse otherFlow) {}

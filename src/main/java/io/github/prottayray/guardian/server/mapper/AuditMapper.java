@@ -84,13 +84,16 @@ public final class AuditMapper {
                 token.clientName(),
                 "readOnly",
                 token.isReadOnly(),
+                "allFlows",
+                token.getReach().isAllFlows() ? true : null,
                 "projectIds",
-                token.isAllProjects()
-                        ? "all"
-                        : token.getProjectIds().stream()
-                                .sorted()
-                                .map(String::valueOf)
-                                .collect(Collectors.joining(", ")));
+                toList(token.getReach().getProjectIds()),
+                "flowIds",
+                toList(token.getReach().getFlowIds()));
+    }
+
+    private static @Nullable String toList(Collection<Long> ids) {
+        return ids.isEmpty() ? null : ids.stream().sorted().map(String::valueOf).collect(Collectors.joining(", "));
     }
 
     public static Map<String, String> describe(Collection<AllowedNetwork> networks) {

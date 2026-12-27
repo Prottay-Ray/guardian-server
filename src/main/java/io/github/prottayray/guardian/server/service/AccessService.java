@@ -7,7 +7,6 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.model.Caller;
-import io.github.prottayray.guardian.server.repository.FlowMemberRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
 import io.github.prottayray.guardian.server.repository.ProjectRepository;
@@ -35,7 +34,6 @@ public class AccessService {
     private final ProjectRepository projects;
     private final ProjectMemberRepository projectMembers;
     private final FlowRepository flows;
-    private final FlowMemberRepository flowMembers;
     private final AccessLevelService levels;
 
     public Flow requireFlow(long flowId, AccessLevel needed, Caller caller) {
@@ -72,7 +70,7 @@ public class AccessService {
 
     // Someone who only has access to a flow needs to know which services its project may use.
     public void requireServicesOfProject(long projectId, Caller caller) {
-        if (!caller.covers(projectId) || !flowMembers.existsInProject(caller.userId(), projectId)) {
+        if (!levels.findProjectsOfSingleFlows(caller).contains(projectId)) {
             requireProject(projectId, AccessLevel.VIEWER, caller);
         }
     }

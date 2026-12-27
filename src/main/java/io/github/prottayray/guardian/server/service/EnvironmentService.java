@@ -65,12 +65,7 @@ public class EnvironmentService {
         if (!environments.existsById(id)) {
             throw new ResourceNotFoundException(RESOURCE);
         }
-        return new AudienceListResponse(publications.findAudienceIds(
-                id,
-                caller.userId(),
-                caller.admin(),
-                caller.limitedToProjects().map(ids -> ids.toArray(Long[]::new)).orElse(null),
-                Limits.AUDIENCE_SUGGESTIONS));
+        return new AudienceListResponse(publications.findAudienceIds(id, caller));
     }
 
     public EnvironmentResponse create(CreateEnvironmentRequest request) {

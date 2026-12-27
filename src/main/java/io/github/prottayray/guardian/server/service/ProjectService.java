@@ -48,7 +48,7 @@ public class ProjectService {
     @Transactional(readOnly = true)
     public ProjectListResponse list(Caller caller) {
         List<Project> rows = projects.findVisible(caller.userId(), caller.admin()).stream()
-                .filter(project -> caller.covers(project.getId()))
+                .filter(project -> caller.coversProject(project.getId()))
                 .toList();
         log.debug("Listed {} projects", rows.size());
         return new ProjectListResponse(toResponses(rows, caller));

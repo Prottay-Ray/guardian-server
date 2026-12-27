@@ -13,6 +13,7 @@ import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.requestdto.CreateServiceRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateServiceRequest;
+import io.github.prottayray.guardian.server.responsedto.AgentServiceResponse;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
 import io.github.prottayray.guardian.server.responsedto.ManagedServiceResponse;
 import java.time.Duration;
@@ -53,6 +54,14 @@ public class ManagedServiceService {
                 projectIds.isEmpty(), projectIds.orElse(Set.of()), page.idAfterCursor(), page.fetchLimit());
         log.debug("Listed {} services", rows.size());
         return CursorPageResponse.of(rows, page, ManagedService::getId, ManagedServiceMapper::toResponse);
+    }
+
+    // Also for a person who only has a flow of the project.
+    public List<AgentServiceResponse> listForAgent(long projectId, Caller caller) {
+        access.requireServicesOfProject(projectId, caller);
+        List<ManagedService> rows = services.findByProject(projectId);
+        log.debug("Listed {} services of project {} for an agent", rows.size(), projectId);
+        return rows.stream().map(ManagedServiceMapper::toAgentResponse).toList();
     }
 
     public ManagedServiceResponse get(long id, Caller caller) {

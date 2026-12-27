@@ -1,6 +1,6 @@
 {
   "title": "Find flows",
-  "description": "Lists the projects, environments and flows that the user can see. Use it first, to get the IDs that the other tools need.",
+  "description": "Lists the projects, environments and flows that the user can see. Use it first, to get the IDs that the other tools need. When projects does not have the project of a flow, you can work with this flow but not create others there.",
   "readOnly": true,
   "inputSchema": {
     "type": "object",

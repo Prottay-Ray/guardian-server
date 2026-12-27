@@ -136,7 +136,7 @@ class AgentTokenTest extends FlowIntegrationTest {
         assertThat(admin.delete("/api/v1/projects/" + projectId).status()).isEqualTo(204);
 
         assertThat(projectNames(agent)).isEmpty();
-        assertThat(first(admin).path("allProjects").asBoolean()).isFalse();
+        assertThat(first(admin).path("allFlows").asBoolean()).isFalse();
     }
 
     @Test

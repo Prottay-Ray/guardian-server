@@ -2,7 +2,6 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.AgentToken;
 import io.github.prottayray.guardian.server.entity.AppUser;
-import io.github.prottayray.guardian.server.enums.AccessLevel;
 import io.github.prottayray.guardian.server.enums.AuditAction;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.exception.ApiException;
@@ -39,7 +38,7 @@ public class AgentTokenService {
 
     private final AgentTokenRepository tokens;
     private final AppUserRepository users;
-    private final AccessService access;
+    private final AgentSelectionService selections;
     private final AgentTokenResponseAssembler responses;
     private final AuditService audit;
     private final GuardianProperties guardian;
@@ -53,14 +52,14 @@ public class AgentTokenService {
 
     @Transactional(readOnly = true)
     public CursorPageResponse<AgentTokenResponse> listOwn(CursorPageRequest page, Caller caller) {
-        return list(caller.userId(), page);
+        return list(caller.userId(), page, caller);
     }
 
     @Transactional(readOnly = true)
-    public CursorPageResponse<AgentTokenResponse> list(@Nullable Long userId, CursorPageRequest page) {
+    public CursorPageResponse<AgentTokenResponse> list(@Nullable Long userId, CursorPageRequest page, Caller caller) {
         List<AgentToken> rows = tokens.findPage(userId, page.idBeforeCursor(), page.fetchLimit());
         log.debug("Listed {} agent tokens", rows.size());
-        return CursorPageResponse.of(rows, page, AgentToken::getId, responses.forTokens(rows));
+        return CursorPageResponse.of(rows, page, AgentToken::getId, responses.forTokens(rows, caller));
     }
 
     public IssuedAgentTokenResponse create(CreateAgentTokenRequest request, Caller caller) {
@@ -69,19 +68,17 @@ public class AgentTokenService {
                     ErrorCode.AGENTS_DISABLED,
                     "Coding agents cannot connect. An administrator can allow it with GUARDIAN_MCP_ENABLED");
         }
-        if (request.projectIds() != null) {
-            request.projectIds().forEach(id -> access.requireProject(id, AccessLevel.VIEWER, caller));
-        }
+        selections.requireVisible(request.selection(), caller);
         AppUser owner = users.findById(caller.userId()).orElseThrow(() -> new ResourceNotFoundException("User"));
         AgentSecret secret = AgentSecret.generate();
         AgentToken token =
                 tokens.save(new AgentToken(owner, request.name(), secret.hash(), clock.instant(), request.lifetime())
-                        .limitedTo(request.projectIds(), request.readOnly()));
+                        .limitedTo(request.selection(), request.readOnly()));
         audit.record(AuditEntry.of(AuditAction.AGENT_TOKEN_CREATED, token.getId())
                 .affecting(owner.getId())
                 .changing(Map.of(), AuditMapper.describe(token)));
         log.info("User {} created agent token {}", caller.userId(), token.getId());
-        return new IssuedAgentTokenResponse(responses.toResponse(token), secret.value());
+        return new IssuedAgentTokenResponse(responses.toResponse(token, caller), secret.value());
     }
 
     // Revoking twice is no error, because the token is as dead as the caller wants it.
@@ -94,6 +91,6 @@ public class AgentTokenService {
             audit.record(AuditEntry.of(AuditAction.AGENT_TOKEN_REVOKED, id).affecting(token.getUserId()));
             log.info("User {} revoked agent token {}", caller.userId(), id);
         }
-        return responses.toResponse(token);
+        return responses.toResponse(token, caller);
     }
 }
