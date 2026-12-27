@@ -21,5 +21,5 @@ public record InstanceStateRequest(
 
         @Schema(
                 description =
-                        "The publishedVersionId of every flow, also before effectiveAt, and previousVersionId while new runs use it. When there are more, those with a problem first")
+                        "The versions that the instance has, or tried to load. The nextVersionId of every flow first, because it waits for this, then publishedVersionId, previousVersionId, and the others from versionIds, so that going back to one of them does not have to wait")
         @NotNull @Size(max = Limits.VERSIONS_PER_REPORT) List<@NotNull @Valid VersionStateRequest> versions) {}

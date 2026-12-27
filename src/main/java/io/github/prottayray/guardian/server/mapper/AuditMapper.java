@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.entity.AgentToken;
 import io.github.prottayray.guardian.server.entity.AppUser;
 import io.github.prottayray.guardian.server.entity.Environment;
 import io.github.prottayray.guardian.server.entity.Flow;
+import io.github.prottayray.guardian.server.entity.FlowSetting;
 import io.github.prottayray.guardian.server.entity.ManagedService;
 import io.github.prottayray.guardian.server.entity.Project;
 import io.github.prottayray.guardian.server.model.AllowedNetwork;
@@ -103,6 +104,17 @@ public final class AuditMapper {
                         .map(network -> network.range().toString())
                         .sorted()
                         .collect(Collectors.joining(", ")));
+    }
+
+    // The version is by its ID in the numbers.
+    public static Map<String, String> describeStart(FlowSetting setting, Map<Long, Integer> versionNumbers) {
+        return toMap(
+                "version",
+                versionNumbers.get(setting.getFlowVersionId()),
+                "versionId",
+                setting.getFlowVersionId(),
+                "audienceIds",
+                String.join(", ", setting.getState().audienceIds()));
     }
 
     static Map<String, String> toMap(@Nullable Object... fieldsAndValues) {

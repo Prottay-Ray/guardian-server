@@ -17,15 +17,20 @@ public final class ApiDocumentation {
 
     public static final String PULL_FLOWS = """
             Returns the setting of each flow for the environment of the credential, and for the audience in \
-            X-Audience-ID when it has its own. New runs use the published version from effectiveAt on, and \
-            previousVersionId until then. Compare effectiveAt with deliveredAt, which come from the same clock.
+            X-Audience-ID when it has its own. New runs use publishedVersionId, and the mode is the one that applies now. \
+            Null means that the first version still waits: the flow does not run, and no request is checked.
+
+            nextVersionId waits until every connected instance has it. Load it, report whether it can be used, and \
+            confirm it with the ETag of this answer, but never start a run with it. An answer in which it is the \
+            published version starts it. An instance that cannot use the published version uses previousVersionId.
 
             versionIds are the versions that a run can still use. They are random, so also after the database was \
-            restored, no ID belongs to another version. A run ends at the latest 30 days after it started, \
-            so a version is listed for 31 days after new runs stopped using it. Load each of them once.
+            restored, no ID belongs to another version. After new runs stopped using a version, it stays listed for as \
+            long as its runs can last, and a day more. Load each of them once.
 
-            Send the ETag as If-None-Match to receive 304 when nothing changed. Time passing changes it only when a \
-            version is no longer listed.""";
+            Send the ETag as If-None-Match to receive 304 when nothing changed. Only send it when all versions are \
+            loaded, because Guardian takes it as the confirmation. Ask again right after loading them. Time passing \
+            changes the ETag only when a version is no longer listed.""";
 
     public static final String PULL_VERSIONS = """
             Returns the versions with these IDs. A version never changes, so ask for it once. An ID that is not, or \
@@ -33,7 +38,8 @@ public final class ApiDocumentation {
             other services come without the expressions that only their own service evaluates.""";
 
     public static final String REPORT_STATE = """
-            Send it after a change of the settings or of the state, and otherwise every 5 minutes. It replaces the last \
+            Send it after a change of the settings or of the state, and otherwise every 5 minutes. A version only \
+            starts when every connected instance reported it without a problem. A report replaces the last \
             report of this instance, except for matchedStageKeys, which add up. After 15 minutes without a report, \
             the server knows nothing about the instance any more.
             Nothing in an application may wait for this request or fail with it. Never send a value of a request or \

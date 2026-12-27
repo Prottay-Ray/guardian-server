@@ -12,6 +12,7 @@ import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 // One entry of the history. There is no previous state for a new setting and no new state for a removed one.
 @Entity
@@ -60,5 +61,23 @@ public class FlowPublication {
         publishedBy = note.actorId();
         publishedByAgentId = note.agentTokenId();
         publishedAt = note.at();
+    }
+
+    /*
+     * What to go back to when somebody cancels it, and null when there was nothing. Whoever made the flow less strict
+     * after it meant what runs now too, so that stays.
+     */
+    public @Nullable PublicationState findStateToRestore(PublicationState current) {
+        if (previousState == null || newState == null) {
+            return null;
+        }
+        boolean isOtherMode = current.enforcementMode() != newState.enforcementMode();
+        return new PublicationState(
+                previousState.flowVersionId(),
+                previousState.audienceIds(),
+                isOtherMode
+                        ? previousState.enforcementMode().orLessStrict(current.enforcementMode())
+                        : previousState.enforcementMode(),
+                previousState.enabled() && (current.enabled() || !newState.enabled()));
     }
 }

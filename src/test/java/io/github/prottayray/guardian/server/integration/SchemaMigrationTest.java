@@ -343,11 +343,11 @@ class SchemaMigrationTest extends IntegrationTest {
                 with setting as (
                   insert into flow_setting (
                     flow_id, environment_id, flow_version_id, enforcement_mode, enabled,
-                    published_by, published_at, modified_by, modified_at)
-                  values (%d, %d, %d, 'MONITOR', true, %d, now(), %d, now())
+                    published_by, published_at, modified_by, modified_at, waiting_since, started_at)
+                  values (%d, %d, %d, 'MONITOR', true, %d, now(), %d, now(), now(), now())
                   returning id, flow_id, environment_id)
-                insert into flow_setting_audience (setting_id, flow_id, environment_id, audience_id, effective_at)
-                select id, flow_id, environment_id, unnest('%s'::varchar[]), now() from setting
+                insert into flow_setting_audience (setting_id, flow_id, environment_id, audience_id)
+                select id, flow_id, environment_id, unnest('%s'::varchar[]) from setting
                 """.formatted(flowA, environmentId, versionId, userId, userId, audienceIds);
     }
 

@@ -170,12 +170,29 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 | `POST /api/v1/flows/{id}/environments/{environmentId}/settings` | Publishes a version, to the whole environment or to `audienceIds` |
 | `PUT …/settings/{settingId}` | Replaces the setting: another version, mode or audiences, or on and off |
 | `POST …/settings/{settingId}/remove` | Removes the setting |
+| `POST …/settings/{settingId}/start` | Starts a version that waits, although instances are missing |
+| `POST …/settings/{settingId}/cancel` | Cancels a version that waits |
 
 - Every change takes an optional `comment` for the history.
-- `PUT` and `remove` need the `revision` that the caller has seen. If someone else changed the setting, the answer is 409 `STALE_EDIT`.
+- `PUT`, `remove`, `start` and `cancel` need the `revision` that the caller has seen. If someone else changed the setting, the answer is 409 `STALE_EDIT`.
 - An audience can be in one setting per flow and environment. A second one is rejected with 409 `SETTING_EXISTS`.
-- New runs use a newly published version after 60 seconds, so that every service has loaded it by then. `effectiveAt` in the setting is that time. Going back to a version that the services still have works at once, and so does a change of the mode or the switch. They have a version for 31 days after it was replaced.
+- A new version [waits](#a-version-that-waits) until all connected instances have it. A change of the mode or the switch without another version works at once.
 - `GET /api/v1/flows/{id}` contains all settings of the flow, and `/publications` their history. Each entry has the `settingId` it belongs to, also after the setting was removed.
+
+#### A version that waits
+
+New runs only use a version when every connected instance of every service in it has it and can use it. So a flow across services never mixes versions. Guardian starts it by itself, usually within a minute.
+
+- Until then, new runs use the version from before, with the less strict one of both modes. A flow without one does not run yet.
+- `start` of a setting says `WAITING` or `STARTED`, since when, and in `newRuns` what new runs use now. `late` means that it waits for longer than 5 minutes. It still starts by itself.
+- `GET …/environments/{environmentId}/rollout` has in `settings` which instances are missing in each service, and [why](monitoring.md#connected-instances).
+- A version starts at once when no instance is connected, or when all of them still have it, as after going back to an earlier one.
+- The version does not wait for an instance that has not asked for 90 seconds. `lostInstances` counts those that went away in the meantime, because they may still serve users.
+- When somebody publishes another version while one waits, only the newest one starts. The one that waited never runs.
+- A setting with several audiences starts for all of them together.
+- `POST …/start` needs the same access level as publishing. Instances that cannot use the version go on with the one from before, or refuse requests in `ENFORCE` when there is none. It changes nothing when the version has started.
+- `POST …/cancel` goes back to the setting from before, or removes it when there was none, with an entry in the history. A mode or switch that somebody made less strict in the meantime stays. After the start, the answer is 409 `ALREADY_STARTED`.
+- After Redis or all servers were down, Guardian first listens for 90 seconds, so that it does not miss an instance. `instancesKnown` is false until then. `start` works during this time too.
 
 ## SDK
 
@@ -189,13 +206,17 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 - 429 `SERVER_BUSY` means that too many requests are waiting. Send the request again after the time in `Retry-After`.
 - `X-Audience-ID` is optional. With it, the setting of this audience applies when it has its own.
 - Each flow has `enabled`, `enforcementMode` and `publishedVersionId`. A flow without a setting for the caller is not returned, and neither is one that the calling service has no stage in.
-- New runs use `publishedVersionId` from `effectiveAt` on. Until then they use `previousVersionId`, or the flow does not run when that is null. Compare `effectiveAt` with `deliveredAt`, so that the clock of the caller does not matter.
+- New runs use `publishedVersionId`. When it is null, the first version of the flow still waits: the flow does not run, and nothing is checked, whatever `enabled` and `enforcementMode` say.
+- `nextVersionId` [waits](#a-version-that-waits) for all instances. Load it like the others, but never start a run with it. It becomes the `publishedVersionId` of a later answer.
+- An instance that cannot use `publishedVersionId` uses `previousVersionId` for new runs, and has no version when that is null.
+- `enforcementMode` is the mode that applies now. While a version waits, it is the less strict one of both.
+- So a version starts soon, ask for `/flows` again with the `ETag` as soon as all versions are loaded, and send the report. Name every version there that you have or tried to load, first those in `nextVersionId`. Then going back to one of the others does not have to wait.
 - IDs of versions are random UUIDs, because the numbers of a database start again when it is restored, and an old run must never belong to another version. Stages are named by `stageKey`, which is unique in a version.
 - `requires` of a version names the rules that an SDK has to know to check it. It is empty for everything in 1.0. An SDK that does not know one cannot use the version, and says which rule it is.
 - `stageKey`, `name`, `serviceName` and `requestMatcher` of a stage keep their meaning in all versions 1.x, whatever `requires` says. So an SDK can read them also in a version that it cannot use. It then knows which requests the version is about, and answers exactly these with 503 in `ENFORCE` when it has no older version. Otherwise it would have to let them through unchecked, or stop the whole application.
 - A new mode or a new kind of setting only comes in 1.x when an older SDK can ignore it safely, because an SDK learns about it without having been updated.
 - Requests with `GET` are answered [while Redis is down](deployment.md#when-postgresql-or-redis-is-down). The report then gets 503, and the next one is sent as usual.
-- `versionIds` are the versions with a stage in the calling service that a run can still use: those of the current setting, and those that were replaced less than 31 days ago.
+- `versionIds` are the versions with a stage in the calling service that a run can still use. A version that was replaced stays for as long as its longest run can last, and a day more.
 - Send the `ETag` of `/flows` back as `If-None-Match` to get 304 when nothing changed. It is a weak one, `W/"<snapshotId>"`.
 - Send `Accept-Encoding: gzip`. Answers above 2 KB are then compressed and have `Content-Encoding: gzip`. Limit the size of what you unpack.
 - `If-None-Match` also tells people which instances have a change. So only send the `ETag` of settings that the instance uses, with all of their versions loaded.

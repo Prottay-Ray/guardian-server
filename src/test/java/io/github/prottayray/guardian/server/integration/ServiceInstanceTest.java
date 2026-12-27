@@ -159,9 +159,9 @@ class ServiceInstanceTest extends FlowIntegrationTest {
         String snapshot = sdk.pull(null).json().path("snapshotId").asString();
         sdk.pullKnowing(snapshot);
         assertCounts(flowId, 1, 1);
-        String stored = redis.opsForValue().get("SDK:FLOW_STATES:" + snapshot);
-        redis.delete("SDK:FLOW_STATES:" + snapshot);
-        redis.opsForValue().set("SDK:KNOWN_FLOWS:" + snapshot, stored.replace("CONTEXT_ONLY", "DISABLED"));
+        String stored = redis.opsForValue().get("SDK:SETTINGS:" + snapshot);
+        redis.delete("SDK:SETTINGS:" + snapshot);
+        redis.opsForValue().set("SDK:FLOW_STATES:" + snapshot, stored.replace("CONTEXT_ONLY", "DISABLED"));
 
         assertCounts(flowId, 1, 0);
         sdk.pullKnowing(snapshot);

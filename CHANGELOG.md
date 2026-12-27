@@ -26,7 +26,7 @@ The first release will be 1.0.0.
 - Services with credentials for each environment, and signed delivery of the configuration to SDKs
 - Allowed networks for the console and for each service in an environment
 - Limits for wrong passwords with which nobody can lock somebody else out from one address
-- A time from which all services use a newly published version, so that a flow across services never mixes versions
+- A new version starts when all connected instances have it and can use it, so that a flow across services never mixes versions. Until then, the version from before runs. People see which instances are missing and why, and can start it anyway or cancel it
 - A list of the connected instances of a service, and how many of them already have a change
 - What does not work in them: a stage that fits no handler of the application, missing server-side storage, a version that they cannot use. And when each stage last got a request, with the service and the matcher that it has now
 - The same in short in the list of flows, for all environments with one request

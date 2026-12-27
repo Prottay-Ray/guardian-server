@@ -38,8 +38,7 @@ public class PublicationCheckService {
     public void requireAllowed(
             Flow flow, long environmentId, @Nullable FlowSetting current, PublicationState requested) {
         long flowId = flow.getId();
-        requireSuitableEnvironment(environmentId, requested);
-        requireNoOverlap(settings.findByFlowIdAndEnvironmentId(flowId, environmentId), current, requested);
+        requirePossible(flow, environmentId, current, requested);
         FlowVersion version = requireFinalizedVersion(flowId, requested.flowVersionId());
         if (requested.enabled()) {
             requireEffect(version, requested.enforcementMode());
@@ -48,6 +47,13 @@ public class PublicationCheckService {
             }
         }
         log.debug("Flow {} may use version {} in environment {}", flowId, version.getId(), environmentId);
+    }
+
+    // Enough for going back to what ran before.
+    public void requirePossible(
+            Flow flow, long environmentId, @Nullable FlowSetting current, PublicationState requested) {
+        requireSuitableEnvironment(environmentId, requested);
+        requireNoOverlap(settings.findByFlowIdAndEnvironmentId(flow.getId(), environmentId), current, requested);
     }
 
     // The shared lock stops the environment from being switched off until the change commits.

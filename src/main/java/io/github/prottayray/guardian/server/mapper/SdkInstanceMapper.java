@@ -40,8 +40,13 @@ public final class SdkInstanceMapper {
 
     public static List<KnownFlow> toKnownFlows(List<FlowConfigurationResponse> flows) {
         return flows.stream()
-                .map(flow ->
-                        new KnownFlow(flow.id(), flow.publishedVersionId(), flow.enforcementMode(), flow.enabled()))
+                .map(flow -> new KnownFlow(
+                        flow.id(),
+                        flow.publishedVersionId(),
+                        flow.nextVersionId(),
+                        flow.enforcementMode(),
+                        flow.enabled(),
+                        flow.versionIds()))
                 .toList();
     }
 

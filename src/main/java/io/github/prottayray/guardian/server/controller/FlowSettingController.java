@@ -5,11 +5,13 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
 import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.SettingReference;
+import io.github.prottayray.guardian.server.requestdto.CancelPublicationRequest;
 import io.github.prottayray.guardian.server.requestdto.PublishRequest;
 import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
+import io.github.prottayray.guardian.server.requestdto.StartVersionRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
-import io.github.prottayray.guardian.server.service.FlowPublicationService;
+import io.github.prottayray.guardian.server.service.FlowSettingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,8 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FlowSettingController {
 
-    private final FlowPublicationService publications;
-    private final FlowPublicationService flowPublicationService;
+    private final FlowSettingService settings;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -47,7 +48,7 @@ public class FlowSettingController {
             @PathVariable long environmentId,
             @Valid @RequestBody PublishRequest request,
             Caller caller) {
-        return publications.publish(flowId, environmentId, request, caller);
+        return settings.publish(flowId, environmentId, request, caller);
     }
 
     @PutMapping("/{settingId}")
@@ -70,7 +71,7 @@ public class FlowSettingController {
             @PathVariable long settingId,
             @Valid @RequestBody UpdateSettingRequest request,
             Caller caller) {
-        return publications.update(new SettingReference(flowId, environmentId, settingId), request, caller);
+        return settings.update(new SettingReference(flowId, environmentId, settingId), request, caller);
     }
 
     // Not a DELETE, because a comment does not belong in an address and proxies may drop the body of a DELETE.
@@ -87,6 +88,38 @@ public class FlowSettingController {
             @PathVariable long settingId,
             @Valid @RequestBody RemoveSettingRequest request,
             Caller caller) {
-        return flowPublicationService.remove(new SettingReference(flowId, environmentId, settingId), request, caller);
+        return settings.remove(new SettingReference(flowId, environmentId, settingId), request, caller);
+    }
+
+    @PostMapping("/{settingId}/start")
+    @Operation(
+            operationId = "startVersion",
+            summary = "Start the version of a setting without waiting any longer",
+            description =
+                    "New runs use it at once, also in instances that do not have it yet or cannot use it. Those go on with the previous version when they have one, and otherwise answer 503 in ENFORCE. Changes nothing when the version has started already.")
+    @ApiErrors({ErrorCode.FLOW_ARCHIVED, ErrorCode.STALE_EDIT})
+    FlowResponse start(
+            @PathVariable long flowId,
+            @PathVariable long environmentId,
+            @PathVariable long settingId,
+            @Valid @RequestBody StartVersionRequest request,
+            Caller caller) {
+        return settings.startAnyway(new SettingReference(flowId, environmentId, settingId), request, caller);
+    }
+
+    @PostMapping("/{settingId}/cancel")
+    @Operation(
+            operationId = "cancelPublication",
+            summary = "Cancel a publication while its version waits",
+            description =
+                    "Goes back to the setting from before, or removes it when there was none. A mode or a switch that somebody made less strict in the meantime stays. When the version has started already, the answer is `ALREADY_STARTED`.")
+    @ApiErrors({ErrorCode.FLOW_ARCHIVED, ErrorCode.SETTING_EXISTS, ErrorCode.STALE_EDIT, ErrorCode.ALREADY_STARTED})
+    FlowResponse cancel(
+            @PathVariable long flowId,
+            @PathVariable long environmentId,
+            @PathVariable long settingId,
+            @Valid @RequestBody CancelPublicationRequest request,
+            Caller caller) {
+        return settings.cancel(new SettingReference(flowId, environmentId, settingId), request, caller);
     }
 }

@@ -5,11 +5,13 @@ import io.github.prottayray.guardian.server.constant.RedisKeys;
 import io.github.prottayray.guardian.server.model.KnownFlow;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.util.RedisPipelines;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -93,8 +95,14 @@ public class SdkInstanceRepository {
 
     public Map<String, List<KnownFlow>> findSnapshots(Collection<String> snapshotIds) {
         Map<String, List<KnownFlow>> snapshots = new HashMap<>();
+        // One command for each, because in a cluster each snapshot can be on another node.
+        List<String> found = RedisPipelines.ask(
+                redis,
+                commands -> snapshotIds.forEach(snapshotId ->
+                        commands.stringCommands().get(RedisPipelines.bytes(RedisKeys.SDK_SNAPSHOT + snapshotId))));
+        Iterator<String> next = found.iterator();
         for (String snapshotId : snapshotIds) {
-            String json = redis.opsForValue().get(RedisKeys.SDK_SNAPSHOT + snapshotId);
+            String json = next.next();
             if (json != null) {
                 snapshots.put(snapshotId, List.of(jsonMapper.readValue(json, KnownFlow[].class)));
             }

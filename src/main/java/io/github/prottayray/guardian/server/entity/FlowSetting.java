@@ -1,10 +1,13 @@
 package io.github.prottayray.guardian.server.entity;
 
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
+import io.github.prottayray.guardian.server.model.NewRuns;
 import io.github.prottayray.guardian.server.model.PublicationNote;
+import io.github.prottayray.guardian.server.model.SettingPlan;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -13,15 +16,17 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 // What a flow does in an environment. Publishing means choosing the version; the mode, audiences and switch can change
 // without it.
@@ -52,6 +57,10 @@ public class FlowSetting {
     @CollectionTable(name = "flow_setting_audience", joinColumns = @JoinColumn(name = "setting_id"))
     private Set<SettingAudience> audiences = new HashSet<>();
 
+    // Until its version starts, new runs use what they used before.
+    @Embedded
+    private SettingStart start;
+
     private long revision;
 
     private Long publishedBy;
@@ -65,19 +74,15 @@ public class FlowSetting {
     private Instant modifiedAt;
 
     public FlowSetting(
-            long flowId,
-            long environmentId,
-            PublicationState state,
-            Collection<SettingAudience> audiences,
-            PublicationNote note) {
+            long flowId, long environmentId, PublicationState state, SettingPlan plan, PublicationNote note) {
         this.flowId = flowId;
         this.environmentId = environmentId;
-        apply(state, audiences, note);
+        apply(state, plan, note);
     }
 
-    public void change(PublicationState newState, Collection<SettingAudience> newAudiences, PublicationNote note) {
+    public void change(PublicationState newState, SettingPlan plan, PublicationNote note) {
         revision++;
-        apply(newState, newAudiences, note);
+        apply(newState, plan, note);
     }
 
     public PublicationState getState() {
@@ -89,15 +94,74 @@ public class FlowSetting {
         return new PublicationState(flowVersionId, audienceIds, enforcementMode, enabled);
     }
 
-    // From then on, everyone the setting is for starts new runs with its version.
-    public Instant getEffectiveAt() {
-        return audiences.stream()
-                .map(SettingAudience::effectiveAt)
-                .max(Instant::compareTo)
-                .orElse(publishedAt);
+    public boolean isWaiting() {
+        return start.isWaiting();
     }
 
-    private void apply(PublicationState state, Collection<SettingAudience> newAudiences, PublicationNote note) {
+    // Then people look at what is missing, instead of waiting any longer.
+    public boolean isLate(Instant now) {
+        return start.isLate(now);
+    }
+
+    // Nobody changed the setting, so whoever edits it at the moment has no conflict.
+    public void startVersion(Instant now) {
+        start = start.started(now);
+        replaceAudiences(audiences.stream()
+                .map(audience -> audience.started(flowVersionId))
+                .collect(Collectors.toSet()));
+    }
+
+    public void beganWith(long publicationId) {
+        start = start.beganWith(publicationId);
+    }
+
+    // What the audience starts new runs with now. While the setting waits, the less strict mode applies.
+    public Optional<NewRuns> findNewRuns(String audienceId) {
+        return find(audienceId).map(audience -> {
+            if (!isWaiting()) {
+                return new NewRuns(flowVersionId, enforcementMode, audience.previousVersionId());
+            }
+            return audience.previousVersionId() == null
+                    ? NewRuns.NONE
+                    : new NewRuns(
+                            audience.previousVersionId(),
+                            enforcementMode.orLessStrict(audience.previousEnforcementMode()),
+                            audience.fallbackVersionId());
+        });
+    }
+
+    // For an instance, whose audience may have no setting of its own.
+    public EnforcementMode findCurrentMode(@Nullable String audienceId) {
+        return Optional.ofNullable(audienceId)
+                .flatMap(this::findNewRuns)
+                .or(() -> findNewRuns(SettingAudience.WHOLE_ENVIRONMENT))
+                .map(NewRuns::mode)
+                .orElse(enforcementMode);
+    }
+
+    // What stays when the setting keeps its version: also the mode that a less strict one hides until the start.
+    public Optional<NewRuns> findKeptRuns(String audienceId) {
+        return isWaiting()
+                ? find(audienceId)
+                        .map(audience -> new NewRuns(
+                                audience.previousVersionId(),
+                                audience.previousEnforcementMode(),
+                                audience.fallbackVersionId()))
+                : findNewRuns(audienceId);
+    }
+
+    private Optional<SettingAudience> find(String audienceId) {
+        return audiences.stream()
+                .filter(audience -> audience.audienceId().equals(audienceId))
+                .findFirst();
+    }
+
+    private void replaceAudiences(Set<SettingAudience> newAudiences) {
+        audiences.retainAll(newAudiences);
+        audiences.addAll(newAudiences);
+    }
+
+    private void apply(PublicationState state, SettingPlan plan, PublicationNote note) {
         if (!state.flowVersionId().equals(flowVersionId)) {
             publishedBy = note.actorId();
             publishedByAgentId = note.agentTokenId();
@@ -106,8 +170,12 @@ public class FlowSetting {
         flowVersionId = state.flowVersionId();
         enforcementMode = state.enforcementMode();
         enabled = state.enabled();
-        audiences.retainAll(newAudiences);
-        audiences.addAll(newAudiences);
+        start = start == null
+                ? new SettingStart(plan.startedAt(), plan.waitingSince(), null)
+                : start.plannedAnew(plan.startedAt(), plan.waitingSince());
+        replaceAudiences(plan.newRuns().entrySet().stream()
+                .map(entry -> SettingAudience.planned(this, entry.getKey(), entry.getValue()))
+                .collect(Collectors.toSet()));
         modifiedBy = note.actorId();
         modifiedByAgentId = note.agentTokenId();
         modifiedAt = note.at();

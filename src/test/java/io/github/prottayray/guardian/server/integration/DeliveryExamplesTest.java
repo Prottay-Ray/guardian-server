@@ -46,10 +46,12 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
         for (JsonNode version : EXAMPLES.path("versions").get(0).path("answer").path("items")) {
             create(version);
         }
+        credential = admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT);
+        // Versions wait for this instance.
+        sdk(null).pull(null);
         for (JsonNode flow : EXAMPLES.path("settings").get(0).path("answer").path("flows")) {
             publish(flow);
         }
-        credential = admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT);
     }
 
     @Test
@@ -57,6 +59,7 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
         for (JsonNode example : EXAMPLES.path("settings")) {
             JsonNode expected = example.path("answer");
             JsonNode audience = expected.path("audienceId");
+            expected.path("flows").forEach(this::startWhenPublished);
 
             ObjectNode answer = (ObjectNode)
                     named(sdk(audience.isNull() ? null : audience.asString()).pull(null));
@@ -64,10 +67,6 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
             assertThat(answer.path("snapshotId").asString()).matches("[0-9a-f]{64}");
             answer.set("snapshotId", expected.path("snapshotId"));
             copyTime("deliveredAt", expected, answer);
-            for (int index = 0; index < answer.path("flows").size(); index++) {
-                copyTime("effectiveAt", expected.path("flows").path(index), (ObjectNode)
-                        answer.path("flows").get(index));
-            }
             assertSame(answer, expected);
         }
     }
@@ -177,17 +176,46 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
     }
 
     private void publish(JsonNode flow) {
-        String published = flow.path("publishedVersionId").asString();
+        long flowId = flow.path("id").asLong();
         JsonNode previous = flow.path("previousVersionId");
-        if (!previous.isNull()) {
-            publish(versions.get(previous.asString()));
-            jdbc.sql("update flow_setting_audience set effective_at = effective_at - interval '1 hour'")
-                    .update();
+        for (String field : List.of("previousVersionId", "publishedVersionId", "nextVersionId")) {
+            if (!flow.path(field).isNull()) {
+                String version = flow.path(field).asString();
+                if (!versions.containsKey(version)) {
+                    remember(version, withoutCaller(flowId, previous.asString()));
+                }
+                publish(versions.get(version));
+                if (!"nextVersionId".equals(field)) {
+                    start(flowId);
+                }
+            }
         }
-        if (!versions.containsKey(published)) {
-            remember(published, withoutCaller(flow.path("id").asLong(), previous.asString()));
+        apply(flow);
+        // What the version that waits brings along.
+        if ("Booking".equals(flow.path("name").asString())) {
+            change(flowId, setting(flowId, DEVELOPMENT), Map.of("enforcementMode", "ENFORCE"));
         }
-        publish(versions.get(published));
+    }
+
+    private void startWhenPublished(JsonNode flow) {
+        long flowId = flow.path("id").asLong();
+        boolean waits = "WAITING"
+                .equals(setting(flowId, DEVELOPMENT).path("start").path("state").asString());
+        if (waits && flow.path("nextVersionId").isNull()) {
+            start(flowId);
+            apply(flow);
+        }
+    }
+
+    private void start(long flowId) {
+        JsonNode setting = setting(flowId, DEVELOPMENT);
+        ApiClient.Response started = admin.post(
+                settings(flowId, DEVELOPMENT) + "/" + setting.path("id").asLong() + "/start",
+                Map.of("revision", setting.path("revision").asLong()));
+        assertThat(started.status()).isEqualTo(200);
+    }
+
+    private void apply(JsonNode flow) {
         long flowId = flow.path("id").asLong();
         Map<String, Object> state =
                 Map.of("enforcementMode", flow.path("enforcementMode"), "enabled", flow.path("enabled"));

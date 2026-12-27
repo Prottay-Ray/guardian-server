@@ -191,7 +191,7 @@ class DataMigrationTest extends IntegrationTest {
         assertThat(rows("""
                         select a.setting_id, a.audience_id, coalesce(a.previous_version_id, 0) previous_version_id
                         from flow_setting_audience a join flow_setting s on s.id = a.setting_id
-                        where a.effective_at = s.published_at and s.flow_id < 3 order by a.setting_id
+                        where s.started_at = s.published_at and s.waiting_since = s.published_at and s.flow_id < 3 order by a.setting_id
                         """))
                 .containsExactly(
                         Map.of("setting_id", 1L, "audience_id", "", "previous_version_id", 1L),
@@ -204,7 +204,7 @@ class DataMigrationTest extends IntegrationTest {
     void whenDataIsMigrated_thenEveryPublishedVersionStaysAvailable() {
         assertThat(rows("""
                         select environment_id, audience_id, flow_version_id from flow_version_delivery
-                        where last_used_at >= delivered_since order by environment_id, audience_id, flow_version_id
+                        where kept_until > now() order by environment_id, audience_id, flow_version_id
                         """))
                 .containsExactly(
                         Map.of("environment_id", 1L, "audience_id", "", "flow_version_id", 1L),

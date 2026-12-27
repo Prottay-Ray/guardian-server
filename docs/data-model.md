@@ -102,6 +102,7 @@ erDiagram
         flow_version_status status
         boolean context_propagation_enabled
         boolean shares_requests
+        bigint longest_run_ms
         bigint revision
     }
     stage {
@@ -128,17 +129,20 @@ erDiagram
     flow_setting {
         enforcement_mode enforcement_mode
         boolean enabled
+        timestamptz started_at
+        timestamptz waiting_since
+        bigint waiting_publication_id
         bigint revision
     }
     flow_setting_audience {
         text audience_id
-        timestamptz effective_at
         bigint previous_version_id
+        enforcement_mode previous_enforcement_mode
+        bigint fallback_version_id
     }
     flow_version_delivery {
         text audience_id
-        timestamptz delivered_since
-        timestamptz last_used_at
+        timestamptz kept_until
     }
     audit_event {
         timestamptz at
@@ -192,10 +196,27 @@ erDiagram
 
 | Table | Meaning |
 |---|---|
-| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. In the mode `CONTEXT_ONLY`, a flow that is on runs and passes values on, but checks nothing. `published_by_agent_id` and `modified_by_agent_id` name the token when an agent did it |
-| `flow_setting_audience` | Who the setting is for: audiences, or the empty ID for the whole environment. `effective_at` says from when they start new runs with the version, and `previous_version_id` what they use until then |
-| `flow_version_delivery` | The versions that services can load in an environment, for the whole of it or for an audience. `last_used_at` is when new runs used the version last, as of the latest change. A row is needed while the setting uses the version, and for 31 days after that, because a run ends after 30. `delivered_since` decides whether going back to the version works at once. It has no entity on purpose: `VersionDeliveryRepository` writes and reads it with SQL for whole sets of rows |
+| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. In the mode `CONTEXT_ONLY`, a flow that is on runs and passes values on, but checks nothing. Without `started_at`, the version still [waits](#a-version-that-waits). `published_by_agent_id` and `modified_by_agent_id` name the token when an agent did it |
+| `flow_setting_audience` | Who the setting is for: audiences, or the empty ID for the whole environment. It also has what was there before the version of the setting |
+| `flow_version_delivery` | The versions that services can load in an environment, for the whole of it or for an audience. A version is delivered while a setting names it, and otherwise until `kept_until`: as long as its runs can last after new runs stopped using it, and a day more. It has no entity on purpose: `VersionDeliveryRepository` writes and reads it with SQL for whole sets of rows |
 | `flow_publication` | The history. `published_by_agent_id` names the token when an agent did it. Each entry has the state of a setting before and after a change. The first entry of a setting has no state before, and the entry of its removal has none after. `setting_id` is not a foreign key, because the entries stay when the setting is removed |
+
+### A version that waits
+
+A version starts when all connected instances have it and can use it. The columns mean something else before and after that:
+
+| Column | While the version waits | After the start |
+|---|---|---|
+| `flow_setting.started_at` | Null | When it started |
+| `flow_setting.waiting_since` | When it was published | Stays, to say who went away in between |
+| `flow_setting.waiting_publication_id` | The first entry of the history that waits. Cancelling goes back to its state before | Null |
+| `flow_setting_audience.previous_version_id` | What new runs use now. Null when the flow does not run | What an instance uses that cannot use the version |
+| `flow_setting_audience.previous_enforcement_mode` | The mode of that version. The less strict one of both applies | Null |
+| `flow_setting_audience.fallback_version_id` | What an instance uses that cannot use the previous version | Null |
+
+- A setting starts as a whole. So a new audience waits together with those that already run the version.
+- The start does not change `revision`, so nobody who edits the setting at that moment has a conflict.
+- `flow_version.longest_run_ms` is calculated when a version is finalized: the longest way through the stages, each with its TTL times its repetitions. A loop, or a stage that can repeat without a limit, has 30 days, which no run exceeds.
 
 ## Audit log
 

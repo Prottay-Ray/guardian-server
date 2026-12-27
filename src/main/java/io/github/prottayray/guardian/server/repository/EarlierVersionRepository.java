@@ -15,15 +15,13 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class EarlierVersionRepository {
 
-    private static final String DAYS = "days";
-
     // What runs from before still use, in environments where the flow is switched on.
     private static final String EARLIER = """
             from flow_version_delivery d
               join flow f on f.id = d.flow_id
               join flow_version v on v.id = d.flow_version_id
               join environment e on e.id = d.environment_id
-            where d.last_used_at > now() - make_interval(days => :days)
+            where d.kept_until > now()
               and exists (
                 select 1 from flow_setting s
                 where s.flow_id = d.flow_id and s.environment_id = d.environment_id and s.enabled)
@@ -39,7 +37,7 @@ public class EarlierVersionRepository {
     public List<DeliveredVersion> findEarlierWithService(long serviceId, @Nullable Long projectId) {
         List<DeliveredVersion> versions = jdbc.sql("""
                         select f.id, f.name, v.version, e.id environment_id, e.name environment_name,
-                          max(d.last_used_at) + make_interval(days => :days) delivered_until
+                          max(d.kept_until) delivered_until
                         """ + EARLIER + """
                           and (cast(:projectId as bigint) is null or f.project_id = :projectId)
                           and exists (
@@ -47,7 +45,6 @@ public class EarlierVersionRepository {
                         group by f.id, v.id, e.id
                         order by f.id, v.version desc, e.id
                         """)
-                .param(DAYS, VersionDeliveryRepository.DAYS_AFTER_LAST_USE)
                 .param("serviceId", serviceId)
                 .param("projectId", projectId, Types.BIGINT)
                 .query((row, number) -> new DeliveredVersion(
@@ -73,7 +70,6 @@ public class EarlierVersionRepository {
                         where id in (select service_id from stage where flow_version_id in (select id from earlier))
                           and id not in (select service_id from project_service where project_id = :projectId)
                         """)
-                .param(DAYS, VersionDeliveryRepository.DAYS_AFTER_LAST_USE)
                 .param("flowId", flowId)
                 .param("projectId", projectId)
                 .query(String.class)

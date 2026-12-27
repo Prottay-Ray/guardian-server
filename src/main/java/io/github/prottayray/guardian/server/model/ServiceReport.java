@@ -9,13 +9,15 @@ public record ServiceReport(
         long serviceId,
         String serviceName,
         EnforcementMode mode,
+        boolean started,
         int connectedInstances,
         int reportingInstances,
         List<InstanceProblem> problems) {
 
-    // Only an enforced flow answers requests with 503 when an instance cannot use its version.
+    // While a version waits, no run uses it. After that, only an enforced flow answers requests with 503 when an
+    // instance cannot use its version.
     public Stream<InstanceProblem> problemsThatCanBlock() {
-        return mode == EnforcementMode.ENFORCE
+        return started && mode == EnforcementMode.ENFORCE
                 ? problems.stream().filter(InstanceProblem::stopsVersion)
                 : Stream.empty();
     }

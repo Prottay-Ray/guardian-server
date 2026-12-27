@@ -10,8 +10,10 @@ import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowSettingResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationStateResponse;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 // Version numbers are looked up by version ID.
 public final class PublicationMapper {
@@ -27,7 +29,7 @@ public final class PublicationMapper {
     }
 
     public static FlowSettingResponse toResponse(
-            FlowSetting setting, Map<Long, Integer> versionNumbers, ActorNames names) {
+            FlowSetting setting, Map<Long, Integer> versionNumbers, ActorNames names, Instant now) {
         PublicationState state = setting.getState();
         return new FlowSettingResponse(
                 setting.getId(),
@@ -38,7 +40,7 @@ public final class PublicationMapper {
                 state.enforcementMode(),
                 state.enabled(),
                 setting.getRevision(),
-                setting.getEffectiveAt(),
+                SettingStartMapper.toResponse(setting, versionNumbers, now),
                 setting.getPublishedBy(),
                 names.of(setting.getPublishedBy()),
                 AgentMapper.toResponse(setting.getPublishedByAgentId(), names),
@@ -64,7 +66,8 @@ public final class PublicationMapper {
                 publication.getPublishedAt());
     }
 
-    private static PublicationStateResponse toResponse(PublicationState state, Map<Long, Integer> versionNumbers) {
+    public static @Nullable PublicationStateResponse toResponse(
+            @Nullable PublicationState state, Map<Long, Integer> versionNumbers) {
         if (state == null) {
             return null;
         }

@@ -118,6 +118,15 @@ Spring Security talks to the provider. `SsoAccountService` alone decides which a
 
 People paste real requests. So nothing in `trial` stores or logs anything, and records with values of a request have a `toString` without them.
 
+## When a version starts
+
+`RolloutService` decides whether a setting waits, and what new runs use until then. `WaitingVersionService` looks every 2 seconds, in every server, and right after a change. `VersionReadinessService` says who is missing, `VersionStartService` starts it, and `PublicationCancelService` goes back.
+
+- No request of an SDK waits for this or takes a lock for it. The check asks Redis outside of a transaction, and the start skips a flow that somebody changes at the moment.
+- An empty Redis looks like a service without instances. `SDK:LISTENING_SINCE` says since when nothing could be missed, and no version starts by itself before 90 seconds of that. The job renews it only after PostgreSQL answered, because an instance is not recorded without it.
+- In doubt a version waits, because a person can always start it. A flow never becomes stricter by waiting or cancelling.
+- Queries for what runs now have to look at `started_at`. While a setting waits, that is `previous_version_id` of the audience.
+
 ## What works in the instances
 
 `InstanceProblem.find` alone decides what does not work, for the rollout of a flow and for the list of flows. So change it there, and `FlowHealthTest` compares both.
@@ -188,7 +197,7 @@ During an update, the previous release and the new one run at the same time, and
 - **Add first, remove in a later release.** A release adds a table, a column or a value, and still works without it. Only a later release removes what the one before it no longer uses. To rename something, add the new one, write both, and remove the old one in the next release.
 - A new column can be null or has a default, because the previous release does not fill it. A new constraint is `NOT VALID` and accepts what the previous release writes.
 - `MigrationRulesTest` refuses statements that take something away. If one is safe nevertheless, write the reason in the line before it, as `-- Safe for the previous release: …`.
-- `scripts/test-previous-release.sh` runs the tests of the previous release on the new schema. CI does it when a migration changes. Until the first release, it uses the state before the newest migration, and skips `V25`, which renames a column that no release ever had. That exception ends by itself.
+- `scripts/test-previous-release.sh` runs the tests of the previous release on the new schema. CI does it when a migration changes. Until the first release, it uses the state before the newest migration, and skips `V26`, which changes when a version starts and drops the columns for the earlier way. That exception ends by itself.
 - The previous release reads what the new one stored. An enum that it does not know makes it fail. So a release first learns to read a new value, and the next one writes it. Only the actions of the audit log are free: a release leaves out those that it does not know.
 - The secrets of credentials are the one exception. They are written as `v2` without a release that only reads them, because no release ever had `v1` alone.
 - The same goes for keys and values in Redis. When the form of a value changes, give the key a new name.

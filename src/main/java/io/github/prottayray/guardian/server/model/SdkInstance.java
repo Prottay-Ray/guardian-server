@@ -24,4 +24,13 @@ public record SdkInstance(
     public boolean isConnected(Instant now) {
         return lastSeenAt.isAfter(now.minus(CONNECTED));
     }
+
+    public boolean wasLostBetween(Instant from, Instant to) {
+        return isConnected(from) && !isConnected(to);
+    }
+
+    // Whoever listens for less long can miss an instance that is there.
+    public static boolean areAllKnown(Instant listeningSince, Instant now) {
+        return !listeningSince.isAfter(now.minus(CONNECTED));
+    }
 }

@@ -8,5 +8,7 @@ public enum SystemPart {
     IDENTITY_PROVIDER,
     // The sign-in of coding agents, which ends a token when somebody uses a stolen part of it.
     AGENT_SIGN_IN,
+    // Starts a version when all connected instances have it.
+    VERSION_START,
     SCHEDULE
 }

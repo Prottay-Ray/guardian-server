@@ -109,6 +109,28 @@ class FlowHealthTest extends FlowIntegrationTest {
         assertSameAsRollout();
     }
 
+    @Test
+    void whenVersionWaits_thenItsProblemsAreKnownButRefuseNothing() {
+        SdkClient sdk = connect();
+        report(sdk, version, WORKS, List.of(CREATE), List.of());
+        change(flowId, setting(flowId, DEVELOPMENT), Map.of("enforcementMode", "ENFORCE"));
+        ApiClient.Response next = finalizeNextVersion(flowId, BookingFlow.graph(serviceId));
+        change(
+                flowId,
+                setting(flowId, DEVELOPMENT),
+                Map.of("versionId", next.json().path("id").asLong()));
+        report(sdk, next, RULE_UNKNOWN + ",\"usesOlderVersion\":false", List.of(), List.of());
+
+        JsonNode health = health(DEVELOPMENT);
+
+        assertThat(setting(flowId, DEVELOPMENT).path("start").path("state").asString())
+                .isEqualTo("WAITING");
+        assertThat(health.path("problems").toString())
+                .isEqualTo("[{\"code\":\"RULE_UNKNOWN\",\"stages\":0,\"instances\":1}]");
+        assertThat(olderVersion()).isEqualTo("null");
+        assertSameAsRollout();
+    }
+
     // Requests are only refused in ENFORCE, so MONITOR says nothing. The answers come from two audiences.
     @Test
     void whenEnforcedVersionCannotBeUsed_thenTheWorstInstanceCounts() {

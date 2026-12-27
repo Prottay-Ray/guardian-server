@@ -40,6 +40,7 @@ public class FlowRolloutService {
     private final ManagedServiceRepository services;
     private final FlowVersionRepository versions;
     private final ServiceRolloutService serviceRollouts;
+    private final SettingRolloutService settingRollouts;
     private final InstanceStateRepository states;
     private final FlowGraphReader graphs;
 
@@ -61,7 +62,7 @@ public class FlowRolloutService {
         }
         List<StageActivityResponse> stages = findActivity(new FlowEnvironment(flowId, environmentId), graphsBySetting);
         log.debug("Found {} services of flow {} in environment {}", rollout.size(), flowId, environmentId);
-        return new FlowRolloutResponse(rollout, stages);
+        return new FlowRolloutResponse(settingRollouts.summarize(current, caller), rollout, stages);
     }
 
     private List<StageActivityResponse> findActivity(FlowEnvironment place, Map<Long, FlowGraph> graphsBySetting) {

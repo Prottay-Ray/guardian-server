@@ -40,6 +40,10 @@ spring:
       shutdown:
         await-termination: true
         await-termination-period: 20s
+    # The versions that wait do not wait for the audit log to be cleaned up.
+    scheduling:
+      pool:
+        size: 3
   lifecycle:
     # Requests that are being handled when the server stops can still finish.
     timeout-per-shutdown-phase: 20s

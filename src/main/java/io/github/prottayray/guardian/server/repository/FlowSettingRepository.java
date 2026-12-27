@@ -25,6 +25,13 @@ public interface FlowSettingRepository extends JpaRepository<FlowSetting, Long> 
     @EntityGraph(attributePaths = "audiences")
     List<FlowSetting> findByFlowIdAndEnvironmentId(long flowId, long environmentId);
 
+    @Query("""
+            select distinct s from FlowSetting s left join fetch s.audiences
+            where s.start.startedAt is null
+            order by s.id
+            """)
+    List<FlowSetting> findWaiting();
+
     Optional<FlowSetting> findByIdAndFlowIdAndEnvironmentId(long id, long flowId, long environmentId);
 
     @Query("select count(setting) > 0 from FlowSetting setting where setting.flowId = :flowId and setting.enabled")

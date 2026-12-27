@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import io.github.prottayray.guardian.server.GuardianServerApplication;
 import io.github.prottayray.guardian.server.service.AuditRetentionService;
@@ -9,8 +10,10 @@ import io.github.prottayray.guardian.server.support.AgentProgram;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.IdentityProvider;
+import io.github.prottayray.guardian.server.support.RunningInstance;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import io.github.prottayray.guardian.server.support.SsoIntegrationTest;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -125,6 +128,37 @@ class SeveralInstancesTest extends SsoIntegrationTest {
         assertThat(sdk.pull(null).json().path("snapshotId").asString()).isEqualTo(snapshot);
         assertThat(sdk.pullKnowing(snapshot).status()).isEqualTo(304);
         assertThat(sdk.pullKnowing(snapshot).status()).isEqualTo(304);
+    }
+
+    @Test
+    void whenInstanceUsesBothServers_thenVersionStartsOnce() {
+        ApiClient admin = signIn(EMERGENCY);
+        long serviceId = idOf(admin.post("/api/v1/services", Map.of("name", "booking")));
+        admin.put("/api/v1/projects/" + MAIN + "/services/" + serviceId, null);
+        RunningInstance instance = new RunningInstance(new SdkClient(
+                anonymous(), admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT)));
+        String session = "/api/v1/editor-sessions/"
+                + admin.post("/api/v1/editor-sessions", Map.of("name", "Booking", "projectId", MAIN))
+                        .json()
+                        .path("id")
+                        .asString();
+        admin.put(session + "/graph", Map.of("editRevision", 0, "graph", BookingFlow.graph(serviceId)));
+        ApiClient.Response version = admin.post(session + "/finalize", Map.of("editRevision", 1));
+        String flow = "/api/v1/flows/" + version.json().path("flowId").asLong();
+        admin.post(
+                flow + "/environments/" + DEVELOPMENT + "/settings",
+                Map.of("versionId", idOf(version), "enforcementMode", "MONITOR", "enabled", true));
+        assertThat(instance.flow().path("publishedVersionId").isNull()).isTrue();
+
+        instance.load();
+
+        await().atMost(Duration.ofSeconds(20))
+                .until(() -> !instance.flow().path("publishedVersionId").isNull());
+        assertThat(admin.get("/api/v1/audit-events?action=VERSION_STARTED")
+                        .json()
+                        .path("items")
+                        .size())
+                .isEqualTo(1);
     }
 
     @Test

@@ -24,6 +24,7 @@ import io.github.prottayray.guardian.server.model.FlowSelection;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.model.SettingReference;
 import io.github.prottayray.guardian.server.requestdto.AllowedNetworkRequest;
+import io.github.prottayray.guardian.server.requestdto.CancelPublicationRequest;
 import io.github.prottayray.guardian.server.requestdto.ChangePasswordRequest;
 import io.github.prottayray.guardian.server.requestdto.CreateAgentTokenRequest;
 import io.github.prottayray.guardian.server.requestdto.CreateEnvironmentRequest;
@@ -38,6 +39,7 @@ import io.github.prottayray.guardian.server.requestdto.RemoveSettingRequest;
 import io.github.prottayray.guardian.server.requestdto.ReplaceGraphRequest;
 import io.github.prottayray.guardian.server.requestdto.ReplaceNetworksRequest;
 import io.github.prottayray.guardian.server.requestdto.SaveRequest;
+import io.github.prottayray.guardian.server.requestdto.StartVersionRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateEnvironmentRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateFlowRequest;
 import io.github.prottayray.guardian.server.requestdto.UpdateProjectRequest;
@@ -57,6 +59,7 @@ import io.github.prottayray.guardian.server.service.FlowImportService;
 import io.github.prottayray.guardian.server.service.FlowMemberService;
 import io.github.prottayray.guardian.server.service.FlowPublicationService;
 import io.github.prottayray.guardian.server.service.FlowService;
+import io.github.prottayray.guardian.server.service.FlowSettingService;
 import io.github.prottayray.guardian.server.service.ManagedServiceService;
 import io.github.prottayray.guardian.server.service.MasterKeyService;
 import io.github.prottayray.guardian.server.service.PasswordLinkDeliveryService;
@@ -64,9 +67,11 @@ import io.github.prottayray.guardian.server.service.PasswordService;
 import io.github.prottayray.guardian.server.service.ProjectAssignmentService;
 import io.github.prottayray.guardian.server.service.ProjectMemberService;
 import io.github.prottayray.guardian.server.service.ProjectService;
+import io.github.prottayray.guardian.server.service.PublicationCancelService;
 import io.github.prottayray.guardian.server.service.SessionService;
 import io.github.prottayray.guardian.server.service.SignInAuditService;
 import io.github.prottayray.guardian.server.service.UserService;
+import io.github.prottayray.guardian.server.service.VersionStartService;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
@@ -117,10 +122,14 @@ class AgentLimitsTest extends FlowIntegrationTest {
     private static final Set<String> OPEN_TO_AGENTS = Set.of(
             "AgentDraftService.saveDraft",
             "AgentPublicationService.publish",
+            "AgentPublicationWriter.publish",
             "EditorVersionService.persist",
             "EditorSessionFactory.nextExpiry",
             "FlowPublicationService.publish",
-            "FlowPublicationService.update");
+            "FlowPublicationService.update",
+            "FlowSettingService.publish",
+            "FlowSettingService.startReady",
+            "FlowSettingService.update");
 
     // They change nothing that lasts, or only work for somebody who is not signed in, an SDK or the server itself. No
     // tool uses them, which ArchitectureTest checks.
@@ -163,6 +172,13 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "InstanceReportService.find",
             "FlowResponseAssembler.forFlows",
             "FlowResponseAssembler.toResponse",
+            "MeterService.setWaiting",
+            "SettingRolloutService.summarize",
+            "VersionReadinessService.find",
+            "VersionReadinessService.keepListening",
+            "VersionStartService.startReady",
+            "WaitingVersionService.startAllReady",
+            "WaitingVersionService.startReady",
             "FlowTryService.tryVersion",
             "FlowTryService.tryWorkingCopy",
             "FlowValidationService.requireFinalizable",
@@ -289,6 +305,15 @@ class AgentLimitsTest extends FlowIntegrationTest {
 
     @Autowired
     private FlowPublicationService flowPublicationService;
+
+    @Autowired
+    private FlowSettingService flowSettingService;
+
+    @Autowired
+    private PublicationCancelService publicationCancelService;
+
+    @Autowired
+    private VersionStartService versionStartService;
 
     @Autowired
     private FlowService flowService;
@@ -471,6 +496,8 @@ class AgentLimitsTest extends FlowIntegrationTest {
         describeServicesAndEnvironments();
         describeProjects();
         describeFlows();
+        describeStarts();
+        describePublishingToProduction();
         describeEditorSessions();
     }
 
@@ -574,6 +601,32 @@ class AgentLimitsTest extends FlowIntegrationTest {
                         new SettingReference(flowId, DEVELOPMENT, settingId),
                         new RemoveSettingRequest(0L, null),
                         agent));
+    }
+
+    private void describeStarts() {
+        SettingReference setting = new SettingReference(flowId, DEVELOPMENT, settingId);
+        refused.put(
+                "VersionStartService.startAnyway",
+                () -> versionStartService.startAnyway(setting, new StartVersionRequest(0L), agent));
+        refused.put(
+                "PublicationCancelService.cancel",
+                () -> publicationCancelService.cancel(setting, new CancelPublicationRequest(0L, null), agent));
+        refused.put(
+                "FlowSettingService.startAnyway",
+                () -> flowSettingService.startAnyway(setting, new StartVersionRequest(0L), agent));
+        refused.put(
+                "FlowSettingService.cancel",
+                () -> flowSettingService.cancel(setting, new CancelPublicationRequest(0L, null), agent));
+        refused.put(
+                "FlowSettingService.remove",
+                () -> flowSettingService.remove(setting, new RemoveSettingRequest(0L, null), agent));
+    }
+
+    private void describePublishingToProduction() {
+        refused.put(
+                "FlowSettingService.publish (Production)",
+                () -> flowSettingService.publish(
+                        flowId, PRODUCTION, new PublishRequest(versionId, null, null, null, null), agent));
         refused.put(
                 "FlowPublicationService.publish (Production)",
                 () -> flowPublicationService.publish(

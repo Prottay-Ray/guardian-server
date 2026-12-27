@@ -1,6 +1,6 @@
 {
   "title": "Publish a flow",
-  "description": "Publishes a version to an environment that is not protected, where running services then use it. A draft is finalized first. After that nobody can change or delete it, also not in the console. Only call it when the user asked for it. For Production, a person has to publish in the console.",
+  "description": "Publishes a version to an environment that is not protected, where running services then use it. When services are connected, it first waits until all of their instances have it: start.state is WAITING, and new runs use the version from before. It starts by itself, usually within a minute, so do not publish again. explain_flow says when it has started. Only a person can start it earlier or cancel it, in the console. A draft is finalized first. After that nobody can change or delete it, also not in the console. Only call it when the user asked for it. For Production, a person has to publish in the console.",
   "readOnly": false,
   "inputSchema": {
     "type": "object",

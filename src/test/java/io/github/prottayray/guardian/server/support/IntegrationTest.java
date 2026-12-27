@@ -107,6 +107,12 @@ public abstract class IntegrationTest {
             connection.serverCommands().flushDb();
             return null;
         });
+        // As if the server had been there for a long time. So a version without instances starts at once.
+        listenSince(Instant.now().minus(Duration.ofHours(1)));
+    }
+
+    protected void listenSince(Instant time) {
+        redis.opsForValue().set("SDK:LISTENING_SINCE", Long.toString(time.toEpochMilli()));
     }
 
     protected ApiClient anonymous() {

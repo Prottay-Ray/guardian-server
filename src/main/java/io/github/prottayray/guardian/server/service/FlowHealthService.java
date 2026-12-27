@@ -94,6 +94,7 @@ public class FlowHealthService {
             return version.report(
                     service,
                     setting.getEnforcementMode(),
+                    !setting.isWaiting(),
                     affectedInstances.select(known.connected().getOrDefault(service, List.of()), current, setting),
                     known);
         });

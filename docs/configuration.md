@@ -179,13 +179,14 @@ This finds all credentials that were revoked and all settings that changed since
 
 ```bash
 sed -nE 's/^[^ ]+ +INFO [0-9]+ --- (\[[^]]*\] )+guardian\.audit +: (\{.*\})$/\2/p' guardian.log |
-  jq -c 'select(.at >= "2026-12-27T08:00:00" and (.action | test("^(CREDENTIAL_REVOKED|SETTING_.*)$")))'
+  jq -c 'select(.at >= "2026-12-27T08:00:00" and (.action | test("^(CREDENTIAL_REVOKED|SETTING_.*|VERSION_STARTED.*|PUBLICATION_CANCELLED)$")))'
 ```
 
 | Changed since the backup | `action` | Where |
 |---|---|---|
 | Credentials | `CREDENTIAL_REVOKED`, `CREDENTIAL_ROTATED`, `CREDENTIAL_ISSUED` | `objectId` is the service. The `credentialId` in `changes` has the old one in `before` and the new one in `after` |
-| Settings: mode, version, audiences, on or off | `SETTING_CREATED`, `SETTING_UPDATED`, `SETTING_REMOVED` | `objectId` is the flow, with `environmentId` and `settingId` |
+| Settings: mode, version, audiences, on or off | `SETTING_CREATED`, `SETTING_UPDATED`, `SETTING_REMOVED`, `PUBLICATION_CANCELLED` | `objectId` is the flow, with `environmentId` and `settingId` |
+| Versions that started | `VERSION_STARTED` by itself, `VERSION_STARTED_ANYWAY` by a person | `objectId` is the flow, with `environmentId` and `version` |
 | Accounts that were deactivated or got another role | `USER_UPDATED` | `objectId` is the person, with `status` or `role` in `changes` |
 | Access that was taken away | `PROJECT_MEMBER_REMOVED`, `FLOW_MEMBER_REMOVED` | `objectId` is the project or flow, `affectedUserId` the person |
 | Tokens of coding agents | `AGENT_TOKEN_REVOKED` | `objectId` is the token |

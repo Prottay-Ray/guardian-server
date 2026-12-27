@@ -14,12 +14,17 @@ public record RunningVersion(UUID randomId, FlowGraph graph, Map<Long, String> s
     }
 
     public ServiceReport report(
-            ServiceEnvironment service, EnforcementMode mode, List<SdkInstance> affected, InstanceReports known) {
+            ServiceEnvironment service,
+            EnforcementMode mode,
+            boolean started,
+            List<SdkInstance> affected,
+            InstanceReports known) {
         List<InstanceState> states = known.statesOf(service, affected);
         return new ServiceReport(
                 service.serviceId(),
                 serviceNames.get(service.serviceId()),
                 mode,
+                started,
                 affected.size(),
                 states.size(),
                 InstanceProblem.find(graph, randomId, service.serviceId(), mode, states));

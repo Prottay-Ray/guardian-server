@@ -14,6 +14,14 @@ public final class ServerStorageUse {
 
     private ServerStorageUse() {}
 
+    public static Set<Long> servicesThatNeedIt(FlowGraph graph) {
+        Set<UUID> stageKeys = stagesThatNeedIt(graph);
+        return graph.stages().stream()
+                .filter(stage -> stage.serviceId() != null && stageKeys.contains(stage.stageKey()))
+                .map(StageNode::serviceId)
+                .collect(Collectors.toSet());
+    }
+
     public static Set<UUID> stagesThatNeedIt(FlowGraph graph) {
         FlowTopology topology = new FlowTopology(graph);
         Map<UUID, StageNode> stages =

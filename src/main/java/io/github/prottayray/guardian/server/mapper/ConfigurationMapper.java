@@ -58,7 +58,7 @@ public final class ConfigurationMapper {
                 flow.enabled(),
                 flow.enforcementMode(),
                 flow.publishedVersionId(),
-                flow.effectiveAt(),
+                flow.nextVersionId(),
                 flow.previousVersionId(),
                 flow.versionIds());
     }

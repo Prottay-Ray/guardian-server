@@ -4,13 +4,11 @@ import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.model.DeliveredFlow;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
-import io.github.prottayray.guardian.server.model.VersionDelivery;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -31,11 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class VersionDeliveryRepository {
 
-    // One day more than a run can take, because new runs use a replaced version for another minute, and clocks differ.
-    static final int DAYS_AFTER_LAST_USE = Limits.RUN_DAYS + 1;
-
-    private static final String DAYS = "days";
-
     // Starts with the service, so that the flows of all others cost nothing. The whole environment has the empty ID.
     private static final String DELIVERED = """
             with delivered as (
@@ -44,18 +37,20 @@ public class VersionDeliveryRepository {
                 join flow_version_delivery d on d.flow_version_id = involved.flow_version_id
               where d.environment_id = :environmentId
                 and d.audience_id in ('', :audienceId)
-                and (d.last_used_at > now() - make_interval(days => :days)
+                and (d.kept_until > now()
                   or exists (
                     select 1 from flow_setting_audience a join flow_setting s on s.id = a.setting_id
                     where a.flow_id = d.flow_id and a.environment_id = d.environment_id
                       and a.audience_id = d.audience_id
-                      and d.flow_version_id in (s.flow_version_id, a.previous_version_id)))
+                      and d.flow_version_id in (
+                        s.flow_version_id, a.previous_version_id, a.fallback_version_id)))
             )
             """;
     // An audience without its own setting uses the one of the whole environment.
     private static final String SETTING_OF_CALLER = """
             cross join lateral (
-              select a.setting_id, a.effective_at, a.previous_version_id from flow_setting_audience a
+              select a.setting_id, a.previous_version_id, a.previous_enforcement_mode, a.fallback_version_id
+              from flow_setting_audience a
               where a.flow_id = f.id and a.environment_id = :environmentId and a.audience_id in ('', :audienceId)
               order by a.audience_id = ''
               limit 1) used
@@ -65,8 +60,11 @@ public class VersionDeliveryRepository {
     // Looks up each random ID by itself. With a join, PostgreSQL reads all versions of all flows for them.
     public List<DeliveredFlow> findFlows(SdkIdentity caller) {
         List<DeliveredFlow> flows = prepare(caller, DELIVERED + """
-                        select f.id, f.project_id, f.name, s.enabled, s.enforcement_mode, used.effective_at,
-                          published.random_id published_id, previous.random_id previous_id, versions.random_ids
+                        select f.id, f.project_id, f.name, s.enabled, versions.random_ids,
+                          case when s.started_at is null
+                            then least(s.enforcement_mode, used.previous_enforcement_mode)
+                            else s.enforcement_mode end enforcement_mode,
+                          published.random_id published_id, next.random_id next_id, fallback.random_id fallback_id
                         from (
                             select d.flow_id, array_agg(
                               (select v.random_id from flow_version v where v.id = d.flow_version_id)
@@ -76,8 +74,12 @@ public class VersionDeliveryRepository {
                           join flow f on f.id = versions.flow_id
                         """ + SETTING_OF_CALLER + """
                           join flow_setting s on s.id = used.setting_id
-                          join flow_version published on published.id = s.flow_version_id
-                          left join flow_version previous on previous.id = used.previous_version_id
+                          left join flow_version published on published.id = case
+                            when s.started_at is null then used.previous_version_id else s.flow_version_id end
+                          left join flow_version next on next.id = s.flow_version_id
+                            and s.started_at is null and s.flow_version_id is distinct from used.previous_version_id
+                          left join flow_version fallback on fallback.id = case
+                            when s.started_at is null then used.fallback_version_id else used.previous_version_id end
                         order by f.id
                         """)
                 .query((row, number) -> toFlow(row))
@@ -102,63 +104,64 @@ public class VersionDeliveryRepository {
         return versionIds;
     }
 
-    // Callers must hold the lock on the flow.
+    /*
+     * Keeps what new runs use, and what they may use instead, for as long as a run can last. That is a day more than
+     * its stages take, because an instance without a connection goes on starting runs with a replaced version. No run
+     * has a version that still waits, so that one only stays while a setting names it. Callers must hold the lock on
+     * the flow.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordUse(long flowId, long environmentId, Instant now) {
         jdbc.sql("""
                         insert into flow_version_delivery (
-                          flow_id, environment_id, audience_id, flow_version_id, delivered_since, last_used_at)
-                        select a.flow_id, a.environment_id, a.audience_id, used.version_id, :now, :now
+                          flow_id, environment_id, audience_id, flow_version_id, kept_until)
+                        select a.flow_id, a.environment_id, a.audience_id, v.id, max(case when used.has_runs
+                          then :now + coalesce(v.longest_run_ms, :longestRunMs) * interval '1 ms' + interval '1 day'
+                          else :now end)
                         from flow_setting_audience a join flow_setting s on s.id = a.setting_id
-                          cross join lateral (values (s.flow_version_id), (a.previous_version_id)) used (version_id)
+                          cross join lateral (values
+                            (s.flow_version_id, s.started_at is not null),
+                            (a.previous_version_id, true),
+                            (a.fallback_version_id, true)) used (version_id, has_runs)
+                          join flow_version v on v.id = used.version_id
                         where a.flow_id = :flowId and a.environment_id = :environmentId
-                          and used.version_id is not null
+                        group by a.flow_id, a.environment_id, a.audience_id, v.id
                         on conflict (flow_id, environment_id, audience_id, flow_version_id)
-                          do update set last_used_at = excluded.last_used_at
+                          do update set kept_until = greatest(flow_version_delivery.kept_until, excluded.kept_until)
                         """)
                 .param("flowId", flowId)
                 .param("environmentId", environmentId)
-                .param("now", Timestamp.from(now))
+                .param("now", now.atOffset(ZoneOffset.UTC))
+                .param("longestRunMs", Limits.RUN_MS)
                 .update();
         log.debug("Recorded the versions of flow {} that environment {} uses", flowId, environmentId);
     }
 
+    // Those that a setting names come back with the next call of recordUse, which follows in the same transaction.
     @Transactional(propagation = Propagation.MANDATORY)
-    public void forgetUnused(long flowId, long environmentId, Instant now) {
+    public void forgetUnused(long flowId, long environmentId) {
         int forgotten = jdbc.sql("""
                         delete from flow_version_delivery
-                        where flow_id = ? and environment_id = ? and last_used_at <= ?
-                        """)
-                .params(flowId, environmentId, Timestamp.from(now.minus(Duration.ofDays(DAYS_AFTER_LAST_USE))))
-                .update();
+                        where flow_id = ? and environment_id = ? and kept_until <= clock_timestamp()
+                        """).params(flowId, environmentId).update();
         log.debug("Forgot {} deliveries of flow {} in environment {}", forgotten, flowId, environmentId);
     }
 
-    public List<VersionDelivery> findByVersion(long flowId, long environmentId, long versionId) {
-        List<VersionDelivery> deliveries = jdbc.sql("""
-                        select audience_id, delivered_since from flow_version_delivery
-                        where flow_id = ? and environment_id = ? and flow_version_id = ?
-                        """)
-                .params(flowId, environmentId, versionId)
-                .query((row, number) -> new VersionDelivery(
-                        row.getString("audience_id"),
-                        row.getTimestamp("delivered_since").toInstant()))
-                .list();
-        log.debug("Version {} is delivered to {} audiences", versionId, deliveries.size());
-        return deliveries;
-    }
-
     /*
-     * The settings with which flows check requests of a service now, or with earlier versions for older runs. A version
+     * The settings with which flows check requests of a service now, or with other versions for older runs. A version
      * belongs to the settings of its audience. When that has none any more, it belongs to all of them.
      */
     public List<Long> findSettingIdsWithService(long serviceId) {
-        List<Long> settingIds = jdbc.sql("""
+        List<Long> settingIds =
+                jdbc.sql("""
                         select distinct s.id
                         from flow_setting s
                           join flow_version_delivery d on d.flow_id = s.flow_id and d.environment_id = s.environment_id
                             and (d.flow_version_id = s.flow_version_id
-                              or d.last_used_at > now() - make_interval(days => :days))
+                              or d.kept_until > now()
+                              or (s.started_at is null and exists (
+                                select 1 from flow_setting_audience w
+                                where w.setting_id = s.id and w.previous_version_id = d.flow_version_id)))
                         where s.enabled and exists (
                           select 1 from stage
                           where stage.flow_version_id = d.flow_version_id and stage.service_id = :serviceId)
@@ -167,11 +170,7 @@ public class VersionDeliveryRepository {
                             where a.flow_id = d.flow_id and a.environment_id = d.environment_id
                               and a.audience_id = d.audience_id), true)
                         order by s.id
-                        """)
-                .param(DAYS, DAYS_AFTER_LAST_USE)
-                .param("serviceId", serviceId)
-                .query(Long.class)
-                .list();
+                        """).param("serviceId", serviceId).query(Long.class).list();
         log.debug("Service {} is in {} settings that are switched on", serviceId, settingIds.size());
         return settingIds;
     }
@@ -180,8 +179,7 @@ public class VersionDeliveryRepository {
         return jdbc.sql(sql)
                 .param("serviceId", caller.serviceId())
                 .param("environmentId", caller.environmentId())
-                .param("audienceId", Objects.requireNonNullElse(caller.audienceId(), ""))
-                .param(DAYS, DAYS_AFTER_LAST_USE);
+                .param("audienceId", Objects.requireNonNullElse(caller.audienceId(), ""));
     }
 
     private static DeliveredFlow toFlow(ResultSet row) throws SQLException {
@@ -193,8 +191,8 @@ public class VersionDeliveryRepository {
                 row.getBoolean("enabled"),
                 EnforcementMode.valueOf(row.getString("enforcement_mode")),
                 row.getObject("published_id", UUID.class),
-                row.getTimestamp("effective_at").toInstant(),
-                row.getObject("previous_id", UUID.class),
+                row.getObject("next_id", UUID.class),
+                row.getObject("fallback_id", UUID.class),
                 List.of((UUID[]) versionIds.getArray()));
     }
 }

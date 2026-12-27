@@ -46,6 +46,9 @@ public class FlowVersion extends AuditableEntity {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private FlowVersionStatus status;
 
+    // How long a run can last. Null for a draft.
+    private Long longestRunMs;
+
     // The editing session that wrote this version last. Together with its edit revision, a repeated save is recognised.
     private UUID savedBySessionId;
     private Long savedEditRevision;
@@ -69,8 +72,9 @@ public class FlowVersion extends AuditableEntity {
         apply(content);
     }
 
-    public void finish() {
+    public void finish(long newLongestRunMs) {
         status = FlowVersionStatus.FINALIZED;
+        longestRunMs = newLongestRunMs;
         randomId = UUID.randomUUID();
     }
 

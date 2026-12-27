@@ -107,9 +107,9 @@ class ServiceAccessTest extends FlowIntegrationTest {
         ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
         long flowId = version.json().path("flowId").asLong();
         publish(version);
-        publish(version, STAGING);
-        // This audience uses a version without the service.
+        // This audience has only ever had a version without the service.
         publish(finalizeNextVersion(flowId, BookingFlow.graph(createService("payments"))), STAGING, "team-a");
+        publish(version, STAGING);
         assertThat(usage().toString())
                 .contains(
                         "\"settings\":[{\"environmentId\":1,\"audienceIds\":[],\"enforcementMode\":\"MONITOR\",\"monitoredByService\":false},"

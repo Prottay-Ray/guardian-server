@@ -2,8 +2,10 @@ package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.prottayray.guardian.server.service.WaitingVersionService;
 import io.github.prottayray.guardian.server.support.AgentClient;
 import io.github.prottayray.guardian.server.support.ApiClient;
+import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import java.io.IOException;
@@ -16,6 +18,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
@@ -25,6 +28,9 @@ import org.springframework.test.util.TestSocketUtils;
 class MetricsTest extends FlowIntegrationTest {
 
     private static final int METRICS_PORT = TestSocketUtils.findAvailableTcpPort();
+
+    @Autowired
+    private WaitingVersionService waiting;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -71,6 +77,23 @@ class MetricsTest extends FlowIntegrationTest {
                 .isEqualTo(badSignatures + 1);
         assertThat(value("http_server_requests_seconds_count", "status=\"200\",uri=\"/sdk/v1/flows\""))
                 .isPositive();
+    }
+
+    @Test
+    void whenVersionWaitsTooLong_thenTheGaugeSaysSo() throws Exception {
+        SdkClient sdk = new SdkClient(
+                anonymous(), admin.post("/api/v1/services/" + serviceId + "/credentials", IN_DEVELOPMENT));
+        sdk.pull(null);
+        publish(finalizeNewFlow("Booking", BookingFlow.graph(serviceId)));
+        waiting.startAllReady();
+        assertThat(value("guardian_versions_waiting", "late=\"false\"")).isEqualTo(1);
+
+        jdbc.sql("update flow_setting set waiting_since = now() - interval '6 minutes'")
+                .update();
+        waiting.startAllReady();
+
+        assertThat(value("guardian_versions_waiting", "late=\"false\"")).isZero();
+        assertThat(value("guardian_versions_waiting", "late=\"true\"")).isEqualTo(1);
     }
 
     @Test

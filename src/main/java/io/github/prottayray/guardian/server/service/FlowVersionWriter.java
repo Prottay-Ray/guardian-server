@@ -9,6 +9,7 @@ import io.github.prottayray.guardian.server.enums.FlowVersionStatus;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.mapper.StageMapper;
 import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.LongestRun;
 import io.github.prottayray.guardian.server.model.VersionContent;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.StageConnectorRepository;
@@ -72,7 +73,7 @@ public class FlowVersionWriter {
         FlowVersion draft = versions.saveAndFlush(version);
         writeGraph(draft.getId(), content.graph());
         if (content.status() == FlowVersionStatus.FINALIZED) {
-            draft.finish();
+            draft.finish(LongestRun.millisOf(content.graph()));
         }
         return versions.saveAndFlush(draft);
     }

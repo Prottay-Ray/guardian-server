@@ -3,9 +3,11 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.enums.SdkRejection;
 import io.github.prottayray.guardian.server.enums.SignInResult;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,6 +31,8 @@ public class MeterService {
     private final Map<Boolean, Counter> agentCalls;
     private final Counter overloads;
     private final Counter withoutRedis;
+    private final AtomicInteger waiting = new AtomicInteger();
+    private final AtomicInteger late = new AtomicInteger();
 
     // Creates all counters at once, because one that appears with its first event hides this event from every rate.
     public MeterService(MeterRegistry meters) {
@@ -46,6 +50,8 @@ public class MeterService {
         withoutRedis = Counter.builder("guardian.sdk.without.redis")
                 .description("Requests of SDKs that were answered although Redis did not work")
                 .register(meters);
+        waitingGauge(meters, waiting, false);
+        waitingGauge(meters, late, true);
         log.debug("Created the counters");
     }
 
@@ -71,6 +77,19 @@ public class MeterService {
 
     public void countAgentCall(boolean succeeded) {
         agentCalls.get(succeeded).increment();
+    }
+
+    // Every server says the same number, because all of them look at all settings.
+    public void setWaiting(int recent, int tooLong) {
+        waiting.set(recent);
+        late.set(tooLong);
+    }
+
+    private static void waitingGauge(MeterRegistry meters, AtomicInteger value, boolean late) {
+        Gauge.builder("guardian.versions.waiting", value, AtomicInteger::get)
+                .description("Published versions that wait until all connected instances have them")
+                .tag("late", Boolean.toString(late))
+                .register(meters);
     }
 
     // By the value of the label "result" or "reason".

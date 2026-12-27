@@ -15,6 +15,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -40,7 +41,11 @@ public class AffectedInstanceService {
 
     public List<SdkInstance> select(List<SdkInstance> connected, List<FlowSetting> settings, FlowSetting setting) {
         return connected.stream()
-                .filter(instance -> setting.equals(findSetting(settings, instance)))
+                // By the ID, because both can come from different queries.
+                .filter(instance -> Optional.ofNullable(findSetting(settings, instance))
+                        .map(FlowSetting::getId)
+                        .filter(setting.getId()::equals)
+                        .isPresent())
                 .toList();
     }
 
@@ -49,7 +54,7 @@ public class AffectedInstanceService {
             ServiceEnvironment place, List<FlowSetting> settings, Collection<String> audienceIds) {
         return instances.findConnected(place).stream()
                 .filter(instance -> audienceIds.isEmpty()
-                        ? hasNoSettingOfItsOwn(instance.audienceId(), settings)
+                        ? instance.audienceId() == null || findSetting(settings, instance.audienceId(), null) == null
                         : instance.audienceId() != null && audienceIds.contains(instance.audienceId()))
                 .toList();
     }
@@ -80,10 +85,6 @@ public class AffectedInstanceService {
                         .collect(Collectors.toMap(VersionReference::randomId, VersionReference::flowId));
     }
 
-    private static boolean hasNoSettingOfItsOwn(@Nullable String audienceId, List<FlowSetting> settings) {
-        return audienceId == null || findSetting(settings, audienceId, null) == null;
-    }
-
     // An audience without its own setting has the one of the whole environment.
     private static FlowSetting findSetting(List<FlowSetting> settings, SdkInstance instance) {
         String audienceId = Objects.requireNonNullElse(instance.audienceId(), SettingAudience.WHOLE_ENVIRONMENT);
@@ -99,8 +100,6 @@ public class AffectedInstanceService {
     }
 
     public int countUpdated(FlowSetting setting, FlowVersion version, List<SdkInstance> affected) {
-        KnownFlow expected = new KnownFlow(
-                setting.getFlowId(), version.getRandomId(), setting.getEnforcementMode(), setting.isEnabled());
         Set<String> snapshotIds = affected.stream()
                 .map(SdkInstance::snapshotId)
                 .filter(Objects::nonNull)
@@ -108,8 +107,19 @@ public class AffectedInstanceService {
         Map<String, List<KnownFlow>> known = snapshots.findSnapshots(snapshotIds);
         return (int) affected.stream()
                 .filter(instance -> instance.snapshotId() != null)
-                .filter(instance ->
-                        known.getOrDefault(instance.snapshotId(), List.of()).contains(expected))
+                .filter(instance -> known.getOrDefault(instance.snapshotId(), List.of()).stream()
+                        .anyMatch(flow -> isUpToDate(flow, setting, version, instance.audienceId())))
                 .count();
+    }
+
+    private static boolean isUpToDate(
+            KnownFlow flow, FlowSetting setting, FlowVersion version, @Nullable String audienceId) {
+        UUID versionId = version.getRandomId();
+        boolean hasVersion = versionId.equals(flow.publishedVersionId())
+                || setting.isWaiting() && versionId.equals(flow.nextVersionId());
+        return flow.flowId() == setting.getFlowId()
+                && hasVersion
+                && flow.enabled() == setting.isEnabled()
+                && flow.enforcementMode() == setting.findCurrentMode(audienceId);
     }
 }

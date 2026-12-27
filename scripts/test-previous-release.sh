@@ -20,11 +20,11 @@ if git diff --quiet "$previous" -- "$migrations"; then
     exit 0
 fi
 
-# V25 renames a column that no release ever had, so what came before it cannot run on it. This exception ends with the
+# V26 drops columns that no release ever had, so what came before it cannot run on it. This exception ends with the
 # first release, or with the next migration.
 if [ -z "${1:-}" ] && [ -z "$(git tag --list 'v*')" ] \
-    && [ "$(git diff --name-only "$previous" -- "$migrations")" = "$migrations/V25__agent_token_flow.sql" ]; then
-    echo "Skipped: V25 is only for the time before the first release, so there is no previous release to test"
+    && [ "$(git diff --name-only "$previous" -- "$migrations")" = "$migrations/V26__start_when_ready.sql" ]; then
+    echo "Skipped: V26 is only for the time before the first release, so there is no previous release to test"
     exit 0
 fi
 

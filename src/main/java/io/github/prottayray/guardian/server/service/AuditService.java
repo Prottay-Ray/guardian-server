@@ -62,10 +62,7 @@ public class AuditService {
         record(AuditEntry.of(action, userId), AuditOrigin.current().by(userId));
     }
 
-    public void recordPublication(FlowPublication publication) {
-        AuditAction action = publication.getNewState() == null
-                ? AuditAction.SETTING_REMOVED
-                : publication.getPreviousState() == null ? AuditAction.SETTING_CREATED : AuditAction.SETTING_UPDATED;
+    public void recordPublication(AuditAction action, FlowPublication publication) {
         AuditEntry entry = AuditEntry.of(action, publication.getFlowId())
                 .inEnvironment(publication.getEnvironmentId())
                 .withPublication(publication.getId());

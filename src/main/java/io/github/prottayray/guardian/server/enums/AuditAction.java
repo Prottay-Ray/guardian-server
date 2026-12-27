@@ -40,6 +40,9 @@ public enum AuditAction {
     SETTING_CREATED(AuditObject.FLOW),
     SETTING_UPDATED(AuditObject.FLOW),
     SETTING_REMOVED(AuditObject.FLOW),
+    VERSION_STARTED(AuditObject.FLOW),
+    VERSION_STARTED_ANYWAY(AuditObject.FLOW),
+    PUBLICATION_CANCELLED(AuditObject.FLOW),
     SERVICE_CREATED(AuditObject.SERVICE),
     SERVICE_UPDATED(AuditObject.SERVICE),
     CREDENTIAL_ISSUED(AuditObject.SERVICE),
@@ -55,8 +58,9 @@ public enum AuditAction {
     SIGN_IN_FAILURES_OMITTED(AuditObject.AUDIT_LOG),
     AUDIT_EVENTS_REMOVED(AuditObject.AUDIT_LOG);
 
+    // Guardian itself starts a version, also at once after an agent published it.
     private static final Set<AuditAction> OPEN_TO_AGENTS =
-            EnumSet.of(FLOW_CREATED, DRAFT_SAVED, VERSION_FINALIZED, SETTING_CREATED, SETTING_UPDATED);
+            EnumSet.of(FLOW_CREATED, DRAFT_SAVED, VERSION_FINALIZED, SETTING_CREATED, SETTING_UPDATED, VERSION_STARTED);
 
     private final AuditObject object;
 

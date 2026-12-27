@@ -128,6 +128,8 @@ class AuthorizationTest extends FlowIntegrationTest {
                     new Endpoint("DELETE", VERSIONS + "/{versionId}"),
                     new Endpoint("POST", SETTINGS, Map.of("versionId", 1)),
                     new Endpoint("PUT", SETTINGS + "/{settingId}", outdatedSetting()),
+                    new Endpoint("POST", SETTINGS + "/{settingId}/start", Map.of("revision", 99)),
+                    new Endpoint("POST", SETTINGS + "/{settingId}/cancel", Map.of("revision", 99)),
                     new Endpoint("POST", SETTINGS + "/{settingId}/remove", Map.of("revision", 99))),
             "MANAGER",
             List.of(

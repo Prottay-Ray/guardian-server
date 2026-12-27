@@ -16,6 +16,7 @@ There is no sign-in, so only your monitoring may reach this port. Do not make it
 | Why are services refused? | `guardian_sdk_rejections_total`, with the reason `malformed`, `timestamp`, `service`, `credential`, `network`, `signature` or `nonce` |
 | Did services get their flows without Redis? | `guardian_sdk_without_redis_total`: requests of SDKs that were answered while [Redis was down](deployment.md#when-postgresql-or-redis-is-down). Set an alert for it |
 | Is one server enough? | `guardian_sdk_overload_total`: requests of SDKs that were refused because they had waited too long |
+| Does a published version not start? | `guardian_versions_waiting` with `late="true"`: versions that wait for longer than 5 minutes for an instance. Every server counts all of them, so take the highest number and not the sum |
 | Do coding agents work? | `guardian_agent_calls_total`, with the result `succeeded` or `refused` |
 | Do emails go out? | `guardian_emails_total`, with the result `sent` or `failed` |
 | Are the database and Redis fast enough? | `hikaricp_connections_pending`, `hikaricp_connections_acquire_seconds`, `spring_data_repository_invocations_seconds`, `lettuce_seconds` |
@@ -33,12 +34,23 @@ Guardian knows from the requests of the SDKs which instances of a service are ru
 |---|---|---|
 | `GET /api/v1/services/{serviceId}/connections` | Is the service connected, and in which environments? | Everyone |
 | `GET /api/v1/services/{serviceId}/environments/{environmentId}/instances` | Which instances, from which address, with which credential and version of the SDK? | Administrators |
-| `GET /api/v1/flows/{flowId}/environments/{environmentId}/rollout` | How many instances already have the current settings of the flow? What does not work there, and when did each stage last get a request? | Everyone who can see the flow |
+| `GET /api/v1/flows/{flowId}/environments/{environmentId}/rollout` | Has the version started, and which instances are missing? How many already have the current settings of the flow? What does not work there, and when did each stage last get a request? | Everyone who can see the flow |
 | `GET /api/v1/flows` | The same in short for each flow in the list, in `health`: which problems there are, which services are not connected, and whether anything is known | Everyone, for the flows they can see |
 | `GET /api/v1/flows/{flowId}/environments/{environmentId}/publication-check?versionId=` | What could connected instances not do with this version, and which other flow already checks one of its requests? | Everyone who can see the flow |
 
 - An instance is connected when it asked for the settings in the last 90 seconds. An SDK asks at least every 30 seconds.
 - An instance has a change when it confirms it with its next request. So it is counted up to 30 seconds later than it really has it.
+- A new version [waits](api.md#a-version-that-waits) until all connected instances have it. For each service, the rollout says in `settings` how many are ready, how many are missing and why:
+
+  | Reason | Meaning |
+  |---|---|
+  | `NOT_CONFIRMED` | The instance does not have the version yet. That is normal for up to a minute |
+  | `NOT_REPORTED` | It has the version and did not say yet whether it can use it |
+  | `SERVER_STORAGE_MISSING` | Its stages in the version need server-side storage, and it has none |
+  | Any other | The problem that the instance reported, such as `RULE_UNKNOWN` for an SDK that is too old |
+
+  Administrators also see the IDs of these instances.
+- While a version waits, `problems` in the rollout and in the list of flows are about this version. No run uses it yet, so it refuses nothing.
 - **A flow can look right and still protect nothing**, for example when the path in a matcher has a typing error. So an SDK reports what it sees after every change and every 5 minutes: whether it has server-side storage and of which type, which versions it cannot use and why, which stages fit no handler of the application, and which got a request. The rollout has these `problems` by service and stage. `reportingInstances` says how many instances it is about. Nothing is known about the others.
 - The list of flows and the rollout decide with the same code, so they never disagree. While Redis does not answer, `health` is null in the list, and nothing is known.
 - A service can decide in its own configuration that it only monitors. Then a flow in `ENFORCE` blocks none of its requests. The rollout, the list of flows and the check before publishing say so with `MONITORED_BY_SERVICE`. Nothing is known about it for a flow that is not on yet in the environment.

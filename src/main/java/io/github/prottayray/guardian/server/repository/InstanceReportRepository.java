@@ -1,7 +1,6 @@
 package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.model.InstanceReports;
-import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.model.WatchedStage;
@@ -30,6 +29,7 @@ public class InstanceReportRepository {
 
     private final StringRedisTemplate redis;
     private final JsonMapper jsonMapper;
+    private final ReportedStateRepository states;
 
     public InstanceReports find(Collection<ServiceEnvironment> services, Collection<WatchedStage> stages, Instant now) {
         // One command for each flow, because in a cluster each flow can be on another node.
@@ -46,55 +46,25 @@ public class InstanceReportRepository {
                             .toArray(byte[][]::new)));
         });
         Iterator<Object> next = answers.iterator();
-        Map<ServiceEnvironment, List<SdkInstance>> connected = services.stream()
-                .collect(Collectors.toMap(service -> service, service -> toConnected(next.next(), now)));
+        Map<ServiceEnvironment, List<SdkInstance>> connected = new HashMap<>();
+        Map<ServiceEnvironment, List<SdkInstance>> gone = new HashMap<>();
+        for (ServiceEnvironment service : services) {
+            Map<Boolean, List<SdkInstance>> found = toInstances(next.next(), now);
+            connected.put(service, found.get(true));
+            gone.put(service, found.get(false));
+        }
         Map<WatchedStage, Instant> lastRequests = new HashMap<>();
         byFlow.forEach(ofFlow -> lastRequests.putAll(InstanceStateRepository.toTimes(ofFlow, toTexts(next.next()))));
         log.debug("Read the instances of {} services and the requests of {} flows", services.size(), byFlow.size());
-        return new InstanceReports(connected, findStates(connected), lastRequests);
+        return new InstanceReports(connected, gone, states.findAll(connected), lastRequests);
     }
 
-    private Map<ServiceEnvironment, Map<String, InstanceState>> findStates(
-            Map<ServiceEnvironment, List<SdkInstance>> connected) {
-        List<Map.Entry<ServiceEnvironment, List<SdkInstance>>> asked = connected.entrySet().stream()
-                .filter(entry -> !entry.getValue().isEmpty())
-                .toList();
-        List<List<String>> answers = RedisPipelines.ask(
-                redis,
-                commands -> asked.forEach(entry -> commands.stringCommands()
-                        .mGet(entry.getValue().stream()
-                                .map(instance -> RedisPipelines.bytes(
-                                        InstanceStateRepository.key(entry.getKey(), instance.id())))
-                                .toArray(byte[][]::new))));
-        // Most instances say the same, so each text is read once.
-        Map<String, InstanceState> known = new HashMap<>();
-        Iterator<List<String>> next = answers.iterator();
-        return asked.stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, entry -> toStates(entry.getValue(), next.next(), known)));
-    }
-
-    // The answers are in the order of the instances, and null for one that did not report.
-    private Map<String, InstanceState> toStates(
-            List<SdkInstance> instances, List<String> answers, Map<String, InstanceState> known) {
-        Map<String, InstanceState> states = new HashMap<>();
-        Iterator<String> next = answers.iterator();
-        for (SdkInstance instance : instances) {
-            String json = next.next();
-            if (json != null) {
-                states.put(
-                        instance.id(),
-                        known.computeIfAbsent(json, text -> jsonMapper.readValue(text, InstanceState.class)));
-            }
-        }
-        return states;
-    }
-
-    private List<SdkInstance> toConnected(Object answer, Instant now) {
+    // By whether they are connected.
+    private Map<Boolean, List<SdkInstance>> toInstances(Object answer, Instant now) {
         return ((Collection<?>) answer)
                 .stream()
                         .map(json -> jsonMapper.readValue((String) json, SdkInstance.class))
-                        .filter(instance -> instance.isConnected(now))
-                        .toList();
+                        .collect(Collectors.partitioningBy(instance -> instance.isConnected(now)));
     }
 
     @SuppressWarnings("unchecked") // MGET answers with a list, and the template reads each entry as text.

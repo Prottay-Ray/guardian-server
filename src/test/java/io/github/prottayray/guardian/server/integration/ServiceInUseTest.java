@@ -58,8 +58,8 @@ class ServiceInUseTest extends FlowIntegrationTest {
             assertThat(version.path("environmentName").asString()).isEqualTo("Development");
             assertThat(Instant.parse(version.path("deliveredUntil").asString()))
                     .isBetween(
-                            Instant.now().plus(Duration.ofDays(30)),
-                            Instant.now().plus(Duration.ofDays(31)).plusSeconds(1));
+                            Instant.now().plus(Duration.ofDays(1)),
+                            Instant.now().plus(Duration.ofDays(1)).plus(Duration.ofHours(1)));
         }
         assertThat(admin.delete(assignment + "?evenIfDelivered=true").status()).isEqualTo(204);
         ApiClient.Response deactivated =
@@ -85,13 +85,13 @@ class ServiceInUseTest extends FlowIntegrationTest {
     @Test
     void whenNoRunNeedsTheEarlierVersion_thenServiceCanGo() {
         long flowId = replaceVersionWithoutTheService();
-        jdbc.sql("update flow_version_delivery set last_used_at = now() - interval '32 days'")
-                .update();
+        jdbc.sql("update flow_version_delivery set kept_until = now()").update();
         assertThat(deactivate().status()).isEqualTo(200);
         assertThat(admin.patch("/api/v1/services/" + serviceId, Map.of("status", "ACTIVE"))
                         .status())
                 .isEqualTo(200);
-        jdbc.sql("update flow_version_delivery set last_used_at = now()").update();
+        jdbc.sql("update flow_version_delivery set kept_until = now() + interval '1 day'")
+                .update();
         switchOff(flowId);
         assertThat(deactivate().status()).isEqualTo(200);
     }
@@ -156,13 +156,13 @@ class ServiceInUseTest extends FlowIntegrationTest {
                         with setting as (
                           insert into flow_setting (
                             flow_id, environment_id, flow_version_id, enforcement_mode, enabled,
-                            published_by, published_at, modified_by, modified_at)
-                          select f.id, 1, v.id, 'ENFORCE', true, 1, now(), 1, now()
+                            published_by, published_at, modified_by, modified_at, waiting_since, started_at)
+                          select f.id, 1, v.id, 'ENFORCE', true, 1, now(), 1, now(), now(), now()
                           from flow f join flow_version v on v.flow_id = f.id where f.name like 'Copy%'
                           returning id, flow_id, environment_id)
                         insert into flow_setting_audience (
-                          setting_id, flow_id, environment_id, audience_id, effective_at)
-                        select id, flow_id, environment_id, '', now() from setting
+                          setting_id, flow_id, environment_id, audience_id)
+                        select id, flow_id, environment_id, '' from setting
                         """).update();
     }
 }

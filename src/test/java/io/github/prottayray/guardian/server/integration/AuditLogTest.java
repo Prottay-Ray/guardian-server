@@ -62,6 +62,8 @@ class AuditLogTest extends FlowIntegrationTest {
             "createSetting",
             "updateSetting",
             "removeSetting",
+            "startVersion",
+            "cancelPublication",
             "setProjectMember",
             "removeProjectMember",
             "setFlowMember",
@@ -204,7 +206,7 @@ class AuditLogTest extends FlowIntegrationTest {
         List<JsonNode> settings = events("objectType=FLOW&objectId=" + flowId + "&environmentId=" + DEVELOPMENT);
 
         assertThat(settings.stream().map(event -> event.path("action").asString()))
-                .containsExactly("SETTING_UPDATED", "SETTING_CREATED");
+                .containsExactly("SETTING_UPDATED", "VERSION_STARTED", "SETTING_CREATED");
         assertThat(settings.get(0).path("changes").toString())
                 .isEqualTo("[{\"field\":\"enabled\",\"before\":\"true\",\"after\":\"false\"}]");
         assertThat(settings.get(0).path("environmentName").asString()).isEqualTo("Development");
@@ -229,8 +231,8 @@ class AuditLogTest extends FlowIntegrationTest {
 
         List<JsonNode> entries = events("objectType=FLOW&environmentId=" + DEVELOPMENT);
 
-        assertThat(entries).extracting(event -> event.path("version").asInt()).containsExactly(2, 2, 2, 1);
-        assertThat(entries.get(2).path("changes").toString())
+        assertThat(entries).extracting(event -> event.path("version").asInt()).containsExactly(2, 2, 2, 2, 1, 1);
+        assertThat(entries.get(3).path("changes").toString())
                 .contains("{\"field\":\"version\",\"before\":\"1\",\"after\":\"2\"}");
         assertThat(entries.get(0).path("changes").toString())
                 .contains("{\"field\":\"version\",\"before\":\"2\",\"after\":null}");
@@ -469,6 +471,28 @@ class AuditLogTest extends FlowIntegrationTest {
                 settings(flowId, DEVELOPMENT) + "/" + setting.path("id").asLong() + "/remove",
                 Map.of("revision", setting.path("revision").asLong(), "comment", "Secret text"));
         admin.patch(flow, Map.of("status", "ARCHIVED"));
+        startAndCancel();
+    }
+
+    // While a server does not know which instances there are, nothing starts by itself.
+    private void startAndCancel() {
+        listenSince(Instant.now());
+        ApiClient.Response version = finalizeNewFlow("Waiting", BookingFlow.graph(serviceId));
+        long flowId = version.json().path("flowId").asLong();
+        publish(version);
+        publish(version, STAGING);
+        finishWaiting(flowId, DEVELOPMENT, "start");
+        finishWaiting(flowId, STAGING, "cancel");
+    }
+
+    private void finishWaiting(long flowId, long environmentId, String action) {
+        JsonNode setting = setting(flowId, environmentId);
+        assertThat(admin.post(
+                                settings(flowId, environmentId) + "/"
+                                        + setting.path("id").asLong() + "/" + action,
+                                Map.of("revision", setting.path("revision").asLong()))
+                        .status())
+                .isEqualTo(200);
     }
 
     private List<String> actions(String filter) {

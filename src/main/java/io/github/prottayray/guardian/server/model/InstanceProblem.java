@@ -28,6 +28,10 @@ public record InstanceProblem(
     public static final String STAGE_UNHANDLED = "STAGE_UNHANDLED";
     public static final String MONITORED_BY_SERVICE = "MONITORED_BY_SERVICE";
 
+    // The instance is connected and does not have the version yet, or did not say yet whether it can use it.
+    public static final String NOT_CONFIRMED = "NOT_CONFIRMED";
+    public static final String NOT_REPORTED = "NOT_REPORTED";
+
     public static List<InstanceProblem> find(
             FlowGraph graph, UUID versionId, long serviceId, EnforcementMode mode, List<InstanceState> states) {
         List<InstanceState.VersionState> versions =
@@ -69,6 +73,21 @@ public record InstanceProblem(
 
     public static int countWithoutServerStorage(List<InstanceState> states) {
         return count(states.stream().filter(state -> state.serverSideStorage() == null));
+    }
+
+    // Why an instance cannot use a version at all, and null when it can. Its state is null when it said nothing yet.
+    public static @Nullable String findObstacle(UUID versionId, boolean needsStorage, @Nullable InstanceState state) {
+        if (state == null) {
+            return NOT_REPORTED;
+        }
+        InstanceState.VersionState version = state.of(versionId).orElse(null);
+        if (version != null && version.problem() != null) {
+            return version.problem();
+        }
+        if (needsStorage && state.serverSideStorage() == null) {
+            return SERVER_STORAGE_MISSING;
+        }
+        return version == null ? NOT_REPORTED : null;
     }
 
     private static List<InstanceProblem> findOfVersion(

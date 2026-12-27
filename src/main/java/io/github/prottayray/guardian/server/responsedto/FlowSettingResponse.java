@@ -17,8 +17,8 @@ public record FlowSettingResponse(
         boolean enabled,
         long revision,
 
-        @Schema(description = "From when everyone the setting is for starts new runs with its version")
-        Instant effectiveAt,
+        @Schema(description = "Whether the version, mode and audiences above apply already, or wait")
+        SettingStartResponse start,
 
         long publishedBy,
         @Nullable String publishedByName,

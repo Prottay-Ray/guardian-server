@@ -2,7 +2,7 @@
   "description": "What guardian-server answers to an SDK, and what an SDK reports. The server creates these flows and has to give exactly these answers, and an SDK has to read them. guardian-server owns this file. leftOut has what the server knows about the stages of other services and does not send, so that its tests can create the flows. An SDK ignores it. The service that asks is booking. IDs, times and snapshotId are examples, everything else is exact.",
   "settings": [
     {
-      "case": "Three flows. The first one switches from version 1 to 2 at effectiveAt. The second one is off. The published version of the third one has no stage in the service any more, so only runs from before use a version of it here.",
+      "case": "Three flows. Version 2 of the first one waits until all connected instances have it: new runs use version 1, and the mode is the less strict one of both. The first version of the second one waits, so the flow does not run and nothing is checked. The published version of the third one has no stage in the service any more, so only runs from before use a version of it here.",
       "answer": {
         "contractVersion": "1",
         "snapshotId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -19,10 +19,10 @@
             "projectId": 1,
             "name": "Booking",
             "enabled": true,
-            "enforcementMode": "ENFORCE",
-            "publishedVersionId": "a0000000-0000-4000-8000-000000000002",
-            "effectiveAt": "2026-12-26T10:00:30.123456Z",
-            "previousVersionId": "a0000000-0000-4000-8000-000000000001",
+            "enforcementMode": "MONITOR",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000001",
+            "nextVersionId": "a0000000-0000-4000-8000-000000000002",
+            "previousVersionId": null,
             "versionIds": [
               "a0000000-0000-4000-8000-000000000002",
               "a0000000-0000-4000-8000-000000000001"
@@ -32,10 +32,10 @@
             "id": 2,
             "projectId": 1,
             "name": "Search",
-            "enabled": false,
+            "enabled": true,
             "enforcementMode": "MONITOR",
-            "publishedVersionId": "a0000000-0000-4000-8000-000000000003",
-            "effectiveAt": "2026-12-26T09:00:00Z",
+            "publishedVersionId": null,
+            "nextVersionId": "a0000000-0000-4000-8000-000000000003",
             "previousVersionId": null,
             "versionIds": [
               "a0000000-0000-4000-8000-000000000003"
@@ -48,7 +48,7 @@
             "enabled": true,
             "enforcementMode": "CONTEXT_ONLY",
             "publishedVersionId": "a0000000-0000-4000-8000-000000000005",
-            "effectiveAt": "2026-12-26T09:00:00Z",
+            "nextVersionId": null,
             "previousVersionId": "a0000000-0000-4000-8000-000000000004",
             "versionIds": [
               "a0000000-0000-4000-8000-000000000004"
@@ -75,9 +75,65 @@
             "projectId": 1,
             "name": "Booking",
             "enabled": true,
+            "enforcementMode": "MONITOR",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000001",
+            "nextVersionId": "a0000000-0000-4000-8000-000000000002",
+            "previousVersionId": null,
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000002",
+              "a0000000-0000-4000-8000-000000000001"
+            ]
+          },
+          {
+            "id": 2,
+            "projectId": 1,
+            "name": "Search",
+            "enabled": true,
+            "enforcementMode": "MONITOR",
+            "publishedVersionId": null,
+            "nextVersionId": "a0000000-0000-4000-8000-000000000003",
+            "previousVersionId": null,
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000003"
+            ]
+          },
+          {
+            "id": 3,
+            "projectId": 1,
+            "name": "Terms",
+            "enabled": true,
+            "enforcementMode": "CONTEXT_ONLY",
+            "publishedVersionId": "a0000000-0000-4000-8000-000000000005",
+            "nextVersionId": null,
+            "previousVersionId": "a0000000-0000-4000-8000-000000000004",
+            "versionIds": [
+              "a0000000-0000-4000-8000-000000000004"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "Both versions have started. New runs of the first flow use version 2 with its mode, and version 1 in an instance that cannot use version 2. The second flow was switched off.",
+      "answer": {
+        "contractVersion": "1",
+        "snapshotId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "deliveredAt": "2026-12-26T10:00:00.123456Z",
+        "environment": {
+          "id": 1,
+          "name": "Development",
+          "type": "DEVELOPMENT"
+        },
+        "audienceId": null,
+        "flows": [
+          {
+            "id": 1,
+            "projectId": 1,
+            "name": "Booking",
+            "enabled": true,
             "enforcementMode": "ENFORCE",
             "publishedVersionId": "a0000000-0000-4000-8000-000000000002",
-            "effectiveAt": "2026-12-26T10:00:30.123456Z",
+            "nextVersionId": null,
             "previousVersionId": "a0000000-0000-4000-8000-000000000001",
             "versionIds": [
               "a0000000-0000-4000-8000-000000000002",
@@ -91,7 +147,7 @@
             "enabled": false,
             "enforcementMode": "MONITOR",
             "publishedVersionId": "a0000000-0000-4000-8000-000000000003",
-            "effectiveAt": "2026-12-26T09:00:00Z",
+            "nextVersionId": null,
             "previousVersionId": null,
             "versionIds": [
               "a0000000-0000-4000-8000-000000000003"
@@ -104,7 +160,7 @@
             "enabled": true,
             "enforcementMode": "CONTEXT_ONLY",
             "publishedVersionId": "a0000000-0000-4000-8000-000000000005",
-            "effectiveAt": "2026-12-26T09:00:00Z",
+            "nextVersionId": null,
             "previousVersionId": "a0000000-0000-4000-8000-000000000004",
             "versionIds": [
               "a0000000-0000-4000-8000-000000000004"

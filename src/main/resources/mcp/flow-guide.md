@@ -131,4 +131,4 @@ A user creates a booking, pays up to three times, and confirms. Replace 1 with t
 1. Find the stages in the code of the services, and the IDs of project and services with `find_flows` and `connect_service`.
 2. Write the graph, and repeat `check_flow` until it is valid, with `flowId` for an existing flow and `projectId` for a new one. Explain the warnings that stay.
 3. Save it with `save_draft`, and show the user the link of the answer.
-4. Publish only when the user asks for it, first with `MONITOR`. The logs of the services then say what would be blocked.
+4. Publish only when the user asks for it, first with `MONITOR`. The logs of the services then say what would be blocked. A new version starts by itself when all connected instances of the services have it. Until then, `start` in the answer says `WAITING`. Do not publish it again because of that.
