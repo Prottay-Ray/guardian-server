@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 class CredentialTest extends IntegrationTest {
 
@@ -42,6 +43,23 @@ class CredentialTest extends IntegrationTest {
                 .doesNotContain(secret)
                 .doesNotContain("iphertext");
         assertThat(admin.post(credentials, IN_DEVELOPMENT).status()).isEqualTo(409);
+    }
+
+    // Every request is signed with the name, so another one would lock the service out.
+    @Test
+    void whenUpdateSendsAnotherName_thenItIsRefusedAndServiceKeepsItsName() {
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
+
+        ApiClient.Response refused =
+                admin.patch("/api/v1/services/" + serviceId, Map.of("name", "renamed", "description", "New"));
+
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.json().path("errors").path(0).path("field").asString())
+                .isEqualTo("name");
+        JsonNode service = admin.get("/api/v1/services/" + serviceId).json();
+        assertThat(service.path("name").asString()).isEqualTo("booking");
+        assertThat(service.path("description").asString()).isNotEqualTo("New");
+        assertThat(sdk.pull(null).status()).isEqualTo(200);
     }
 
     @Test
