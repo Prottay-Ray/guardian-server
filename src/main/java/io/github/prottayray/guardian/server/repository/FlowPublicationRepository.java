@@ -27,7 +27,7 @@ public interface FlowPublicationRepository extends JpaRepository<FlowPublication
     @Query(nativeQuery = true, value = """
             select distinct audience_id
             from flow_publication p, unnest(p.audience_ids) audience_id
-            where p.environment_id = :environmentId
+            where p.environment_id = :environmentId and p.audience_ids <> '{}'
               and (:admin
                 or exists (select 1 from flow_member m where m.flow_id = p.flow_id and m.user_id = :userId)
                 or exists (

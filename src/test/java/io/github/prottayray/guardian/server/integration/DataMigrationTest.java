@@ -282,7 +282,7 @@ class DataMigrationTest extends IntegrationTest {
                           'idx_stage_service_version', 'idx_flow_version_modified_by_agent') order by c.relname
                         """.formatted(SCHEMA)))
                 .extracting(row -> row.get("relname"))
-                .containsExactly("idx_flow_version_modified_by_agent", "idx_stage_service_version");
+                .containsExactly("idx_stage_service_version");
     }
 
     @Test

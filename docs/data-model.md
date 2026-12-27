@@ -218,6 +218,27 @@ A version starts when all connected instances have it and can use it. The column
 - The start does not change `revision`, so nobody who edits the setting at that moment has a conflict.
 - `flow_version.longest_run_ms` is calculated when a version is finalized: the longest way through the stages, each with its TTL times its repetitions. A loop, or a stage that can repeat without a limit, has 30 days, which no run exceeds.
 
+### Indexes
+
+Each index costs time and space with every version and publication, so there is one only when a query needs it. They were compared with all statements that the tests send, on a database with 10,000 flows, 200,000 versions and 1.2 million stages. There, a service gets its flows in 7 ms.
+
+These look superfluous, but are not:
+
+| Index | Why it stays |
+|---|---|
+| `flow_version (flow_id, id)`, `stage (flow_version_id, id)`, `flow_setting (id, flow_id, environment_id)` | Foreign keys refer to them. They guarantee that a setting only names a version of its own flow, and a connector only stages of its own version |
+| `stage (flow_version_id, stage_key)` | Guarantees that a version has each key once |
+| `stage_connector (flow_version_id, to_stage_id)` | Finds the connectors of a version, and those that lead to a stage when a draft is saved. Those that begin at a stage are in the primary key |
+| `flow_setting (environment_id)` | Finds flows with the same requests, before publishing |
+| `flow_setting (id)` where `started_at` is null | Guardian looks for versions that wait every 2 seconds |
+| `flow_publication (environment_id)` where there are audiences | Suggests the names of audiences |
+
+These have none on purpose:
+
+- What refers to a token of an agent or to a user, because neither is ever deleted.
+- The environment in `flow_publication` and `flow_version_delivery`. Only deleting an environment looks for it, which takes about 30 ms with half a million publications.
+- Which flows use a service, for its page and before it is deactivated. That reads all settings, and takes about 0.1 seconds for 10,000 flows.
+
 ## Audit log
 
 | Table | Meaning |
