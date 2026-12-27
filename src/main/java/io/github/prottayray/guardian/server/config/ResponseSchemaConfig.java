@@ -31,17 +31,12 @@ import org.springframework.context.annotation.Configuration;
 public class ResponseSchemaConfig {
 
     private static final String REQUEST_SUFFIX = "Input";
-    private static final String NULL_TYPE = "null";
     private static final String SUCCESS = "2";
 
     @Bean
     OpenApiCustomizer requiredResponseFields() {
         return document -> {
             Map<String, Schema> schemas = document.getComponents().getSchemas();
-            schemas.values().stream()
-                    .flatMap(OpenApiSchemas::withNested)
-                    .filter(ResponseSchemaConfig::isNullableEnum)
-                    .forEach(schema -> schema.addEnumItemObject(null));
             Set<String> responseNames = OpenApiSchemas.reachableNames(responseSchemas(document), schemas);
             separateRequests(requestSchemas(document), responseNames, schemas);
             responseNames.stream()
@@ -49,13 +44,6 @@ public class ResponseSchemaConfig {
                     .filter(schema -> schema.getProperties() != null)
                     .forEach(ResponseSchemaConfig::requireAllFields);
         };
-    }
-
-    // A nullable enum must also list null, otherwise strict validators reject it.
-    private static boolean isNullableEnum(Schema<?> schema) {
-        return schema.getEnum() != null
-                && schema.getTypes() != null
-                && schema.getTypes().contains(NULL_TYPE);
     }
 
     private static void requireAllFields(Schema<?> schema) {

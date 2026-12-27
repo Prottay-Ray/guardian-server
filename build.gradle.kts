@@ -57,7 +57,7 @@ dependencies {
     // Not the starter, which would add endpoints that Guardian does not have.
     implementation("org.springframework.security:spring-security-oauth2-authorization-server")
     implementation("org.flywaydb:flyway-database-postgresql")
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
     implementation("org.thymeleaf:thymeleaf")
     implementation("dev.cel:cel:0.16.0")
     implementation("io.modelcontextprotocol.sdk:mcp:2.2.1")
