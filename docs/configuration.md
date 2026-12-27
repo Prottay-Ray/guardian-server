@@ -23,6 +23,12 @@
 
 ## PostgreSQL
 
+Guardian creates and changes its tables itself, so its user needs the right to do that. Since PostgreSQL 15, only the owner of a database has it by default. Give Guardian a database that belongs to its user:
+
+```sql
+CREATE DATABASE guardian OWNER guardian;
+```
+
 Outside of a private network, let Guardian check the certificate of PostgreSQL. `verify-full` encrypts the connection, and refuses a server with another name or a certificate from somebody else:
 
 ```bash
@@ -72,6 +78,7 @@ Behind a proxy, every request comes from the address of the proxy. The proxy nam
 | Setup | Value |
 |---|---|
 | Reverse proxy or load balancer | Its address, or the subnet that only load balancers use |
+| One proxy in front of the console, which also passes on `/sdk` to Guardian directly | The address of the console container and that of the proxy. Give the container a fixed address |
 | Console image | The address of its container. When another proxy is in front of the console, also name that proxy in the variable `GUARDIAN_TRUSTED_PROXIES` of the console, so that the console passes on the real address |
 | Kubernetes | The addresses of the console and of the ingress controller. If only the range of all pods is known, a `NetworkPolicy` has to keep other pods away from Guardian. The ingress needs `externalTrafficPolicy: Local` or a load balancer that passes on the address |
 
@@ -82,7 +89,7 @@ Two lists limit from where Guardian can be used. Both are optional, take single 
 | | Console | Services |
 |---|---|---|
 | Limits | The console, its API and coding agents | The SDK of one service in one environment |
-| Changed by | `GUARDIAN_CONSOLE_NETWORKS` in the deployment, for example `203.0.113.0/24, 2001:db8::/32`. So nobody can lock everyone out in the console | Administrators, with `PUT /api/v1/services/{serviceId}/environments/{environmentId}/allowed-networks` |
+| Changed by | `GUARDIAN_CONSOLE_NETWORKS` in the deployment, for example `203.0.113.0/24, 2001:db8::/32`. So nobody can lock everyone out in the console | Administrators, in the console or with `PUT /api/v1/services/{serviceId}/environments/{environmentId}/allowed-networks` |
 | Answer to others | 403 `NETWORK_NOT_ALLOWED` | 401, as for every request that fails authentication. The log has the reason |
 
 - Behind a proxy, set `GUARDIAN_TRUSTED_PROXIES` first. Otherwise everyone seems to have the address of the proxy. If a console network contains that address, everyone is allowed.
@@ -108,15 +115,17 @@ People can sign in with the account of their company. Guardian works with every 
 
 To set it up:
 
-1. Mark one administrator as emergency account in the console and keep its password in a safe place. It is the only account with a password later, for the time when the provider is down.
-2. Register Guardian at the provider as a confidential web application with the redirect address `<console>/api/v1/auth/sso/callback`. If the provider supports back-channel logout, give it `<console>/api/v1/auth/sso/backchannel-logout`.
-3. Set the variables and restart Guardian.
+1. Register Guardian at the provider as a confidential web application with the redirect address `<console>/api/v1/auth/sso/callback`. If the provider supports back-channel logout, give it `<console>/api/v1/auth/sso/backchannel-logout`.
+2. Set the variables and restart Guardian. Administrators can still sign in with their password.
+3. Sign in with the password of an administrator, mark this account as emergency account in the console, and keep its password in a safe place. The console only offers this once single sign-on is on. It is the only account with a password later, for the time when the provider is down. It cannot sign in through the provider, so do not use the address of somebody who wants to.
 
 | Provider | What to look out for |
 |---|---|
 | Microsoft Entra ID | Use the issuer of your own tenant, `https://login.microsoftonline.com/<tenant>/v2.0`. Add the optional claim `auth_time` to the ID token. Groups have to be turned on in the registration, and are IDs, not names. Beyond 200 groups, a person's groups are left out. Addresses are not marked as verified, see `GUARDIAN_SSO_TRUST_EMAILS` |
 | Google | Limit the registration to your organisation. Otherwise everybody with a Google account gets as far as Guardian. Google does not offer to ask for the password again, so sensitive changes need the emergency account |
 | Keycloak | Add a mapper for groups, and turn off "Full group path" or use the whole path in `GUARDIAN_SSO_ADMIN_GROUP` |
+
+The certificate of the provider has to come from an authority that Java knows. There is no setting for your own one yet.
 
 Only Keycloak is tested. The hints for the others follow their documentation.
 
@@ -200,6 +209,7 @@ Guardian can send password links through any SMTP server. This is optional. With
 
 - Email stays off while the host or the sender address is missing. The log says so at startup.
 - `STARTTLS` never falls back to an unencrypted connection.
+- The certificate of the mail server has to come from an authority that Java knows. There is no setting for your own one yet.
 - A mail server that is down does not affect the health of Guardian. Administrators then receive the link to pass on. The reason of a failed email is in the log, without the address.
 - The templates are in `src/main/resources/email`. They use the colours of the console, in light and dark. After a change, look at them in light, dark and on a narrow screen. Outlook for Windows has its own rules in comments that start with `[if mso]`.
 - An email greets people by their name, but leaves it out when it contains an address or a number that an email program would turn into a link.
@@ -214,6 +224,8 @@ The master key encrypts the secrets of all credentials, and nothing else. To rep
 4. `GET /api/v1/master-keys` shows how many credentials still use each key. When `removable` is `true` for the old one, remove `GUARDIAN_MASTER_KEY` and restart.
 
 The server does not start with a key that somebody could guess, such as one that repeats a few bytes, counts or is readable text, or with the same key under two IDs. The message says how to create one.
+
+When the server reads its secrets from files with `SPRING_CONFIG_IMPORT=configtree:…`, the file of the first key is called `GUARDIAN_MASTER_KEY`, but that of every other one `guardian.secrets.keys.k2`. A file with the name of the variable is ignored.
 
 The next key is then `GUARDIAN_SECRETS_KEYS_K3`. An ID has lower case letters and digits, and is never used for another key.
 

@@ -29,6 +29,7 @@ docker run --detach --name guardian-server --publish 8080:8080 \
 - The process runs as user 10001. It writes only to `/tmp`, so the root file system can be read-only.
 - The heap takes up to 75% of the memory limit of the container. 768 MB is a good start. `JAVA_TOOL_OPTIONS` adds options for the JVM.
 - The database schema is created and updated at startup. Several instances can start at the same time.
+- The first administrator is only created while no accounts exist. After the first sign-in, change the password and remove both variables. All instances can have them, and only one creates the account.
 
 | Probe | Path | Answers `UP` while |
 |---|---|---|

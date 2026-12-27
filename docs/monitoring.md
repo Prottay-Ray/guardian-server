@@ -6,7 +6,7 @@ What guardian-server says about itself, and about the applications that use it. 
 
 With `GUARDIAN_METRICS_PORT=9090`, Guardian serves metrics in the Prometheus format at `http://<instance>:9090/metrics`.
 
-There is no sign-in, so only your monitoring may reach this port. Do not publish it, and in Kubernetes keep it out of the ingress. The metrics are never served on port 8080, and nothing else is served on this port. Each instance counts for itself, so collect from all of them, not through a load balancer.
+There is no sign-in, so only your monitoring may reach this port. Do not make it public, and in Kubernetes keep it out of the ingress. The metrics are never served on port 8080, and nothing else is served on this port. When your monitoring runs on another machine, publish the port only at an internal address, and let a firewall admit only your monitoring. Docker passes published ports around the usual rules of a firewall, so check from a third machine that nobody else gets an answer. Each instance counts for itself, so collect from all of them, not through a load balancer.
 
 | Question | Metric |
 |---|---|
