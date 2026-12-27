@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.redis.connection.DataType;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -91,6 +92,30 @@ public abstract class IntegrationTest {
     }
 
     private void clearStores() {
+        clearDatabase();
+        redis.execute((RedisCallback<Void>) connection -> {
+            connection.serverCommands().flushDb();
+            return null;
+        });
+        // As if the server had been there for a long time. So a version without instances starts at once.
+        listenSince(Instant.now().minus(Duration.ofHours(1)));
+    }
+
+    // The server looks for waiting versions all the time. When both wait for each other, PostgreSQL ends one of them.
+    private void clearDatabase() {
+        try {
+            truncateTables();
+        } catch (PessimisticLockingFailureException deadlock) {
+            truncateTables();
+        }
+        jdbc.sql("""
+                        insert into environment (name, type)
+                        values ('Development', 'DEVELOPMENT'), ('Staging', 'STAGING'), ('Production', 'PRODUCTION')
+                        """).update();
+        jdbc.sql("insert into project (name) values ('Main')").update();
+    }
+
+    private void truncateTables() {
         // Triggers protect what a finalized version and the history consist of. Only a superuser can switch them off.
         jdbc.sql("""
                         do $$ begin
@@ -98,17 +123,6 @@ public abstract class IntegrationTest {
                           truncate app_user, service, flow, flow_version restart identity cascade;
                         end $$
                         """).update();
-        jdbc.sql("""
-                        insert into environment (name, type)
-                        values ('Development', 'DEVELOPMENT'), ('Staging', 'STAGING'), ('Production', 'PRODUCTION')
-                        """).update();
-        jdbc.sql("insert into project (name) values ('Main')").update();
-        redis.execute((RedisCallback<Void>) connection -> {
-            connection.serverCommands().flushDb();
-            return null;
-        });
-        // As if the server had been there for a long time. So a version without instances starts at once.
-        listenSince(Instant.now().minus(Duration.ofHours(1)));
     }
 
     protected void listenSince(Instant time) {
