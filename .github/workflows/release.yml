@@ -1,0 +1,72 @@
+name: Release
+
+# Somebody starts it by hand and chooses a tag. The image is only built and pushed after the owner agreed.
+# https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md has all steps.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Without any right to write, because it runs all tests and their libraries.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check that a tag such as v1.0.0 was chosen
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != tag || ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Choose a tag such as v1.0.0 below 'Use workflow from'"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # No cache in this workflow, because another one could have put something into it.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: ./gradlew build -Pversion="${GITHUB_REF_NAME#v}"
+      - name: Look for known vulnerabilities in the libraries
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            --lockfile=gradle.lockfile
+            --lockfile=buildscript-gradle.lockfile
+      - run: docker build --build-arg VERSION="${GITHUB_REF_NAME#v}" --tag guardian-server .
+      - name: Check that the image starts, is healthy and stops cleanly
+        run: ./docker/smoke-test.sh guardian-server
+      - name: Look for known vulnerabilities in the image, as far as there is a fix
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: guardian-server
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Asks the owner before it starts. Only this job may write, and only packages.
+    environment: images
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in to the registry
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
+      - name: Build the image for both architectures and push it
+        run: .github/scripts/release-image.sh "$GITHUB_REF_NAME" ghcr.io/prottay-ray/guardian-server

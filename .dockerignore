@@ -3,5 +3,6 @@
 !gradlew
 !gradle
 !*.gradle.kts
+!gradle.properties
 !*.lockfile
 !src/main

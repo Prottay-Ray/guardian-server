@@ -50,6 +50,10 @@ To build into another folder, for example while a server started with `bootRun` 
 
 CI also builds the image and runs `docker/smoke-test.sh`, which starts it without root and with a read-only file system, waits until it is healthy, and stops it.
 
+## Releases
+
+[Releasing Guardian](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) has the steps. Only the owner starts the workflow *Release*. It publishes the image, after all checks and the consent of the owner. `.github/scripts/release-image.sh` does the work, and never replaces a version that exists.
+
 ## Dependencies
 
 The versions of all libraries are locked, so every build uses the same ones and [OSV-Scanner](https://google.github.io/osv-scanner/) can check them for known vulnerabilities, on every push and once a week. After changing a dependency, update the lock files:

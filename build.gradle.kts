@@ -20,7 +20,6 @@ plugins {
 }
 
 group = "io.github.prottay-ray"
-version = "1.0.0-SNAPSHOT"
 
 // The OpenAPI document names the version. The time is left out, because it would make every build different.
 springBoot {
