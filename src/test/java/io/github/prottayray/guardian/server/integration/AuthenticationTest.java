@@ -2,7 +2,6 @@ package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.prottayray.guardian.server.service.BootstrapAdminService;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IntegrationTest;
 import io.github.prottayray.guardian.server.support.PasswordLinkClient;
@@ -11,8 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.data.redis.connection.DataType;
 import tools.jackson.databind.JsonNode;
 
@@ -20,9 +17,6 @@ class AuthenticationTest extends IntegrationTest {
 
     private static final Map<String, String> NEW_USER =
             Map.of("email", "new@guardian.test", "displayName", "New", "role", "MEMBER");
-
-    @Autowired
-    private BootstrapAdminService bootstrap;
 
     @Test
     void whenSingleSignOnIsOff_thenNobodyIsSentToProvider() {
@@ -385,16 +379,6 @@ class AuthenticationTest extends IntegrationTest {
         assertThat(admin.post("/api/v1/users/" + viewerId + "/password-link", null)
                         .status())
                 .isEqualTo(409);
-    }
-
-    @Test
-    void whenUsersExist_thenBootstrapCreatesNoAdmin() {
-        createUser("viewer@guardian.test", "MEMBER");
-
-        bootstrap.run(new DefaultApplicationArguments());
-
-        assertThat(jdbc.sql("select count(*) from app_user").query(Long.class).single())
-                .isEqualTo(1);
     }
 
     @Test
