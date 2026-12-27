@@ -34,8 +34,5 @@ public record VersionResponse(
         @Schema(description = "The agent that made the last change for modifiedBy. Null when the person did it")
         @Nullable AgentResponse modifiedByAgent,
 
-        @Schema(description = "The last agent that saved this version. Stays when a person saves it afterwards")
-        @Nullable AgentResponse lastAgent,
-
         Instant createdAt,
         Instant modifiedAt) {}

@@ -252,7 +252,7 @@ class FlowTrialTest {
                 true,
                 false,
                 List.of(
-                        new StageNode(BOOK, 1L, null, null, null, null, null, null, null, starting(BOOK_MATCHER), null),
+                        new StageNode(BOOK, 1L, null, null, null, null, null, null, starting(BOOK_MATCHER), null),
                         paying(null)),
                 List.of(new Connector(BOOK, PAY)));
 
@@ -288,17 +288,7 @@ class FlowTrialTest {
     @Test
     void whenWhitelistRemovesValues_thenTheyAreNamed() {
         StageNode start = new StageNode(
-                BOOK,
-                1L,
-                null,
-                null,
-                StoragePolicy.CLIENT,
-                60_000L,
-                List.of("id"),
-                null,
-                null,
-                starting(BOOK_MATCHER),
-                null);
+                BOOK, 1L, null, StoragePolicy.CLIENT, 60_000L, List.of("id"), null, null, starting(BOOK_MATCHER), null);
         FlowGraph graph = new FlowGraph(true, false, List.of(start, paying(null)), List.of(new Connector(BOOK, PAY)));
         TrialStep step =
                 new TrialStep(null, null, null, request("/book", ""), null, Map.of("id", "b1", "email", "a@b.c"));
@@ -401,7 +391,6 @@ class FlowTrialTest {
                 BOOK,
                 BOOKING_SERVICE,
                 null,
-                null,
                 StoragePolicy.CLIENT,
                 1_800_000L,
                 null,
@@ -418,11 +407,11 @@ class FlowTrialTest {
     private static StageNode paying(String check) {
         IdentifierSpec identifier = new IdentifierSpec(PAY_MATCHER, ResolutionPolicy.COOKIE_ONLY, null, null);
         ValidatorSpec validator = new ValidatorSpec(null, null, null, 1, check, null);
-        return new StageNode(PAY, BOOKING_SERVICE, null, null, null, null, null, null, null, identifier, validator);
+        return new StageNode(PAY, BOOKING_SERVICE, null, null, null, null, null, null, identifier, validator);
     }
 
     private static StageNode stage(UUID key, long serviceId, IdentifierSpec identifier) {
-        return new StageNode(key, serviceId, null, null, null, null, null, null, null, identifier, null);
+        return new StageNode(key, serviceId, null, null, null, null, null, null, identifier, null);
     }
 
     private static TrialStep post(String target, String body) {

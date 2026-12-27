@@ -49,6 +49,6 @@ class StageSequenceTest {
     }
 
     private static StageNode stage(UUID key) {
-        return new StageNode(key, null, null, null, null, null, null, null, null, null, null);
+        return new StageNode(key, null, null, null, null, null, null, null, null, null);
     }
 }

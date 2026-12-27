@@ -188,7 +188,7 @@ During an update, the previous release and the new one run at the same time, and
 - **Add first, remove in a later release.** A release adds a table, a column or a value, and still works without it. Only a later release removes what the one before it no longer uses. To rename something, add the new one, write both, and remove the old one in the next release.
 - A new column can be null or has a default, because the previous release does not fill it. A new constraint is `NOT VALID` and accepts what the previous release writes.
 - `MigrationRulesTest` refuses statements that take something away. If one is safe nevertheless, write the reason in the line before it, as `-- Safe for the previous release: …`.
-- `scripts/test-previous-release.sh` runs the tests of the previous release on the new schema. CI does it when a migration changes. Until the first release, it uses the state before the newest migration.
+- `scripts/test-previous-release.sh` runs the tests of the previous release on the new schema. CI does it when a migration changes. Until the first release, it uses the state before the newest migration, and skips `V24`, which takes away names that no release ever had. That exception ends by itself.
 - The previous release reads what the new one stored. An enum that it does not know makes it fail. So a release first learns to read a new value, and the next one writes it. Only the actions of the audit log are free: a release leaves out those that it does not know.
 - The secrets of credentials are the one exception. They are written as `v2` without a release that only reads them, because no release ever had `v1` alone.
 - The same goes for keys and values in Redis. When the form of a value changes, give the key a new name.

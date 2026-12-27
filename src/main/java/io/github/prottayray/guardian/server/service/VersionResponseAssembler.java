@@ -26,7 +26,7 @@ public class VersionResponseAssembler {
         ActorNames names = actorNames.find(
                 rows,
                 row -> Stream.of(row.getCreatedBy(), row.getModifiedBy()),
-                row -> Stream.of(row.getLastAgentId()));
+                row -> Stream.of(row.getModifiedByAgentId()));
         log.debug("Loaded the actors of {} flow versions", rows.size());
         return version -> FlowMapper.toResponse(version, names);
     }

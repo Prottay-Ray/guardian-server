@@ -179,7 +179,7 @@ erDiagram
 | Table | Meaning |
 |---|---|
 | `flow` | A business process |
-| `flow_version` | A saved state of a flow. A draft can change, a finalized version never does. SDKs and runs only know its `random_id`, because the numbers of `id` start again after a restore. A draft gets a new one when it is finalized. `shares_requests` says that another flow of the project can allow a request for which this one has no run. `revision` detects conflicting edits. `saved_by_session_id` and `saved_edit_revision` name the save that wrote it last, so that a repeated save is recognised. `modified_by_agent_id` is set when an agent saved it last, and `last_agent_id` stays when a person saves it afterwards |
+| `flow_version` | A saved state of a flow. A draft can change, a finalized version never does. SDKs and runs only know its `random_id`, because the numbers of `id` start again after a restore. A draft gets a new one when it is finalized. `shares_requests` says that another flow of the project can allow a request for which this one has no run. `revision` detects conflicting edits. `saved_by_session_id` and `saved_edit_revision` name the save that wrote it last, so that a repeated save is recognised. `modified_by_agent_id` is set when an agent saved it last, and null again when a person does |
 | `stage` | A step, which is a request to one service. `stage_key` stays the same from version to version, so versions can be compared. `storage_policy`, `ttl_ms` and `context_whitelist` describe the run after the step: whether the client of the user keeps it (`CLIENT`) or a store of the services (`SERVER`), for how long, and which values it keeps. A run ends at the latest 30 days after it started. A finalized version from before this rule can have a longer `ttl_ms`. It stays as it is, and the SDK ends its runs in time |
 | `stage_identifier` | How a request is recognised as this step, and how its run is found |
 | `stage_validator` | When and how often the step may happen, and what its request and response must look like |
@@ -189,9 +189,9 @@ erDiagram
 
 | Table | Meaning |
 |---|---|
-| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. `published_by_agent_id` and `modified_by_agent_id` name the token when an agent did it |
+| `flow_setting` | Which version runs in an environment, in which mode, and whether it is on. In the mode `CONTEXT_ONLY`, a flow that is on runs and passes values on, but checks nothing. `published_by_agent_id` and `modified_by_agent_id` name the token when an agent did it |
 | `flow_setting_audience` | Who the setting is for: audiences, or the empty ID for the whole environment. `effective_at` says from when they start new runs with the version, and `previous_version_id` what they use until then |
-| `flow_version_delivery` | The versions that services can load in an environment, for the whole of it or for an audience. `last_used_at` is when new runs used the version last, as of the latest change. A row is needed while the setting uses the version, and for 31 days after that, because a run ends after 30. `delivered_since` decides whether going back to the version works at once |
+| `flow_version_delivery` | The versions that services can load in an environment, for the whole of it or for an audience. `last_used_at` is when new runs used the version last, as of the latest change. A row is needed while the setting uses the version, and for 31 days after that, because a run ends after 30. `delivered_since` decides whether going back to the version works at once. It has no entity on purpose: `VersionDeliveryRepository` writes and reads it with SQL for whole sets of rows |
 | `flow_publication` | The history. `published_by_agent_id` names the token when an agent did it. Each entry has the state of a setting before and after a change. The first entry of a setting has no state before, and the entry of its removal has none after. `setting_id` is not a foreign key, because the entries stay when the setting is removed |
 
 ## Audit log

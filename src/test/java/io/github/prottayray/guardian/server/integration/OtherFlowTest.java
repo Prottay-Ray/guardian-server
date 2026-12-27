@@ -71,10 +71,10 @@ class OtherFlowTest extends FlowIntegrationTest {
     @Test
     void whenOtherFlowChecksNothingThere_thenThereIsNoWarning() {
         assertThat(check(admin, "&enforcementMode=MONITOR")).hasSize(1);
-        assertThat(check(admin, "&enforcementMode=DISABLED")).isEmpty();
+        assertThat(check(admin, "&enforcementMode=CONTEXT_ONLY")).isEmpty();
         assertThat(check(admin, STAGING, "")).isEmpty();
 
-        change(otherId, setting(otherId, DEVELOPMENT), Map.of("enforcementMode", "DISABLED"));
+        change(otherId, setting(otherId, DEVELOPMENT), Map.of("enforcementMode", "CONTEXT_ONLY"));
         assertThat(check(admin, ENFORCE)).isEmpty();
 
         change(otherId, setting(otherId, DEVELOPMENT), Map.of("enforcementMode", "ENFORCE"));

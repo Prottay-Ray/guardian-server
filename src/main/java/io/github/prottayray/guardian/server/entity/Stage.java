@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.entity;
 
-import io.github.prottayray.guardian.server.enums.StageType;
 import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -36,10 +35,6 @@ public class Stage {
     private Long flowVersionId;
     private Long serviceId;
     private String name;
-
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private StageType type;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)

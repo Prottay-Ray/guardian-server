@@ -95,7 +95,7 @@ public class PublicationCheckService {
     }
 
     private static void requireEffect(FlowVersion version, EnforcementMode mode) {
-        if (mode == EnforcementMode.DISABLED && !version.isContextPropagationEnabled()) {
+        if (mode == EnforcementMode.CONTEXT_ONLY && !version.isContextPropagationEnabled()) {
             throw new ApiException(
                     ErrorCode.NOTHING_ENABLED,
                     "The version does not propagate context, so it has no effect without enforcement");

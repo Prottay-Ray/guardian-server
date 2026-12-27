@@ -53,7 +53,7 @@ class StageLayoutTest {
     }
 
     private static StageNode stage(int number) {
-        return new StageNode(key(number), null, null, null, null, null, null, null, null, null, null);
+        return new StageNode(key(number), null, null, null, null, null, null, null, null, null);
     }
 
     private static UUID key(int number) {

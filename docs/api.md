@@ -138,7 +138,7 @@ The check before publishing warns with `REQUEST_IN_OTHER_FLOW` when another flow
 
 - `stageKey` names the stage, and `otherFlow` the other flow with its project, its mode and up to three Managers to ask. Everybody who sees the service sees this, also when they cannot open the flow. For somebody who does not see the service, `otherFlow` is null, and there is one warning however many flows there are.
 - **Only equal matchers of the same service are found.** Two expressions that are written differently can fit the same request, and nobody is warned then.
-- There is no warning when both versions have `sharesRequests` and their flows are in the same project, or when one of the two settings has the mode `DISABLED`.
+- There is no warning when both versions have `sharesRequests` and their flows are in the same project, or when one of the two settings has the mode `CONTEXT_ONLY`.
 
 ### Repetition
 

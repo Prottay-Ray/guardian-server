@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -41,6 +42,8 @@ class DataMigrationTest extends IntegrationTest {
         insertAuditEvents();
         migrate("18");
         insertAgentTokens();
+        migrate("23");
+        insertLeftovers();
         migrate("latest");
     }
 
@@ -60,8 +63,8 @@ class DataMigrationTest extends IntegrationTest {
     void whenDataIsMigrated_thenNothingWasDoneByAnAgent() {
         assertThat(rows("select count(*) from audit_event where agent_token_id is null"))
                 .containsExactly(Map.of("count", 2L));
-        assertThat(rows("select count(*) from flow_version where last_agent_id is not null"))
-                .containsExactly(Map.of("count", 0L));
+        assertThat(rows("select id from flow_version where modified_by_agent_id is not null and id < 5"))
+                .isEmpty();
         assertThatThrownBy(() -> old.sql("""
                         insert into audit_event (action, actor_type, actor_id, object_type, changes)
                         values ('DRAFT_SAVED', 'AGENT', 1, 'FLOW', '[]')
@@ -170,7 +173,7 @@ class DataMigrationTest extends IntegrationTest {
 
     @Test
     void whenDataIsMigrated_thenHistoryNamesItsSetting() {
-        assertThat(rows("select id from flow_setting order by id"))
+        assertThat(rows("select id from flow_setting where flow_id < 3 order by id"))
                 .extracting(row -> row.get("id"))
                 .containsExactly(1L, 2L, 4L, 5L);
         List<Object> settingIds = rows("select setting_id from flow_publication order by id").stream()
@@ -188,7 +191,7 @@ class DataMigrationTest extends IntegrationTest {
         assertThat(rows("""
                         select a.setting_id, a.audience_id, coalesce(a.previous_version_id, 0) previous_version_id
                         from flow_setting_audience a join flow_setting s on s.id = a.setting_id
-                        where a.effective_at = s.published_at order by a.setting_id
+                        where a.effective_at = s.published_at and s.flow_id < 3 order by a.setting_id
                         """))
                 .containsExactly(
                         Map.of("setting_id", 1L, "audience_id", "", "previous_version_id", 1L),
@@ -227,10 +230,90 @@ class DataMigrationTest extends IntegrationTest {
     @Test
     void whenDataIsMigrated_thenEveryVersionHasItsRandomId() {
         assertThat(rows("select count(distinct random_id), count(*) as versions from flow_version"))
-                .containsExactly(Map.of("count", 4L, "versions", 4L));
+                .containsExactly(Map.of("count", 5L, "versions", 5L));
         assertThatThrownBy(() -> old.sql("update flow_version set random_id = gen_random_uuid() where id = 1")
                         .update())
                 .hasMessageContaining("is finalized");
+    }
+
+    @Test
+    void whenModeWasDisabled_thenItIsContextOnlyInSettingsAndInTheHistory() {
+        assertThat(rows("select flow_id, enabled from flow_setting where enforcement_mode::text = 'CONTEXT_ONLY'"))
+                .containsExactly(Map.of("flow_id", 3L, "enabled", true));
+        assertThat(rows("""
+                        select coalesce(previous_enforcement_mode::text, '-') before, coalesce(enforcement_mode::text, '-') after
+                        from flow_publication where flow_id = 3 order by id
+                        """))
+                .containsExactly(
+                        Map.of("before", "-", "after", "CONTEXT_ONLY"),
+                        Map.of("before", "CONTEXT_ONLY", "after", "ENFORCE"),
+                        Map.of("before", "ENFORCE", "after", "CONTEXT_ONLY"));
+        assertThat(rows("select unnest(enum_range(null::enforcement_mode))::text mode"))
+                .extracting(row -> row.get("mode"))
+                .containsExactly("CONTEXT_ONLY", "MONITOR", "ENFORCE");
+        assertThatThrownBy(() -> old.sql("update flow_publication set enforcement_mode = 'MONITOR' where flow_id = 3")
+                        .update())
+                .isInstanceOf(DataAccessException.class);
+    }
+
+    @Test
+    void whenLeftoversGo_thenVersionsAndStagesKeepEverythingElse() {
+        assertThat(rows("select id, status::text, revision, modified_by_agent_id from flow_version where id > 4"))
+                .containsExactly(Map.of("id", 5L, "status", "FINALIZED", "revision", 2L, "modified_by_agent_id", 1L));
+        assertThat(rows("""
+                        select flow_version_id, name, storage_policy::text, ttl_ms, position_x from stage
+                        where name <> 'Search'
+                        """))
+                .containsExactly(Map.of(
+                        "flow_version_id",
+                        5L,
+                        "name",
+                        "Pay",
+                        "storage_policy",
+                        "CLIENT",
+                        "ttl_ms",
+                        60_000L,
+                        "position_x",
+                        7.0));
+        assertThat(rows("select name from stage where flow_version_id = 1")).containsExactly(Map.of("name", "Search"));
+        assertThat(rows("""
+                        select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                        where n.nspname = '%s' and c.relname in ('idx_stage_service', 'idx_flow_version_last_agent',
+                          'idx_stage_service_version', 'idx_flow_version_modified_by_agent') order by c.relname
+                        """.formatted(SCHEMA)))
+                .extracting(row -> row.get("relname"))
+                .containsExactly("idx_flow_version_modified_by_agent", "idx_stage_service_version");
+    }
+
+    // As the server before version 24 wrote them: a flow in the mode DISABLED, and a version that an agent saved last.
+    private void insertLeftovers() {
+        List.of("""
+                        insert into flow_version (flow_id, version, status, revision, modified_by_agent_id, last_agent_id)
+                        values (3, 2, 'DRAFT', 2, 1, 1)
+                        """, """
+                        insert into stage (flow_version_id, service_id, name, type, storage_policy, ttl_ms, position_x)
+                        values (5, 1, 'Pay', 'API', 'CLIENT', 60000, 7)
+                        """, "update flow_version set status = 'FINALIZED' where id = 5", """
+                        with setting as (
+                          insert into flow_setting (flow_id, environment_id, flow_version_id, enforcement_mode, enabled,
+                            published_by, published_at, modified_by, modified_at)
+                          values (3, 3, 5, 'DISABLED', true, 1, now(), 1, now()) returning id)
+                        insert into flow_setting_audience (setting_id, flow_id, environment_id, audience_id, effective_at)
+                        select id, 3, 3, '', now() from setting
+                        """, """
+                        insert into flow_publication (
+                          flow_id, environment_id, setting_id, published_by, previous_version_id, previous_audience_ids,
+                          previous_enforcement_mode, previous_enabled, flow_version_id, audience_ids,
+                          enforcement_mode, enabled)
+                        select 3, 3, s.id, 1, p.version_id, p.audience_ids::varchar[], p.mode::enforcement_mode, p.enabled,
+                          5, '{}', p.next::enforcement_mode, true
+                        from flow_setting s, (values
+                          (1, null::bigint, null, null, null::boolean, 'DISABLED'),
+                          (2, 5, '{}', 'DISABLED', true, 'ENFORCE'),
+                          (3, 5, '{}', 'ENFORCE', true, 'DISABLED')) p(number, version_id, audience_ids, mode, enabled, next)
+                        where s.flow_id = 3 order by p.number
+                        """)
+                .forEach(sql -> old.sql(sql).update());
     }
 
     private void insertAuditEvents() {

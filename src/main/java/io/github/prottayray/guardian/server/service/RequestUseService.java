@@ -63,7 +63,7 @@ public class RequestUseService {
                         planned.environmentId(),
                         requests.stream().map(RequestKey::serviceId).collect(Collectors.toSet()),
                         requests.stream().map(RequestKey::matcher).collect(Collectors.toSet()),
-                        EnforcementMode.DISABLED)
+                        EnforcementMode.CONTEXT_ONLY)
                 .stream()
                 .filter(use -> requests.contains(RequestKey.of(use)))
                 .filter(use -> !shareRequests(planned, use))

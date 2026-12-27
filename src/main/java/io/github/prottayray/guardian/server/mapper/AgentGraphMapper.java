@@ -1,7 +1,6 @@
 package io.github.prottayray.guardian.server.mapper;
 
 import io.github.prottayray.guardian.server.enums.ErrorCode;
-import io.github.prottayray.guardian.server.enums.StageType;
 import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.model.AgentGraph;
 import io.github.prottayray.guardian.server.model.Connector;
@@ -73,7 +72,6 @@ public final class AgentGraphMapper {
                 key,
                 stage.serviceId(),
                 stage.name(),
-                StageType.API,
                 stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),

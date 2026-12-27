@@ -16,7 +16,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -31,7 +30,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -44,7 +42,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -79,7 +76,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "identifier": {
@@ -91,7 +87,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -103,7 +98,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/confirmations'",
               "resolutionPolicy": "COOKIE_ONLY"
@@ -137,7 +131,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -152,7 +145,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -165,7 +157,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -201,7 +192,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -216,7 +206,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -234,7 +223,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -273,7 +261,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -288,7 +275,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -306,7 +292,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -345,7 +330,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -360,7 +344,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 2592000000,
             "identifier": {
@@ -373,7 +356,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -408,7 +390,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -423,7 +404,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -436,7 +416,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -447,7 +426,6 @@
             "stageKey": "cancel",
             "name": "Cancel",
             "service": "booking",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'DELETE' && request.path == '/bookings'",
               "resolutionPolicy": "COOKIE_ONLY"
@@ -485,7 +463,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -500,7 +477,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -513,7 +489,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -548,7 +523,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -563,7 +537,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -576,7 +549,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -624,7 +596,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -639,7 +610,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -652,7 +622,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -700,7 +669,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -715,7 +683,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -728,7 +695,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -784,7 +750,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -799,7 +764,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -812,7 +776,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -823,7 +786,6 @@
             "stageKey": "x",
             "name": "Refund",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1000,
             "identifier": {
@@ -835,7 +797,6 @@
             "stageKey": "y",
             "name": "Refunded",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1000,
             "identifier": {
@@ -888,7 +849,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -903,7 +863,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -916,7 +875,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -927,7 +885,6 @@
             "stageKey": "x",
             "name": "Refund",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1000,
             "identifier": {
@@ -939,7 +896,6 @@
             "stageKey": "y",
             "name": "Refunded",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1000,
             "identifier": {
@@ -996,7 +952,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1011,7 +966,6 @@
             "stageKey": "pay",
             "name": "Create",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1024,7 +978,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1068,7 +1021,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1083,7 +1035,6 @@
             "stageKey": "pay",
             "name": " create ",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1096,7 +1047,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1136,7 +1086,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1151,7 +1100,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1164,7 +1112,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1204,7 +1151,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1219,7 +1165,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1232,7 +1177,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1272,7 +1216,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1287,7 +1230,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1300,7 +1242,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY"
@@ -1339,7 +1280,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "identifier": {
@@ -1351,7 +1291,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1363,7 +1302,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1403,7 +1341,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1418,7 +1355,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1430,7 +1366,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1470,7 +1405,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1485,7 +1419,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1498,7 +1431,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1542,7 +1474,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "contextWhitelist": [
               "bookingId"
             ],
@@ -1555,7 +1486,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1568,7 +1498,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1608,7 +1537,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1623,7 +1551,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1636,7 +1563,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1677,7 +1603,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1692,7 +1617,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1705,7 +1629,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1747,7 +1670,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1762,7 +1684,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1775,7 +1696,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1816,7 +1736,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1832,7 +1751,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1845,7 +1763,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1885,7 +1802,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 86400001,
             "contextWhitelist": [
@@ -1900,7 +1816,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -1913,7 +1828,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -1953,7 +1867,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -1968,7 +1881,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 2592000001,
             "identifier": {
@@ -1981,7 +1893,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2025,7 +1936,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2040,7 +1950,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2053,7 +1962,6 @@
             "stageKey": "x",
             "name": "Verify",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 1000,
             "identifier": {
@@ -2066,7 +1974,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2114,7 +2021,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2134,7 +2040,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2147,7 +2052,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2187,7 +2091,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2202,7 +2105,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2220,7 +2122,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2261,7 +2162,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2276,7 +2176,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2294,7 +2193,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2330,7 +2228,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2345,7 +2242,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2363,7 +2259,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2399,7 +2294,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2414,7 +2308,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2427,7 +2320,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2472,7 +2364,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2487,7 +2378,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2505,7 +2395,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2545,7 +2434,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2560,7 +2448,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2573,7 +2460,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2617,7 +2503,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2632,7 +2517,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2645,7 +2529,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2685,7 +2568,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2700,7 +2582,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2713,7 +2594,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2753,7 +2633,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2768,7 +2647,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2781,7 +2659,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2821,7 +2698,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2836,7 +2712,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2849,7 +2724,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -2884,7 +2758,6 @@
             "stageKey": "create",
             "name": "Create",
             "service": "booking",
-            "type": "API",
             "storagePolicy": "CLIENT",
             "ttlMs": 900000,
             "contextWhitelist": [
@@ -2899,7 +2772,6 @@
             "stageKey": "pay",
             "name": "Pay",
             "service": "payment",
-            "type": "API",
             "storagePolicy": "SERVER",
             "ttlMs": 1800000,
             "identifier": {
@@ -2912,7 +2784,6 @@
             "stageKey": "done",
             "name": "Webhook",
             "service": "payment",
-            "type": "API",
             "identifier": {
               "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
               "resolutionPolicy": "IDENTIFIER_ONLY",

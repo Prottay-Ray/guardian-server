@@ -234,7 +234,7 @@ class LookupTrialTest {
 
     private static StageNode stage(UUID key, StoragePolicy storage, IdentifierSpec identifier) {
         Long ttlMs = storage == null ? null : TTL_MS;
-        return new StageNode(key, 1L, null, null, storage, ttlMs, null, null, null, identifier, null);
+        return new StageNode(key, 1L, null, storage, ttlMs, null, null, null, identifier, null);
     }
 
     private static TrialStep pay(String id) {

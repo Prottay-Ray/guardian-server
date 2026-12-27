@@ -13,7 +13,7 @@ public final class RedisKeys {
     public static final String PROBE = "SDK:PROBE";
     public static final String SDK_NONCE = "SDK:NONCE:";
     public static final String SDK_INSTANCES = "SDK:INSTANCES:";
-    public static final String SDK_SNAPSHOT = "SDK:KNOWN_FLOWS:";
+    public static final String SDK_SNAPSHOT = "SDK:FLOW_STATES:";
 
     public static final String SDK_INSTANCE_STATE = "SDK:INSTANCE_REPORT:";
     public static final String SDK_LAST_REQUEST = "SDK:LAST_REQUEST:";

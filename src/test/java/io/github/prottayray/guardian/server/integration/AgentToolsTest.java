@@ -105,7 +105,7 @@ class AgentToolsTest extends FlowIntegrationTest {
     }
 
     @Test
-    void whenPersonSavesAfterAgent_thenVersionStillSaysThatAnAgentWorkedOnIt() throws IOException {
+    void whenPersonSavesAfterAgent_thenVersionNamesOnlyThePerson() throws IOException {
         long flowId = saveExample().path("flowId").asLong();
         JsonNode byAgent = version(flowId);
         assertThat(byAgent.path("modifiedByAgent").path("name").asString()).isEqualTo("Claude Code");
@@ -113,7 +113,7 @@ class AgentToolsTest extends FlowIntegrationTest {
         assertThat(finalizeVersion(openFlow(flowId), 0).status()).isEqualTo(200);
 
         assertThat(version(flowId).path("modifiedByAgent").isNull()).isTrue();
-        assertThat(version(flowId).path("lastAgent").path("name").asString()).isEqualTo("Claude Code");
+        assertThat(version(flowId).path("modifiedByName").asString()).isEqualTo("admin@guardian.test");
     }
 
     @Test

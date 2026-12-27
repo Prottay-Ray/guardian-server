@@ -75,7 +75,6 @@ class FlowBuilderTest extends FlowIntegrationTest {
                         stage.stageKey(),
                         stage.serviceId(),
                         stage.name(),
-                        stage.type(),
                         stage.storagePolicy(),
                         stage.ttlMs(),
                         List.of(),
@@ -190,6 +189,40 @@ class FlowBuilderTest extends FlowIntegrationTest {
         assertThat(continued.path("id").asLong()).isEqualTo(first.path("id").asLong());
         assertThat(count("flow")).isEqualTo(1);
         assertThat(count("flow_version")).isEqualTo(1);
+    }
+
+    // Until version 24 of the schema, every stage had a type.
+    @Test
+    void whenOpenSessionIsFromBeforeStagesLostTheirType_thenItOpensAndCanBeSaved() {
+        String session = openNewFlow("Booking");
+        JsonNode graph =
+                putGraph(session, 0, BookingFlow.graph(serviceId)).json().path("graph");
+        String key = "GUARDIAN:EDITOR:" + session;
+        String stored = (String) redis.opsForHash().get(key, "session");
+        String older = stored.replace("\"storagePolicy\":", "\"type\":\"API\",\"storagePolicy\":");
+        assertThat(older.split("\"type\":\"API\"", -1))
+                .hasSize(graph.path("stages").size() + 1);
+        redis.opsForHash().put(key, "session", older);
+
+        ApiClient.Response opened = admin.get(session(session));
+
+        assertThat(opened.status()).as(opened.text()).isEqualTo(200);
+        assertThat(opened.json().path("graph")).isEqualTo(graph);
+        assertThat(admin.get("/api/v1/editor-sessions").json().path("items")).hasSize(1);
+        assertThat(save(session, 1).status()).isEqualTo(200);
+        assertThat(finalizeVersion(session, 1).status()).isEqualTo(200);
+    }
+
+    @Test
+    void whenStageIsSentWithType_thenItIsRefusedAsEveryUnknownField() {
+        String session = openNewFlow("Booking");
+        Map<String, Object> stage = Map.of("stageKey", UUID.randomUUID(), "type", "API");
+
+        ApiClient.Response refused = admin.put(
+                session(session) + "/graph", Map.of("editRevision", 0, "graph", Map.of("stages", List.of(stage))));
+
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.text()).contains("type");
     }
 
     @Test

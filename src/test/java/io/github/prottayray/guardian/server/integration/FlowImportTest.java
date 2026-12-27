@@ -253,6 +253,7 @@ class FlowImportTest extends FlowIntegrationTest {
                     "ttlMs": 1800000 | "ttlMs": "1800000" | file.stages[0].ttlMs is not a valid value
                     "ttlMs": 1800000 | "ttlMs": 1.5 | file.stages[0].ttlMs is not a valid value
                     "ttlMs": 1800000 | "ttlMs": 99999999999999999999 | file.stages[0].ttlMs is not a valid value
+                    "storagePolicy": "CLIENT" | "type": "API" | file.stages[0].type is not a known field
                     "storagePolicy": "CLIENT" | "storagePolicy": 0 | file.stages[0].storagePolicy is not a valid value
                     "resolutionPolicy": "INITIALIZE" | "resolutionPolicy": "START" | file.stages[0].identifier.resolutionPolicy is not a valid
                     "delayMinMs": 0 | "delay": 0 | file.stages[1].validator.delay is not a known field

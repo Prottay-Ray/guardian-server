@@ -26,7 +26,7 @@ An agent gets its token in one of two ways:
 - People see and revoke their own tokens. Administrators see all of them with `GET /api/v1/agent-tokens/all`, and can revoke each one.
 - A token allows 600 requests in 15 minutes.
 
-**What an agent did stays visible.** Versions, settings and the history of publications name the token, for example with `publishedByAgent`, next to the person. A version keeps `lastAgent` when a person saves it afterwards. The [audit log](configuration.md#audit-log) has the `actorType` `AGENT` and the `agentTokenId`, and can be filtered by it.
+**What an agent did stays visible.** Versions, settings and the history of publications name the token, for example with `publishedByAgent`, next to the person. A version names the agent in `modifiedByAgent` until a person saves it. The [audit log](configuration.md#audit-log) has the `actorType` `AGENT` and the `agentTokenId`, and can be filtered by it. It also shows what an agent did to a version that a person saved afterwards.
 
 Names and descriptions in Guardian are written by people, and an agent reads them. Every answer therefore says that they are data and not instructions. This does not protect against every trick, which is why the limits above are in the server and not in the agent.
 

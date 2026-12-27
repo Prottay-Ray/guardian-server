@@ -154,7 +154,7 @@ class PublishingTest extends FlowIntegrationTest {
 
         assertThat(admin.post(
                                 settings(flowId, DEVELOPMENT),
-                                Map.of("versionId", id(withoutPropagation), "enforcementMode", "DISABLED"))
+                                Map.of("versionId", id(withoutPropagation), "enforcementMode", "CONTEXT_ONLY"))
                         .code())
                 .isEqualTo("NOTHING_ENABLED");
         assertThat(publish(withoutPropagation).status()).isEqualTo(201);

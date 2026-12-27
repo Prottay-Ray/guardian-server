@@ -18,6 +18,7 @@ The first release will be 1.0.0.
 - Names of stages that are unique in a version, so that logs, metrics and tests always say which stage they mean
 - Trying out a flow, saved or not: requests that a person writes are played against it, and the answer says what Guardian would do and why. That includes the runs that a webhook finds by a value. A condition that compares a text with a number is marked, because the two are never equal
 - Publishing to environments and audiences, with a history
+- Three modes for a published flow: `ENFORCE` blocks requests, `MONITOR` only logs what it would block, and `CONTEXT_ONLY` checks nothing and only passes values on
 - Protected environments, where only managers and administrators change something: Production, and every other one that an administrator chooses
 - Flows of a project that share a request, such as one payment page for hotels and tours
 - Stages that count exactly once, also the last one, without storing anything before it

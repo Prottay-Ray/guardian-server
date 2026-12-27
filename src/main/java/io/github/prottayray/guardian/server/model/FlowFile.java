@@ -2,7 +2,6 @@ package io.github.prottayray.guardian.server.model;
 
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
-import io.github.prottayray.guardian.server.enums.StageType;
 import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -33,7 +32,6 @@ public record FlowFile(
             @NotBlank @Size(max = Limits.NAME_LENGTH) String stageKey,
             @NotBlank @Size(max = Limits.NAME_LENGTH) String name,
             @NotBlank @Size(max = Limits.NAME_LENGTH) String service,
-            @Nullable StageType type,
             @Nullable StoragePolicy storagePolicy,
             @Nullable Long ttlMs,
             @Nullable List<@NotBlank String> contextWhitelist,

@@ -1,7 +1,6 @@
 package io.github.prottayray.guardian.server.support;
 
 import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
-import io.github.prottayray.guardian.server.enums.StageType;
 import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.Connector;
 import io.github.prottayray.guardian.server.model.FlowGraph;
@@ -107,7 +106,6 @@ public final class BookingFlow {
                 stage.stageKey(),
                 stage.serviceId(),
                 stage.name(),
-                stage.type(),
                 stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),
@@ -122,7 +120,6 @@ public final class BookingFlow {
                 stage.stageKey(),
                 stage.serviceId(),
                 stage.name(),
-                stage.type(),
                 stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),
@@ -137,7 +134,6 @@ public final class BookingFlow {
                 stage.stageKey(),
                 stage.serviceId(),
                 stage.name(),
-                stage.type(),
                 policy,
                 ttlMs,
                 stage.contextWhitelist(),
@@ -152,7 +148,6 @@ public final class BookingFlow {
                 stage.stageKey(),
                 stage.serviceId(),
                 name,
-                stage.type(),
                 stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextWhitelist(),
@@ -163,7 +158,7 @@ public final class BookingFlow {
     }
 
     private static StageNode stage(UUID key, long serviceId, String name, IdentifierSpec identifier) {
-        return new StageNode(key, serviceId, name, StageType.API, null, null, null, 0.0, 0.0, identifier, null);
+        return new StageNode(key, serviceId, name, null, null, null, 0.0, 0.0, identifier, null);
     }
 
     private static String matcher(String path) {

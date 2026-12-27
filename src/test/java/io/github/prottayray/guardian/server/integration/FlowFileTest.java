@@ -133,7 +133,6 @@ class FlowFileTest extends FlowIntegrationTest {
                 stage.stageKey(),
                 stage.serviceId(),
                 stage.name(),
-                null,
                 StoragePolicy.CLIENT,
                 stage.ttlMs(),
                 List.of(),

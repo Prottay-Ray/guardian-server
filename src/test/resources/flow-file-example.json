@@ -9,7 +9,6 @@
       "stageKey": "10000000-0000-4000-8000-000000000001",
       "name": "Create booking",
       "service": "booking-service",
-      "type": "API",
       "storagePolicy": "CLIENT",
       "ttlMs": 1800000,
       "contextWhitelist": ["bookingId", "price"],
@@ -22,7 +21,6 @@
       "stageKey": "10000000-0000-4000-8000-000000000002",
       "name": "Pay",
       "service": "payment-service",
-      "type": "API",
       "identifier": {
         "requestMatcher": "request.method == 'POST' && request.path == '/payments'",
         "resolutionPolicy": "COOKIE_ONLY"

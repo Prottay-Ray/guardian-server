@@ -18,7 +18,7 @@ public record PublicationCheckRequest(
 
         @Schema(
                 description = "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and "
-                        + "REQUEST_IN_OTHER_FLOW for DISABLED. Without a mode, both are there")
+                        + "REQUEST_IN_OTHER_FLOW for CONTEXT_ONLY. Without a mode, both are there")
         @Nullable EnforcementMode enforcementMode) {
 
     public PublicationCheckRequest {
@@ -26,7 +26,7 @@ public record PublicationCheckRequest(
     }
 
     public boolean checksRequests() {
-        return enforcementMode != EnforcementMode.DISABLED;
+        return enforcementMode != EnforcementMode.CONTEXT_ONLY;
     }
 
     public boolean canEnforce() {

@@ -17,7 +17,6 @@ public final class StageMapper {
                 .flowVersionId(flowVersionId)
                 .serviceId(node.serviceId())
                 .name(node.name())
-                .type(node.type())
                 .storagePolicy(node.storagePolicy())
                 .ttlMs(node.ttlMs())
                 .contextWhitelist(node.contextWhitelist())
@@ -38,7 +37,6 @@ public final class StageMapper {
                 stage.getStageKey(),
                 stage.getServiceId(),
                 stage.getName(),
-                stage.getType(),
                 stage.getStoragePolicy(),
                 stage.getTtlMs(),
                 stage.getContextWhitelist(),

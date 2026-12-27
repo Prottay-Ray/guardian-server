@@ -96,7 +96,7 @@ class BusyServerTest extends FlowIntegrationTest {
     void whenServerIsBusy_thenFinalizedVersionCanStillBeStoppedAndPublished() {
         makeBusy();
 
-        assertThat(change(flowId, developmentSetting(), Map.of("enforcementMode", "DISABLED"))
+        assertThat(change(flowId, developmentSetting(), Map.of("enforcementMode", "CONTEXT_ONLY"))
                         .status())
                 .isEqualTo(200);
         switchOff(flowId);

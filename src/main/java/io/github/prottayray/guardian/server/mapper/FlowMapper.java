@@ -67,7 +67,6 @@ public final class FlowMapper {
                 version.getModifiedBy(),
                 names.of(version.getModifiedBy()),
                 AgentMapper.toResponse(version.getModifiedByAgentId(), names),
-                AgentMapper.toResponse(version.getLastAgentId(), names),
                 version.getCreatedAt(),
                 version.getModifiedAt());
     }

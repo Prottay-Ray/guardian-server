@@ -25,9 +25,9 @@
         "enum": [
           "MONITOR",
           "ENFORCE",
-          "DISABLED"
+          "CONTEXT_ONLY"
         ],
-        "description": "MONITOR only logs what it would block, and is right for a new flow. ENFORCE blocks requests. DISABLED checks nothing and only carries context"
+        "description": "MONITOR only logs what it would block, and is right for a new flow. ENFORCE blocks requests. CONTEXT_ONLY checks nothing and only carries context"
       },
       "audienceIds": {
         "type": [

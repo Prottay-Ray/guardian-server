@@ -147,6 +147,27 @@ class ServiceInstanceTest extends FlowIntegrationTest {
         assertCounts(flowId, 2, 1);
     }
 
+    // Until version 24 of the schema, a mode had another name, and an instance only gets the new one with its next
+    // request.
+    @Test
+    void whenInstanceAskedBeforeTheModeWasRenamed_thenRolloutCountsItAfterItsNextRequest() {
+        ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
+        long flowId = version.json().path("flowId").asLong();
+        publish(version);
+        change(flowId, setting(flowId, DEVELOPMENT), Map.of("enforcementMode", "CONTEXT_ONLY"));
+        SdkClient sdk = sdk("first", null);
+        String snapshot = sdk.pull(null).json().path("snapshotId").asString();
+        sdk.pullKnowing(snapshot);
+        assertCounts(flowId, 1, 1);
+        String stored = redis.opsForValue().get("SDK:FLOW_STATES:" + snapshot);
+        redis.delete("SDK:FLOW_STATES:" + snapshot);
+        redis.opsForValue().set("SDK:KNOWN_FLOWS:" + snapshot, stored.replace("CONTEXT_ONLY", "DISABLED"));
+
+        assertCounts(flowId, 1, 0);
+        sdk.pullKnowing(snapshot);
+        assertCounts(flowId, 1, 1);
+    }
+
     @Test
     void whenAudienceHasItsOwnSetting_thenEachInstanceCountsOnce() {
         ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));

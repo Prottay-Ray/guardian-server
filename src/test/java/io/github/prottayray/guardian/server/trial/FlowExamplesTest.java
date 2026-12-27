@@ -150,7 +150,6 @@ class FlowExamplesTest {
                 stageKey,
                 isOfThisService ? SERVICE : SERVICE + 1,
                 null,
-                null,
                 settings.storagePolicy(),
                 settings.ttlMs(),
                 settings.contextWhitelist(),
