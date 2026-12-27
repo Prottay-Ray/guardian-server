@@ -80,6 +80,7 @@ public final class ExpressionChecker {
         List<String> mistakes = Stream.of(
                         UnknownFieldDetector.detect(references),
                         ImpossibleComparisonDetector.detect(ast),
+                        PathPlaceholderDetector.detect(ast),
                         HeaderNameDetector.detect(ast),
                         VariablePatternDetector.detect(ast))
                 .flatMap(List::stream)

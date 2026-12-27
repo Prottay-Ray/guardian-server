@@ -586,6 +586,7 @@ A finalized version is not checked completely again when somebody publishes it, 
 
 - `request` has the fields `method`, `path`, `headers`, `query` and `body`, and `response` has `statusCode`, `headers` and `body`. Any other field is an error.
 - A `HEAD` request appears as `GET`, a method is in upper case, and a path never ends with a slash and never has two slashes in a row. Comparing with another one is an error, because it can never be true.
+- Other tools write a part of a path that changes as `:id`, `*`, `{id}` or `<id>`. An expression compares it as a text, so `request.path == "/orders/:id"` would never fit a request, and the stage would protect nothing. Such a whole part is an error, and the message has the pattern to write instead: `request.path.matches("^/orders/[^/]+$")`. A part that only contains such a character is allowed, as in `/users:search`. If a path really is like that, use `matches()`.
 - A request with `.` or `..` in its path, also an encoded one, has no `path`. An expression that reads it fails, so Guardian blocks the request. Otherwise somebody could get to a handler without the stage that protects it.
 - Names of headers are in lower case, as in `request.headers["content-type"]`. Reading another one is an error, because it is never there.
 - The pattern of `matches()` is a regular expression of [RE2](https://github.com/google/re2/wiki/Syntax), and a text in the expression itself. One that comes from the request, the context or a calculation is an error, because a caller could send a pattern that takes very long.

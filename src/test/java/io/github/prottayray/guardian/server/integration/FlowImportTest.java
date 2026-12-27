@@ -130,6 +130,19 @@ class FlowImportTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenPathHasPlaceholder_thenImportedFlowCannotBeFinalized() {
+        createServices();
+        String broken = EXAMPLE.replace("request.path == '/payments'", "request.path == '/bookings/:id/payment'");
+
+        String session = importFile(admin, broken, inMain()).json().path("id").asString();
+
+        JsonNode answer = finalizeVersion(session, 1).json();
+        assertThat(answer.path("code").asString()).isEqualTo("FLOW_INVALID");
+        assertThat(answer.path("errors")).hasSize(1);
+        assertThat(answer.path("errors").get(0).path("field").asString()).isEqualTo("identifier.requestMatcher");
+    }
+
+    @Test
     void whenKeysAreWrittenByHand_thenTheSameFileGivesTheSameStages() {
         createServices();
         String byHand = EXAMPLE.replace("10000000-0000-4000-8000-000000000001", "create")

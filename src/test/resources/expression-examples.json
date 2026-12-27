@@ -80,6 +80,22 @@
     {
       "kind": "LOOKUP_PARAMS",
       "expression": "{'trip': [request.segments[1]]}"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '/v1/users:search'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '/files/*.json' || request.path == '/trip-{id}'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.endsWith(':search')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/orders/:id$')"
     }
   ],
   "refused": [
@@ -244,6 +260,46 @@
     {
       "kind": "REQUEST_MATCHER",
       "expression": "request.segments[1] == 7"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '/orders/:id/payment'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "'/orders/*' == request.path"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path != '/files/**'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '/orders/{id}'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request['path'] == '/orders/{}/payment'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path == '/orders/<id>'"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path in ['/orders', '/orders/:id']"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.startsWith('/orders/:id/')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.endsWith('/{id}')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.contains('/*/')"
     }
   ]
 }

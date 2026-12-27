@@ -182,6 +182,21 @@ class AgentToolsTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenPathHasPlaceholder_thenAgentCannotPublishItAndReadsWhatToWrite() throws IOException {
+        JsonNode graph = JSON.readTree(
+                exampleOfGuide().toString().replace("request.path == '/payments'", "request.path == '/payments/{id}'"));
+        AgentClient.Answer saved =
+                agent.call("save_draft", Map.of("projectId", MAIN, "name", "Booking", "graph", graph));
+
+        AgentClient.Answer answer = publish(saved.result().path("version"), DEVELOPMENT, Map.of());
+
+        assertThat(answer.code()).isEqualTo("FLOW_INVALID");
+        assertThat(answer.json().path("errors").path(0).path("message").asString())
+                .contains("request.path.matches(\"^/payments/[^/]+$\")");
+        assertThat(count("flow_publication")).isZero();
+    }
+
+    @Test
     void whenGraphIsWrong_thenIssuesNameTheStageAsTheAgentDid() {
         Map<String, Object> graph = Map.of(
                 "stages", List.of(Map.of("stageKey", "pay", "serviceId", 999, "name", "Pay")), "connectors", List.of());

@@ -2590,6 +2590,74 @@
       }
     },
     {
+      "case": "A path with a placeholder of another tool",
+      "errors": [
+        {
+          "code": "INVALID_EXPRESSION",
+          "stageKey": "pay"
+        }
+      ],
+      "refusedOnlyByServer": true,
+      "flow": {
+        "formatVersion": 1,
+        "name": "Booking",
+        "version": 1,
+        "contextPropagationEnabled": true,
+        "sharesRequests": false,
+        "stages": [
+          {
+            "stageKey": "create",
+            "name": "Create",
+            "service": "booking",
+            "type": "API",
+            "storagePolicy": "CLIENT",
+            "ttlMs": 900000,
+            "contextWhitelist": [
+              "bookingId"
+            ],
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/bookings'",
+              "resolutionPolicy": "INITIALIZE"
+            }
+          },
+          {
+            "stageKey": "pay",
+            "name": "Pay",
+            "service": "payment",
+            "type": "API",
+            "storagePolicy": "SERVER",
+            "ttlMs": 1800000,
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/bookings/:id/payment'",
+              "resolutionPolicy": "COOKIE_ONLY",
+              "indexParams": "{'payment': [context.paymentId]}"
+            }
+          },
+          {
+            "stageKey": "done",
+            "name": "Webhook",
+            "service": "payment",
+            "type": "API",
+            "identifier": {
+              "requestMatcher": "request.method == 'POST' && request.path == '/webhooks'",
+              "resolutionPolicy": "IDENTIFIER_ONLY",
+              "lookupParams": "{'payment': [request.body.paymentId]}"
+            }
+          }
+        ],
+        "connectors": [
+          {
+            "fromStageKey": "create",
+            "toStageKey": "pay"
+          },
+          {
+            "fromStageKey": "pay",
+            "toStageKey": "done"
+          }
+        ]
+      }
+    },
+    {
       "case": "A matcher for the start of a path",
       "errors": [],
       "refusedOnlyByServer": false,

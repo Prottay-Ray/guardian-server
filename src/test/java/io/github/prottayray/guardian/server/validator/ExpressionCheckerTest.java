@@ -55,6 +55,55 @@ class ExpressionCheckerTest {
                 .contains(message);
     }
 
+    // The pattern has to work as it stands there, so it is tried.
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', quoteCharacter = '`', textBlock = """
+            request.path == '/orders/:id/payment'; :id; ^/orders/[^/]+/payment$
+            '/orders/*/payment' == request["path"]; *; ^/orders/[^/]+/payment$
+            request.path != '/v1.0/{id}'; {id}; ^/v1\\\\.0/[^/]+$
+            request.path in ['/orders', '/orders/<int:id>']; <int:id>; ^/orders/[^/]+$
+            request.path.startsWith('/orders/{}/'); {}; ^/orders/[^/]+/
+            request.path.endsWith('/:id?'); :id?; /[^/]+$
+            request.path.contains('/{id:[0-9]+}/'); {id:[0-9]+}; /[^/]+/
+            """)
+    void whenPathHasPlaceholder_thenMessageNamesItAndThePatternToWrite(
+            String expression, String segment, String pattern) {
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, expression)))
+                .singleElement()
+                .asString()
+                .startsWith("\"" + segment + "\" in the path ")
+                .contains("write {} in the path field", "request.path.matches(\"" + pattern + "\")");
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, "request.path.matches(\"" + pattern + "\")")))
+                .isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/files/**", "/files/*rest", "/files/{*rest}", "/files/:rest*"})
+    void whenPlaceholderIsForSeveralSegments_thenMessageDoesNotSuggestTheField(String path) {
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, "request.path == '" + path + "'")))
+                .singleElement()
+                .asString()
+                .contains("write request.path.matches(\"^/files/.+$\")")
+                .doesNotContain("path field");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "request.path == '/v1/users:search'",
+                "request.path == '/files/*.json'",
+                "request.path == '/trip-{id}'",
+                "request.path == '/a/:7'",
+                "request.path.endsWith(':search')",
+                "request.path.contains('*')",
+                "request.path.matches('^/orders/:id$')",
+                "request.body.path == '/orders/:id'"
+            })
+    void whenSegmentOnlyContainsSuchCharacter_thenPathIsAccepted(String expression) {
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, expression)))
+                .isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"request.path == '/trips/' + 7", "request.path == '/a' && 'a' == 1", "1.5 < 'a'"})
     void whenTextMeetsNumber_thenMessageSaysHowToConvert(String expression) {
