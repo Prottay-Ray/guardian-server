@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.FlowMemberRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,5 +46,12 @@ public class ServiceAccessService {
             log.debug("User {} cannot see service {}", caller.userId(), serviceId);
             throw new ResourceNotFoundException("Service");
         }
+    }
+
+    public Set<Long> findVisible(Collection<Long> serviceIds, Caller caller) {
+        Optional<Set<Long>> projectIds = findProjects(caller);
+        Set<Long> visible = services.findVisibleIds(serviceIds, projectIds.isEmpty(), projectIds.orElse(Set.of()));
+        log.debug("User {} sees {} of {} services", caller.userId(), visible.size(), serviceIds.size());
+        return visible;
     }
 }

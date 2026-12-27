@@ -1,7 +1,9 @@
 package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.Stage;
+import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.model.DeliveredStage;
+import io.github.prottayray.guardian.server.model.RequestUse;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,6 +25,24 @@ public interface StageRepository extends JpaRepository<Stage, Long> {
             where v.id in :versionIds and s.serviceId = :serviceId
             """)
     List<DeliveredStage> findOfService(Collection<Long> versionIds, long serviceId);
+
+    // What the flows that are on in an environment check, for these services and matchers.
+    @Query("""
+            select new io.github.prottayray.guardian.server.model.RequestUse(
+              setting.id, f.projectId, s.serviceId, i.requestMatcher, v.sharesRequests)
+            from FlowSetting setting join Flow f on f.id = setting.flowId
+              join FlowVersion v on v.id = setting.flowVersionId
+              join Stage s on s.flowVersionId = v.id join s.identifier i
+            where setting.environmentId = :environmentId and setting.flowId <> :flowId
+              and setting.enabled and setting.enforcementMode <> :withoutChecks
+              and s.serviceId in :serviceIds and trim(i.requestMatcher) in :matchers
+            """)
+    List<RequestUse> findUsesInOtherFlows(
+            long flowId,
+            long environmentId,
+            Collection<Long> serviceIds,
+            Collection<String> matchers,
+            EnforcementMode withoutChecks);
 
     // The database cascades to identifiers, validators and connectors.
     @Modifying(flushAutomatically = true)

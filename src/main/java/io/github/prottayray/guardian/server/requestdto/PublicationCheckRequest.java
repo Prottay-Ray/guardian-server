@@ -17,13 +17,16 @@ public record PublicationCheckRequest(
         @Schema(description = "Empty for the whole environment") @Size(max = Limits.AUDIENCES_PER_SETTING) @Nullable List<@Pattern(regexp = ValidationPatterns.AUDIENCE_ID) String> audienceIds,
 
         @Schema(
-                description =
-                        "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE. Without a "
-                                + "mode, it is there")
+                description = "The planned mode. MONITORED_BY_SERVICE is left out for every mode but ENFORCE, and "
+                        + "REQUEST_IN_OTHER_FLOW for DISABLED. Without a mode, both are there")
         @Nullable EnforcementMode enforcementMode) {
 
     public PublicationCheckRequest {
         audienceIds = Objects.requireNonNullElse(audienceIds, List.of());
+    }
+
+    public boolean checksRequests() {
+        return enforcementMode != EnforcementMode.DISABLED;
     }
 
     public boolean canEnforce() {

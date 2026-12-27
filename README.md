@@ -436,7 +436,7 @@ Guardian knows from the requests of the SDKs which instances of a service are ru
 | `GET /api/v1/services/{serviceId}/environments/{environmentId}/instances` | Which instances, from which address, with which credential and version of the SDK? | Administrators |
 | `GET /api/v1/flows/{flowId}/environments/{environmentId}/rollout` | How many instances already have the current settings of the flow? What does not work there, and when did each stage last get a request? | Everyone who can see the flow |
 | `GET /api/v1/flows` | The same in short for each flow in the list, in `health`: which problems there are, which services are not connected, and whether anything is known | Everyone, for the flows they can see |
-| `GET /api/v1/flows/{flowId}/environments/{environmentId}/publication-check?versionId=` | What could connected instances not do with this version? | Everyone who can see the flow |
+| `GET /api/v1/flows/{flowId}/environments/{environmentId}/publication-check?versionId=` | What could connected instances not do with this version, and which other flow already checks one of its requests? | Everyone who can see the flow |
 
 - An instance is connected when it asked for the settings in the last 90 seconds. An SDK asks at least every 30 seconds.
 - An instance has a change when it confirms it with its next request. So it is counted up to 30 seconds later than it really has it.
@@ -644,6 +644,12 @@ Two stages of a version cannot have the same name, because logs, metrics and tes
 A request can be a stage of several flows, and then each of them checks it. An enforced flow without a run for the request blocks it, also when another flow has one. That is safe, but wrong for flows that share a page, such as one payment page for hotels and tours.
 
 A version with `sharesRequests` gives way: without a run for a request, it does not block when another enforced flow of the **same project** allows the request with a run from before it. A flow that has a run always checks it, and when no flow has one, the request is blocked. Set it in every flow that shares the request. It is off when it is missing.
+
+The check before publishing warns with `REQUEST_IN_OTHER_FLOW` when another flow already checks a request in this environment, for at least one of the same audiences. Nothing stops anybody, because it can be meant.
+
+- `stageKey` names the stage, and `otherFlow` the other flow with its project, its mode and up to three Managers to ask. Everybody who sees the service sees this, also when they cannot open the flow. For somebody who does not see the service, `otherFlow` is null, and there is one warning however many flows there are.
+- **Only equal matchers of the same service are found.** Two expressions that are written differently can fit the same request, and nobody is warned then.
+- There is no warning when both versions have `sharesRequests` and their flows are in the same project, or when one of the two settings has the mode `DISABLED`.
 
 #### Repetition
 

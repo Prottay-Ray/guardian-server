@@ -133,7 +133,9 @@ class InstanceStateTest extends FlowIntegrationTest {
                 .isEmpty();
         flowId = other.json().path("flowId").asLong();
         version = other;
-        assertThat(check(DEVELOPMENT, "").path("warnings")).isEmpty();
+        assertThat(check(DEVELOPMENT, "").path("warnings"))
+                .extracting(warning -> warning.path("code").asString())
+                .doesNotContain("MONITORED_BY_SERVICE");
     }
 
     @Test

@@ -2,9 +2,7 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.model.Caller;
-import io.github.prottayray.guardian.server.model.ProjectManager;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
-import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
 import io.github.prottayray.guardian.server.repository.ProjectRepository;
 import io.github.prottayray.guardian.server.repository.ProjectServiceAssignmentRepository;
 import io.github.prottayray.guardian.server.responsedto.ServiceFlowResponse;
@@ -31,12 +29,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ServiceOverviewService {
 
-    private static final int MANAGERS = 3;
-
     private final ServiceAccessService serviceAccess;
     private final AccessLevelService levels;
     private final ProjectRepository projects;
-    private final ProjectMemberRepository members;
+    private final ProjectManagerService managers;
     private final ProjectServiceAssignmentRepository assignments;
     private final FlowRepository flows;
     private final ServiceFlowSettingService settings;
@@ -67,7 +63,7 @@ public class ServiceOverviewService {
                 .sorted(Comparator.comparing(Flow::getName).thenComparing(Flow::getId))
                 .toList();
         Set<Long> visibleIds = levels.onFlows(users, caller).keySet();
-        Map<Long, List<String>> managers = findManagers(users.stream()
+        Map<Long, List<String>> managerNames = managers.findNames(users.stream()
                 .filter(flow -> !visibleIds.contains(flow.getId()))
                 .map(Flow::getProjectId)
                 .collect(Collectors.toSet()));
@@ -79,21 +75,8 @@ public class ServiceOverviewService {
                                         flow,
                                         visibleIds.contains(flow.getId()),
                                         settingsByFlow.get(flow.getId()),
-                                        managers.getOrDefault(flow.getProjectId(), List.of())),
+                                        managerNames.getOrDefault(flow.getProjectId(), List.of())),
                                 Collectors.toList())));
-    }
-
-    // Some people have their email address as their name, which is nobody else's business.
-    private Map<Long, List<String>> findManagers(Set<Long> projectIds) {
-        return members.findActiveManagers(projectIds).stream()
-                .filter(manager -> !manager.displayName().contains("@"))
-                .collect(Collectors.groupingBy(
-                        ProjectManager::projectId,
-                        Collectors.mapping(
-                                ProjectManager::displayName,
-                                Collectors.collectingAndThen(
-                                        Collectors.toList(),
-                                        names -> names.stream().limit(MANAGERS).toList()))));
     }
 
     private static ServiceFlowResponse toResponse(

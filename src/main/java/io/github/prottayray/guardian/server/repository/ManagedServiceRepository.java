@@ -5,6 +5,7 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -32,6 +33,14 @@ public interface ManagedServiceRepository extends JpaRepository<ManagedService, 
                 select 1 from ProjectServiceAssignment a where a.projectId in :projectIds and a.serviceId = s.id))
             """)
     boolean existsVisible(long id, boolean everywhere, Collection<Long> projectIds);
+
+    @Query("""
+            select s.id from ManagedService s
+            where s.id in :ids
+              and (:everywhere = true or exists (
+                select 1 from ProjectServiceAssignment a where a.projectId in :projectIds and a.serviceId = s.id))
+            """)
+    Set<Long> findVisibleIds(Collection<Long> ids, boolean everywhere, Collection<Long> projectIds);
 
     // The services that a flow uses wherever it is switched on, but that a project may not use.
     @Query("""
