@@ -97,9 +97,8 @@ final class PathPlaceholderDetector {
 
     private static String adviceFor(List<String> segments, Comparison comparison) {
         String condition = "request.path.matches(\"" + patternOf(segments, comparison) + "\")";
-        boolean fitsField = segments.stream()
-                .noneMatch(segment -> isPlaceholder(segment)
-                        && SEVERAL_SEGMENTS.matcher(segment).matches());
+        boolean fitsField =
+                segments.stream().noneMatch(segment -> isPlaceholder(segment) && isForSeveralSegments(segment));
         return fitsField
                 ? "For a part that changes, write {} in the path field of the console, or " + condition
                         + " in an expression"
@@ -115,16 +114,24 @@ final class PathPlaceholderDetector {
 
     private static String patternOf(String segment) {
         if (isPlaceholder(segment)) {
-            return SEVERAL_SEGMENTS.matcher(segment).matches() ? ".+" : "[^/]+";
+            return patternFor(segment);
         }
         return SPECIAL.matcher(segment).replaceAll("\\\\\\\\$0").replace("\"", "\\\"");
+    }
+
+    static String patternFor(String placeholder) {
+        return isForSeveralSegments(placeholder) ? ".+" : "[^/]+";
+    }
+
+    static boolean isForSeveralSegments(String placeholder) {
+        return SEVERAL_SEGMENTS.matcher(placeholder).matches();
     }
 
     private static boolean isPlaceholder(String segment) {
         return PLACEHOLDER.matcher(segment).matches();
     }
 
-    private static boolean isPath(CelExpr expression) {
+    static boolean isPath(CelExpr expression) {
         return ExpressionNodes.referenceOf(expression)
                 .filter(CelVariables.REQUEST_PATH::equals)
                 .isPresent();

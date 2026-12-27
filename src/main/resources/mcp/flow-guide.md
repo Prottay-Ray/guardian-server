@@ -55,7 +55,7 @@ They are in [CEL](https://cel.dev).
 | `responseValidator` | `request`, `response`, `context` | true or false |
 
 - `request` has `method`, `path`, `segments`, `headers`, `query` and `body`. `response` has `statusCode`, `headers` and `body`. `context` has the values that the application stored.
-- The path has no slash at the end, and repeated slashes count as one. For an ID in it, use `request.path.matches('^/bookings/[0-9]+$')`. Placeholders such as `/bookings/:id`, `/bookings/*` or `/bookings/{id}` are an error, because they are compared as they stand. The pattern is a text in the expression itself, in the syntax of RE2. Do not put large repetitions inside of each other.
+- The path has no slash at the end, and repeated slashes count as one. For an ID in it, use `request.path.matches('^/bookings/[0-9]+$')`. Placeholders such as `/bookings/:id`, `/bookings/*` or `/bookings/{id}` are an error, because they are compared as they stand, also as a whole part of a pattern, as in `^/bookings/:id$`. The pattern is a text in the expression itself, in the syntax of RE2. Do not put large repetitions inside of each other.
 - `request.segments` has the parts of the path as texts: `/trips/7/payment` gives `["trips", "7", "payment"]`. The order of requests alone does not say that they are about the same thing. So a stage with an ID in its path needs a `requestValidator` such as `request.segments[1] == string(context.tripId)`.
 - Names of headers are in lower case: `request.headers['content-type']`. A method is in upper case, and `HEAD` appears as `GET`.
 - Use `has(request.body.id)` before you read a value that can be missing.

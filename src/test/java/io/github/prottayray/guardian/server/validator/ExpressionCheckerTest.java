@@ -96,11 +96,68 @@ class ExpressionCheckerTest {
                 "request.path == '/a/:7'",
                 "request.path.endsWith(':search')",
                 "request.path.contains('*')",
-                "request.path.matches('^/orders/:id$')",
                 "request.body.path == '/orders/:id'"
             })
     void whenSegmentOnlyContainsSuchCharacter_thenPathIsAccepted(String expression) {
         assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, expression)))
+                .isEmpty();
+    }
+
+    // The backslashes are doubled, because the pattern is a text in an expression.
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', quoteCharacter = '`', textBlock = """
+            request.path.matches('^/orders/:id$'); :id; ^/orders/[^/]+$
+            request.path.matches('^/orders/:id/items/[^/]+$'); :id; ^/orders/[^/]+/items/[^/]+$
+            request.path.matches('^/v1\\\\.0/:id/(pay|confirm)$'); :id; ^/v1\\\\.0/[^/]+/(pay|confirm)$
+            request.path.matches('^/orders/\\\\*/<int:id>$'); *; ^/orders/[^/]+/[^/]+$
+            matches(request.path, r'^\\/orders\\/<id>\\/?$'); <id>; ^\\\\/orders\\\\/[^/]+\\\\/?$
+            request['path'].matches('/orders/\\\\{id\\\\}'); {id}; /orders/[^/]+
+            request.path.matches('^/orders/{id}/payment$'); {id}; ^/orders/[^/]+/payment$
+            request.path.matches('^/files/\\\\*\\\\*$'); **; ^/files/.+$
+            """)
+    void whenPatternHasPlaceholder_thenMessageSaysWhatToWriteInstead(
+            String expression, String segment, String pattern) {
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, expression)))
+                .singleElement()
+                .asString()
+                .startsWith("\"" + segment + "\" in the pattern ")
+                .contains(" instead, as in ")
+                .endsWith("request.path.matches(\"" + pattern + "\")")
+                .doesNotContain("path field");
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, "request.path.matches(\"" + pattern + "\")")))
+                .isEmpty();
+    }
+
+    // Some of them are what the console writes for a path such as /{}/a:id, /{}/:7 or /{}/<a><b>.
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "^/orders/[^/]+/.*/(a|b)/:[0-9]+$",
+                "^/orders/:id?/:id+/:id*$",
+                "^/orders/(:id|[0-9]+)$",
+                "^/orders(/:id/x|/y)$",
+                "^/orders/[/:id/]+$",
+                "^/orders/[]/:id/]+$",
+                "^/orders/[[:alpha:]/:id/]+$",
+                "^/orders/:id/?[a-z]*$",
+                "^/orders/:id/{0,1}x$",
+                "^/orders/x{2}$",
+                "^/[^/]+/a:id$",
+                "^/[^/]+/:7$",
+                "^/[^/]+/:$",
+                "^/[^/]+/<a><b>$",
+                "^/[^/]+/\\*2$",
+                "^/[^/]+/\\*\\.json$",
+                "^/[^/]+/trip-[^/]+/v1:search$"
+            })
+    void whenPatternCanBeRegularExpression_thenItIsAccepted(String pattern) {
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, "request.path.matches(r'" + pattern + "')")))
+                .isEmpty();
+    }
+
+    @Test
+    void whenPatternIsForAnotherValue_thenItIsAccepted() {
+        assertThat(errorsOf(new Example(ExpressionKind.REQUEST_MATCHER, "request.method.matches('^/orders/:id$')")))
                 .isEmpty();
     }
 

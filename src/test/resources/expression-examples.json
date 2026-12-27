@@ -95,7 +95,15 @@
     },
     {
       "kind": "REQUEST_MATCHER",
-      "expression": "request.path.matches('^/orders/:id$')"
+      "expression": "request.path.matches('^/orders/:[0-9]+/(a|b)/[^/]+$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/[^/]+/a:id/\\\\*\\\\.json$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/orders/(:id|[0-9]+)$')"
     }
   ],
   "refused": [
@@ -300,6 +308,26 @@
     {
       "kind": "REQUEST_MATCHER",
       "expression": "request.path.contains('/*/')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/orders/:id/items/[^/]+$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "matches(request.path, '^/orders/:id$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/orders/\\\\*/payment$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/orders/<id>$')"
+    },
+    {
+      "kind": "REQUEST_MATCHER",
+      "expression": "request.path.matches('^/orders/\\\\{id\\\\}$')"
     }
   ]
 }

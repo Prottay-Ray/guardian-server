@@ -81,6 +81,7 @@ public final class ExpressionChecker {
                         UnknownFieldDetector.detect(references),
                         ImpossibleComparisonDetector.detect(ast),
                         PathPlaceholderDetector.detect(ast),
+                        PatternPlaceholderDetector.detect(ast),
                         HeaderNameDetector.detect(ast),
                         VariablePatternDetector.detect(ast))
                 .flatMap(List::stream)
