@@ -1,10 +1,29 @@
-# guardian-server
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+    <img src="docs/images/banner-light.svg" alt="Guardian server. One place for all your flows. Decides who may change them, and delivers them to your services.">
+  </picture>
+</h1>
 
-Guardian makes sure that requests reach your backend services in the right order, for example that nobody confirms a booking before paying for it. guardian-server is where your team keeps these rules: it stores them, decides who may change them, and gives them to the services that enforce them.
+<p align="center">
+  <a href="https://github.com/Prottay-Ray/guardian-server/actions/workflows/ci.yml"><img src="https://github.com/Prottay-Ray/guardian-server/actions/workflows/ci.yml/badge.svg?branch=main" alt="State of CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-2457d6" alt="License: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/PostgreSQL-14%2B-0b7a66" alt="Needs PostgreSQL 14 or later">
+  <img src="https://img.shields.io/badge/Redis-7-0b7a66" alt="Needs Redis 7">
+</p>
 
-[![CI](https://github.com/Prottay-Ray/guardian-server/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Prottay-Ray/guardian-server/actions/workflows/ci.yml)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-![Java 17](https://img.shields.io/badge/Java-17-blue)
+<p align="center">
+  <a href="#run-it">Run it</a> ·
+  <a href="docs/concepts.md">Concepts</a> ·
+  <a href="docs/deployment.md">Deployment</a> ·
+  <a href="docs/configuration.md">Configuration</a> ·
+  <a href="docs/api.md">API</a> ·
+  <a href="docs/coding-agents.md">Coding agents</a>
+</p>
+
+**guardian-server is where your team keeps the rules of Guardian: it stores them, decides who may change them, and gives them to the services that enforce them.**
+
+Guardian makes sure that requests reach your backend services in the right order, for example that nobody confirms a booking before paying for it.
 
 > **New to Guardian? Start with [guardian](https://github.com/Prottay-Ray/guardian).** It starts the server, the console and an example with one command. This repository is for people who run the server themselves or work on it.
 
@@ -26,17 +45,51 @@ The rules for one process, such as a checkout, are a **flow**. The requests of y
 
 ## What it does
 
-- **Finds mistakes before they matter.** It checks a flow before it is published, and people can try it out with requests of their own.
-- **Lets you start carefully.** A flow can first only report what it would block, and differ between staging and production. You can go back to an earlier version.
-- **Decides who may do what.** People get access to single projects or flows, and only managers and administrators change what runs in production. Single sign-on is optional.
-- **Shows whether a flow really protects something.** It knows which instances of your services are connected, which version they use, and what does not work there.
-- **Remembers every change.** An audit log says who did what, when, and from where.
-- **Is not in the way when it fails.** Running services go on with the flows they have when the server is down.
-- **Works with coding agents.** They can explain and prepare flows, with fewer rights than their person, and never change production.
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>Finds mistakes early</b><br>It checks a flow before you publish it, and you can try it out with requests of your own.</td>
+    <td width="33%" valign="top"><b>Safe to introduce</b><br>A flow can first only report what it would block. Each environment has its own setting, and you can go back to an earlier version.</td>
+    <td width="33%" valign="top"><b>Access for teams</b><br>People get access to single projects or flows, with single sign-on if you like. An audit log says who did what, when, and from where.</td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Shows what really works</b><br>It knows which instances of your services are connected, which version they use, and what does not work there.</td>
+    <td valign="top"><b>Not in the way when it fails</b><br>Your running services go on with the flows they have when the server is down.</td>
+    <td valign="top"><b>Works with coding agents</b><br>They explain and prepare flows, with fewer rights than their person, and never change what runs in production.</td>
+  </tr>
+</table>
 
-## Run locally
+## Run it
 
-This starts the server alone, from its sources. You need Java 17 and Docker, and the ports 8080, 5432, 6379, 1025 and 8025 have to be free.
+### With your AI agent
+
+This prepares Guardian for your team in production. Give it to Claude Code, Codex, Cursor or another agent that can run commands on your computer:
+
+```text
+Prepare Guardian for my team in production, but install nothing:
+https://github.com/Prottay-Ray/guardian
+
+1. Clone the repository into a temporary folder and read docs/production.md completely. Then
+   read what it links to for my case: the Helm chart in deploy/helm/guardian, or the documents
+   about deployment and configuration of guardian-server and guardian-console.
+2. Ask me in one message what you have to know: Kubernetes or containers, the registry for the
+   images, the public address, PostgreSQL and Redis with their versions and who issued their
+   certificates, the proxies in front, how people sign in, email, and which networks may
+   connect. Wait for my answer. Never ask for a secret, and never guess: list what is open.
+3. Write the settings into a new folder guardian-production where you were started. Where a
+   secret belongs, write only its name. Add a README.md that says why each setting is as it is.
+4. Check the settings: with helm lint and helm template for Kubernetes, and otherwise with
+   docker compose config. Do not connect to a cluster, a registry or a database, and do not
+   change anything that already exists.
+5. Finish with what is open, and with the commands that I run myself, in order, from building
+   the images to the first sign-in, and how I see that each one worked. Do not run them. Then
+   say what I do in the console, and that a flow starts in MONITOR and not in ENFORCE.
+```
+
+To try Guardian on your own computer first, use [the prompt of guardian](https://github.com/Prottay-Ray/guardian#with-your-ai-agent).
+
+### By hand
+
+This starts the server alone, from its sources, for people who work on it. [Guardian in production](https://github.com/Prottay-Ray/guardian/blob/main/docs/production.md) has the steps for a team. You need Java 17 and Docker, and the ports 8080, 5432, 6379, 1025 and 8025 have to be free.
 
 ```bash
 git clone https://github.com/Prottay-Ray/guardian-server.git

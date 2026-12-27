@@ -231,5 +231,5 @@ Apart from the lines of the audit log, log IDs only, and the address of a client
 ## Changes
 
 - Commits do one thing each. The message says what changed for the reader and why, in plain English.
-- A document changes in the same commit as the code it describes. The README is only the front page: what the server is, how to start it, and where to read more. Everything else goes to `docs/`. Other repositories link to the headings there, so a heading that changes needs a change there too. What matters to users also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
+- A document changes in the same commit as the code it describes. The README is only the front page: what the server is, how to start it, and where to read more. Everything else goes to `docs/`. The prompt for agents in the README was tried with agents that knew nothing about Guardian. Do that again when you change it. The banners come from `.github/make_banners.py` of guardian, so do not edit them here. Other repositories link to the headings in `docs/`, so a heading that changes needs a change there too. What matters to users also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
 - A migration that was pushed never changes. Add a new one, and test it with existing data in `DataMigrationTest`.
