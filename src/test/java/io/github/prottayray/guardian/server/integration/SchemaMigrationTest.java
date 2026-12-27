@@ -117,6 +117,14 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenStageHasSecondValidator_thenItIsRejected() {
+        String validator = "insert into stage_validator (stage_id) values (%d)".formatted(insertStage(versionA));
+        jdbc.sql(validator).update();
+
+        assertRejected(validator, "stage_validator_pkey");
+    }
+
+    @Test
     void whenStageIsDeleted_thenIdentifierValidatorAndConnectorsAreDeleted() {
         long from = insertStage(versionA);
         long to = insertStage(versionA);
