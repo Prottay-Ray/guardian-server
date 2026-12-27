@@ -56,6 +56,32 @@ class AuthenticationTest extends IntegrationTest {
     }
 
     @Test
+    void whenPasswordIsSetOrChanged_thenOnlyItsArgon2idHashIsStored() {
+        PasswordLinkClient link = invite(signedInAs("ADMIN"));
+
+        assertThat(link.setPassword().status()).isEqualTo(204);
+        assertThat(storedPassword(link.userId()))
+                .startsWith("$argon2id$")
+                .doesNotContain(PasswordLinkClient.NEW_PASSWORD);
+
+        ApiClient person = anonymous();
+        person.login("new@guardian.test", PasswordLinkClient.NEW_PASSWORD);
+        assertThat(person.post(
+                                "/api/v1/auth/change-password",
+                                Map.of("currentPassword", PasswordLinkClient.NEW_PASSWORD, "newPassword", PASSWORD))
+                        .status())
+                .isEqualTo(204);
+        assertThat(storedPassword(link.userId())).startsWith("$argon2id$").doesNotContain(PASSWORD);
+    }
+
+    private String storedPassword(long userId) {
+        return jdbc.sql("select password_hash from app_user where id = ?")
+                .param(userId)
+                .query(String.class)
+                .single();
+    }
+
+    @Test
     void whenPasswordIsWrong_thenProblemIsReturnedInsteadOfRedirect() {
         createUser("admin@guardian.test", "ADMIN");
 
