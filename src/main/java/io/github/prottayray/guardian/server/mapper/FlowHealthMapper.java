@@ -1,8 +1,10 @@
 package io.github.prottayray.guardian.server.mapper;
 
+import io.github.prottayray.guardian.server.model.FlowEnvironment;
 import io.github.prottayray.guardian.server.model.InstanceProblem;
 import io.github.prottayray.guardian.server.model.RunningVersion;
 import io.github.prottayray.guardian.server.model.ServiceReport;
+import io.github.prottayray.guardian.server.model.WatchedStage;
 import io.github.prottayray.guardian.server.responsedto.CountedNamesResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowHealthResponse;
 import io.github.prottayray.guardian.server.responsedto.HealthProblemResponse;
@@ -14,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -30,18 +31,18 @@ public final class FlowHealthMapper {
     private FlowHealthMapper() {}
 
     public static FlowHealthResponse toResponse(
-            long environmentId,
+            FlowEnvironment place,
             List<ServiceReport> reports,
             Map<Long, RunningVersion> bySetting,
-            Map<UUID, Instant> lastRequests) {
+            Map<WatchedStage, Instant> lastRequests) {
         List<StageActivityResponse> activity = bySetting.entrySet().stream()
                 .flatMap(entry ->
                         StageActivityMapper.toResponses(
-                                entry.getKey(), entry.getValue().graph(), lastRequests)
+                                entry.getKey(), place, entry.getValue().graph(), lastRequests)
                                 .stream())
                 .toList();
         return new FlowHealthResponse(
-                environmentId,
+                place.environmentId(),
                 toProblems(reports),
                 countFailingStages(reports),
                 countServices(reports, report -> report.problems().stream().anyMatch(InstanceProblem::stopsVersion)),

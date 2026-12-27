@@ -17,8 +17,9 @@ public interface StageRepository extends JpaRepository<Stage, Long> {
     List<Stage> findByVersions(Collection<Long> versionIds);
 
     @Query("""
-            select new io.github.prottayray.guardian.server.model.DeliveredStage(v.randomId, v.flowId, s.stageKey)
-            from Stage s join FlowVersion v on v.id = s.flowVersionId
+            select new io.github.prottayray.guardian.server.model.DeliveredStage(
+              v.randomId, v.flowId, s.stageKey, s.serviceId, i.requestMatcher)
+            from Stage s join FlowVersion v on v.id = s.flowVersionId left join s.identifier i
             where v.id in :versionIds and s.serviceId = :serviceId
             """)
     List<DeliveredStage> findOfService(Collection<Long> versionIds, long serviceId);

@@ -25,7 +25,7 @@ The first release will be 1.0.0.
 - Limits for wrong passwords with which nobody can lock somebody else out from one address
 - A time from which all services use a newly published version, so that a flow across services never mixes versions
 - A list of the connected instances of a service, and how many of them already have a change
-- What does not work in them: a stage that fits no handler of the application, missing server-side storage, a version that they cannot use. And when each stage last got a request
+- What does not work in them: a stage that fits no handler of the application, missing server-side storage, a version that they cannot use. And when each stage last got a request, with the service and the matcher that it has now
 - The same in short in the list of flows, for all environments with one request
 - Services that only administrators assign to projects, and that cannot disappear unnoticed while runs still need them
 - Random IDs of versions, so that a restored database never mixes up old runs and new versions

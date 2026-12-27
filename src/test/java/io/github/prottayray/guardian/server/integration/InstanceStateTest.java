@@ -5,6 +5,9 @@ import static io.github.prottayray.guardian.server.support.BookingFlow.CREATE;
 import static io.github.prottayray.guardian.server.support.BookingFlow.INITIATE;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
+import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.IdentifierSpec;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
@@ -28,6 +31,7 @@ class InstanceStateTest extends FlowIntegrationTest {
     private String versionId;
     private long flowId;
     private SdkClient sdk;
+    private ApiClient.Response credential;
 
     @BeforeEach
     void connect() {
@@ -138,7 +142,7 @@ class InstanceStateTest extends FlowIntegrationTest {
                         .status())
                 .isEqualTo(204);
         sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of()));
-        assertThat(redis.keys("SDK:STAGE_REQUESTS:*"))
+        assertThat(redis.keys("SDK:LAST_REQUEST:*"))
                 .singleElement()
                 .satisfies(
                         key -> assertThat(redis.getExpire(key, TimeUnit.DAYS)).isBetween(89L, 90L));
@@ -148,6 +152,68 @@ class InstanceStateTest extends FlowIntegrationTest {
         assertThat(stages.get(0).path("stageKey").asString()).isEqualTo(CREATE.toString());
         assertThat(stages.get(0).path("lastRequestAt").asString()).endsWith(":00Z");
         assertThat(stages.get(1).path("lastRequestAt").isNull()).isTrue();
+    }
+
+    @Test
+    void whenRequestOfStageChanges_thenItHasHadNoneUntilTheNewOneArrives() {
+        String before = versionId;
+        sdk.report(state(ANY_STORAGE, before, "null", List.of(), List.of(CREATE, INITIATE)));
+        assertThat(stagesWithRequest()).containsExactly(CREATE, INITIATE);
+
+        publishNext(withMatcher(BookingFlow.graph(serviceId), "request.path == '/orders'"));
+        assertThat(stagesWithRequest()).containsExactly(INITIATE);
+
+        // A run of the version before is still on its way.
+        sdk.pull(null);
+        sdk.report(state(ANY_STORAGE, before, "null", List.of(), List.of(CREATE)));
+        assertThat(stagesWithRequest()).containsExactly(INITIATE);
+
+        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE)));
+        assertThat(stagesWithRequest()).containsExactly(CREATE, INITIATE);
+    }
+
+    @Test
+    void whenServiceOfStageChanges_thenItHasHadNoRequest() {
+        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE, INITIATE)));
+        long other = createService("other-service");
+
+        publishNext(BookingFlow.withStage(
+                BookingFlow.graph(serviceId),
+                CREATE,
+                stage -> BookingFlow.graph(other).stages().stream()
+                        .filter(moved -> moved.stageKey().equals(CREATE))
+                        .findFirst()
+                        .orElseThrow()));
+
+        assertThat(stagesWithRequest()).containsExactly(INITIATE);
+    }
+
+    @Test
+    void whenVersionChangesSomethingElse_thenTheRequestsOfItsStagesStillCount() {
+        sdk.report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE)));
+
+        publishNext(BookingFlow.withStage(
+                BookingFlow.graph(serviceId), CREATE, stage -> BookingFlow.withName(stage, "Book")));
+
+        assertThat(stagesWithRequest()).containsExactly(CREATE);
+    }
+
+    @Test
+    void whenSettingsHaveDifferentRequests_thenEachHasItsOwnTime() {
+        ApiClient.Response next =
+                finalizeNextVersion(flowId, withMatcher(BookingFlow.graph(serviceId), "request.path == '/orders'"));
+        publish(next, DEVELOPMENT, "team-a");
+        SdkClient teamA = new SdkClient(anonymous(), credential, "team-a").as("instance-2");
+        teamA.pull(null);
+        teamA.report(state(ANY_STORAGE, randomId(next), "null", List.of(), List.of(CREATE)));
+
+        assertThat(rollout().path("stages"))
+                .filteredOn(stage -> !stage.path("lastRequestAt").isNull())
+                .singleElement()
+                .satisfies(stage -> assertThat(stage.path("settingId").asLong())
+                        .isEqualTo(setting(flowId, DEVELOPMENT, "team-a")
+                                .path("id")
+                                .asLong()));
     }
 
     @Test
@@ -204,7 +270,7 @@ class InstanceStateTest extends FlowIntegrationTest {
         sdk.as("unknown").report(state(ANY_STORAGE, versionId, "null", List.of(), List.of(CREATE)));
 
         assertThat(redis.keys("SDK:INSTANCE_REPORT:*")).isEmpty();
-        assertThat(redis.keys("SDK:STAGE_REQUESTS:*")).isEmpty();
+        assertThat(redis.keys("SDK:LAST_REQUEST:*")).isEmpty();
     }
 
     @Test
@@ -224,9 +290,32 @@ class InstanceStateTest extends FlowIntegrationTest {
                 .isEqualTo(204);
     }
 
+    private void publishNext(FlowGraph graph) {
+        ApiClient.Response next = finalizeNextVersion(flowId, graph);
+        assertThat(publish(next).status()).isEqualTo(200);
+        versionId = randomId(next);
+    }
+
+    private static FlowGraph withMatcher(FlowGraph graph, String matcher) {
+        return BookingFlow.withStage(
+                graph,
+                CREATE,
+                stage -> BookingFlow.withIdentifier(
+                        stage, new IdentifierSpec(matcher, ResolutionPolicy.INITIALIZE, null, null)));
+    }
+
+    private List<UUID> stagesWithRequest() {
+        return rollout()
+                .path("stages")
+                .valueStream()
+                .filter(stage -> !stage.path("lastRequestAt").isNull())
+                .map(stage -> UUID.fromString(stage.path("stageKey").asString()))
+                .toList();
+    }
+
     private SdkClient connectTo(long service, String audienceId) {
-        SdkClient client = new SdkClient(
-                anonymous(), admin.post("/api/v1/services/" + service + "/credentials", IN_DEVELOPMENT), audienceId);
+        credential = admin.post("/api/v1/services/" + service + "/credentials", IN_DEVELOPMENT);
+        SdkClient client = new SdkClient(anonymous(), credential, audienceId);
         client.pull(null);
         return client;
     }

@@ -62,7 +62,12 @@ public class FlowHealthService {
                 .flatMap(setting -> versions.get(setting.getFlowVersionId()).graph().serviceIds().stream()
                         .map(serviceId -> new ServiceEnvironment(serviceId, setting.getEnvironmentId())))
                 .collect(Collectors.toSet());
-        return reports.find(services, byPlace.keySet());
+        return reports.find(
+                services,
+                enabled(byPlace)
+                        .flatMap(setting ->
+                                versions.get(setting.getFlowVersionId()).stages(placeOf(setting)))
+                        .collect(Collectors.toSet()));
     }
 
     private FlowHealthResponse summarize(
@@ -79,8 +84,7 @@ public class FlowHealthService {
                         setting -> versions.get(setting.getFlowVersionId()),
                         (first, second) -> first,
                         LinkedHashMap::new));
-        return FlowHealthMapper.toResponse(
-                place.environmentId(), services, running, known.lastRequests().getOrDefault(place, Map.of()));
+        return FlowHealthMapper.toResponse(place, services, running, known.lastRequests());
     }
 
     private Stream<ServiceReport> report(

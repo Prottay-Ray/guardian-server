@@ -13,5 +13,5 @@ public record StageActivityResponse(
 
         @Schema(
                 description =
-                        "When an instance last reported a request to the stage in this environment, to about 5 minutes. Null when none did in the last 90 days")
+                        "When an instance last reported a request to the stage in this environment, to about 5 minutes. Only requests since the stage has this service and requestMatcher count. Null when there was none in the last 90 days")
         @Nullable Instant lastRequestAt) {}

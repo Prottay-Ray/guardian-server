@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.InstanceState.VersionState;
 import io.github.prottayray.guardian.server.model.SdkIdentity;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.model.WatchedStage;
 import io.github.prottayray.guardian.server.repository.InstanceStateRepository;
 import io.github.prottayray.guardian.server.repository.StageRepository;
 import io.github.prottayray.guardian.server.repository.VersionDeliveryRepository;
@@ -72,11 +73,11 @@ public class InstanceStateService {
                         VersionStateRequest::flowVersionId,
                         version -> Set.copyOf(version.matchedStageKeys()),
                         (first, second) -> second));
-        Map<Long, Set<UUID>> keysByFlow = own.stream()
+        Set<WatchedStage> requested = own.stream()
                 .filter(stage -> matched.get(stage.versionId()).contains(stage.stageKey()))
-                .collect(Collectors.groupingBy(
-                        DeliveredStage::flowId, Collectors.mapping(DeliveredStage::stageKey, Collectors.toSet())));
-        states.recordRequests(caller.environmentId(), keysByFlow, clock.instant());
+                .map(stage -> WatchedStage.of(caller.environmentId(), stage))
+                .collect(Collectors.toSet());
+        states.recordRequests(requested, clock.instant());
     }
 
     private static VersionState toState(VersionStateRequest version, Set<UUID> ownStages) {

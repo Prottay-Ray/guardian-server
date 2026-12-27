@@ -16,7 +16,7 @@ public final class RedisKeys {
     public static final String SDK_SNAPSHOT = "SDK:KNOWN_FLOWS:";
 
     public static final String SDK_INSTANCE_STATE = "SDK:INSTANCE_REPORT:";
-    public static final String SDK_STAGE_REQUESTS = "SDK:STAGE_REQUESTS:";
+    public static final String SDK_LAST_REQUEST = "SDK:LAST_REQUEST:";
 
     private RedisKeys() {}
 }

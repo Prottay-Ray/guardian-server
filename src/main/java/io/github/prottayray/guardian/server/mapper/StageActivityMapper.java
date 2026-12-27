@@ -1,8 +1,10 @@
 package io.github.prottayray.guardian.server.mapper;
 
+import io.github.prottayray.guardian.server.model.FlowEnvironment;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.StageSequence;
+import io.github.prottayray.guardian.server.model.WatchedStage;
 import io.github.prottayray.guardian.server.responsedto.StageActivityResponse;
 import java.time.Instant;
 import java.util.List;
@@ -16,7 +18,7 @@ public final class StageActivityMapper {
     private StageActivityMapper() {}
 
     public static List<StageActivityResponse> toResponses(
-            long settingId, FlowGraph graph, Map<UUID, Instant> lastRequests) {
+            long settingId, FlowEnvironment place, FlowGraph graph, Map<WatchedStage, Instant> lastRequests) {
         Map<UUID, StageNode> stages =
                 graph.stages().stream().collect(Collectors.toMap(StageNode::stageKey, Function.identity()));
         return StageSequence.of(graph).stream()
@@ -26,7 +28,7 @@ public final class StageActivityMapper {
                         stage.stageKey(),
                         stage.name(),
                         stage.serviceId(),
-                        lastRequests.get(stage.stageKey())))
+                        lastRequests.get(WatchedStage.of(place, stage))))
                 .toList();
     }
 }

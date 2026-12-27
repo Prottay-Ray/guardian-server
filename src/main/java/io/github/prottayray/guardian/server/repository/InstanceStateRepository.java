@@ -4,20 +4,22 @@ import io.github.prottayray.guardian.server.constant.RedisKeys;
 import io.github.prottayray.guardian.server.model.FlowEnvironment;
 import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.model.WatchedStage;
 import io.github.prottayray.guardian.server.util.RedisPipelines;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.connection.SetCondition;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.types.Expiration;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -55,47 +57,62 @@ public class InstanceStateRepository {
     }
 
     // To the minute, so that nobody can tell from it which request it was.
-    public void recordRequests(long environmentId, Map<Long, Set<UUID>> stageKeysByFlow, Instant now) {
-        if (stageKeysByFlow.isEmpty()) {
+    public void recordRequests(Collection<WatchedStage> stages, Instant now) {
+        if (stages.isEmpty()) {
             return;
         }
         byte[] minute = RedisPipelines.bytes(now.truncatedTo(ChronoUnit.MINUTES).toString());
-        // Together, because a busy service can have requests in hundreds of flows. The template would send EXPIRE,
-        // for which the user of Redis has no right.
-        RedisPipelines.ask(redis, commands -> {
-            stageKeysByFlow.forEach((flowId, stageKeys) -> {
-                byte[] key = RedisPipelines.bytes(key(new FlowEnvironment(flowId, environmentId)));
-                commands.hashCommands()
-                        .hMSet(
-                                key,
-                                stageKeys.stream()
-                                        .collect(Collectors.toMap(
-                                                stage -> RedisPipelines.bytes(stage.toString()), stage -> minute)));
-                commands.keyCommands().pExpire(key, REQUESTS_KEPT.toMillis());
-            });
-        });
-        log.debug("Recorded requests to stages of {} flows", stageKeysByFlow.size());
+        // Together, because a busy service can have requests in hundreds of flows. Each stage has a key of its own, so
+        // that what only an earlier version had disappears.
+        RedisPipelines.ask(
+                redis,
+                commands -> stages.forEach(stage -> commands.stringCommands()
+                        .set(
+                                RedisPipelines.bytes(key(stage)),
+                                minute,
+                                SetCondition.upsert(),
+                                Expiration.from(REQUESTS_KEPT))));
+        log.debug("Recorded requests to {} stages", stages.size());
     }
 
-    public Map<UUID, Instant> findLastRequests(long environmentId, long flowId) {
-        Map<UUID, Instant> found = redis
-                .<String, String>opsForHash()
-                .entries(key(new FlowEnvironment(flowId, environmentId)))
-                .entrySet()
-                .stream()
-                .collect(Collectors.toMap(
-                        entry -> UUID.fromString(entry.getKey()), entry -> Instant.parse(entry.getValue())));
-        log.debug("Found requests to {} stages of flow {}", found.size(), flowId);
+    // All of them have to be of the same flow and environment.
+    public Map<WatchedStage, Instant> findLastRequests(List<WatchedStage> stages) {
+        if (stages.isEmpty()) {
+            return Map.of();
+        }
+        Map<WatchedStage, Instant> found = toTimes(
+                stages,
+                Objects.requireNonNull(redis.opsForValue()
+                        .multiGet(stages.stream()
+                                .map(InstanceStateRepository::key)
+                                .toList())));
+        log.debug("Found requests to {} of {} stages", found.size(), stages.size());
         return found;
     }
 
-    // The braces keep the keys of a service on the same node of a cluster, so that they can be read at once.
+    // The answers are in the order of the stages, and null for one without a request.
+    static Map<WatchedStage, Instant> toTimes(List<WatchedStage> stages, List<String> answers) {
+        Map<WatchedStage, Instant> times = new HashMap<>();
+        Iterator<String> next = answers.iterator();
+        for (WatchedStage stage : stages) {
+            String time = next.next();
+            if (time != null) {
+                times.put(stage, Instant.parse(time));
+            }
+        }
+        return times;
+    }
+
+    // The braces keep the keys of a service, or of a flow, on the same node of a cluster, so that they can be read at
+    // once.
     static String key(ServiceEnvironment service, String instanceId) {
         return RedisKeys.SDK_INSTANCE_STATE + "{" + service.serviceId() + ":" + service.environmentId() + "}:"
                 + instanceId;
     }
 
-    static String key(FlowEnvironment flow) {
-        return RedisKeys.SDK_STAGE_REQUESTS + flow.environmentId() + ":" + flow.flowId();
+    static String key(WatchedStage stage) {
+        FlowEnvironment flow = stage.flow();
+        return RedisKeys.SDK_LAST_REQUEST + "{" + flow.flowId() + ":" + flow.environmentId() + "}:" + stage.stageKey()
+                + ":" + stage.requestHash();
     }
 }

@@ -4,7 +4,10 @@ import static io.github.prottayray.guardian.server.support.BookingFlow.CREATE;
 import static io.github.prottayray.guardian.server.support.BookingFlow.INITIATE;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.prottayray.guardian.server.enums.ResolutionPolicy;
 import io.github.prottayray.guardian.server.model.Caller;
+import io.github.prottayray.guardian.server.model.FlowGraph;
+import io.github.prottayray.guardian.server.model.IdentifierSpec;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.FlowSearchRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowListItemResponse;
@@ -169,6 +172,25 @@ class FlowHealthTest extends FlowIntegrationTest {
         assertThat(health.path("problems").toString())
                 .isEqualTo("[{\"code\":\"STAGE_UNHANDLED\",\"stages\":2,\"instances\":2}]");
         assertThat(health.path("stages").asInt()).isEqualTo(5);
+        assertSameAsRollout();
+    }
+
+    // One of the audiences never sends the request that its version is about.
+    @Test
+    void whenOneVersionOfStageHasHadNoRequest_thenStageCountsAsUnused() {
+        FlowGraph changed = BookingFlow.withStage(
+                BookingFlow.graph(serviceId),
+                CREATE,
+                stage -> BookingFlow.withIdentifier(
+                        stage,
+                        new IdentifierSpec("request.path == '/orders'", ResolutionPolicy.INITIALIZE, null, null)));
+        publish(finalizeNextVersion(flowId, changed), DEVELOPMENT, "team-a");
+        report(connect(), version, WORKS, List.of(), List.of(CREATE, INITIATE));
+
+        JsonNode unused = health(DEVELOPMENT).path("stagesWithoutRequest");
+
+        assertThat(unused.path("count").asInt()).isEqualTo(4);
+        assertThat(unused.path("names").toString()).doesNotContain("Initiate payment");
         assertSameAsRollout();
     }
 

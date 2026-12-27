@@ -1,10 +1,10 @@
 package io.github.prottayray.guardian.server.repository;
 
-import io.github.prottayray.guardian.server.model.FlowEnvironment;
 import io.github.prottayray.guardian.server.model.InstanceReports;
 import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.model.WatchedStage;
 import io.github.prottayray.guardian.server.util.RedisPipelines;
 import java.time.Instant;
 import java.util.Collection;
@@ -12,7 +12,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,20 +31,26 @@ public class InstanceReportRepository {
     private final StringRedisTemplate redis;
     private final JsonMapper jsonMapper;
 
-    public InstanceReports find(
-            Collection<ServiceEnvironment> services, Collection<FlowEnvironment> flows, Instant now) {
+    public InstanceReports find(Collection<ServiceEnvironment> services, Collection<WatchedStage> stages, Instant now) {
+        // One command for each flow, because in a cluster each flow can be on another node.
+        Collection<List<WatchedStage>> byFlow = stages.stream()
+                .distinct()
+                .collect(Collectors.groupingBy(WatchedStage::flow))
+                .values();
         List<Object> answers = RedisPipelines.ask(redis, commands -> {
             services.forEach(
                     service -> commands.hashCommands().hVals(RedisPipelines.bytes(SdkInstanceRepository.key(service))));
-            flows.forEach(
-                    flow -> commands.hashCommands().hGetAll(RedisPipelines.bytes(InstanceStateRepository.key(flow))));
+            byFlow.forEach(ofFlow -> commands.stringCommands()
+                    .mGet(ofFlow.stream()
+                            .map(stage -> RedisPipelines.bytes(InstanceStateRepository.key(stage)))
+                            .toArray(byte[][]::new)));
         });
         Iterator<Object> next = answers.iterator();
         Map<ServiceEnvironment, List<SdkInstance>> connected = services.stream()
                 .collect(Collectors.toMap(service -> service, service -> toConnected(next.next(), now)));
-        Map<FlowEnvironment, Map<UUID, Instant>> lastRequests =
-                flows.stream().collect(Collectors.toMap(flow -> flow, flow -> toTimes(next.next())));
-        log.debug("Read the instances of {} services and the requests of {} flows", services.size(), flows.size());
+        Map<WatchedStage, Instant> lastRequests = new HashMap<>();
+        byFlow.forEach(ofFlow -> lastRequests.putAll(InstanceStateRepository.toTimes(ofFlow, toTexts(next.next()))));
+        log.debug("Read the instances of {} services and the requests of {} flows", services.size(), byFlow.size());
         return new InstanceReports(connected, findStates(connected), lastRequests);
     }
 
@@ -92,11 +97,8 @@ public class InstanceReportRepository {
                         .toList();
     }
 
-    private static Map<UUID, Instant> toTimes(Object answer) {
-        return ((Map<?, ?>) answer)
-                .entrySet().stream()
-                        .collect(Collectors.toMap(
-                                entry -> UUID.fromString((String) entry.getKey()),
-                                entry -> Instant.parse((String) entry.getValue())));
+    @SuppressWarnings("unchecked") // MGET answers with a list, and the template reads each entry as text.
+    private static List<String> toTexts(Object answer) {
+        return (List<String>) answer;
     }
 }
