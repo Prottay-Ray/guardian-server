@@ -23,7 +23,7 @@
 
 **guardian-server is where your team keeps the rules of Guardian: it stores them, decides who may change them, and gives them to the services that enforce them.**
 
-Guardian makes sure that requests reach your backend services in the right order, for example that nobody confirms a booking before paying for it.
+Guardian checks each request to your backend services against what really happened before it, for example that a booking was made, and that the amount paid is its price.
 
 > **New to Guardian? Start with [guardian](https://github.com/Prottay-Ray/guardian).** It starts the server, the console and an example with one command. This repository is for people who run the server themselves or work on it.
 
