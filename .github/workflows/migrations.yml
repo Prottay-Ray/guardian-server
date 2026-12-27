@@ -7,12 +7,20 @@ on:
   push:
     branches: [main]
     paths: ["src/main/resources/db/migration/**", "scripts/test-previous-release.sh"]
+  # From release.yml.
+  workflow_call:
+    inputs:
+      fresh:
+        description: Take nothing from a cache, because another run could have put something into it
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A fixed name, because "github.workflow" is the name of the release when that calls this.
+  group: migrations-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,5 +37,5 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+          cache: ${{ !inputs.fresh && 'gradle' || '' }}
       - run: ./scripts/test-previous-release.sh

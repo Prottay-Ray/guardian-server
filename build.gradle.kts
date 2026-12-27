@@ -139,8 +139,30 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing", "-Werror"))
 }
 
+// CI runs the tests in parts at the same time, with -PtestPart=1/2 and so on. Each of these lists is a part, and the last
+// part has every test that no list matches. So a new test always runs, whatever its name is.
+val testParts =
+    listOf(
+        listOf(
+            "*.integration.*MigrationTest",
+            "*.integration.OutageTest",
+            "*.integration.PasswordEmailTest",
+            "*.integration.RolloutTest",
+            "*.integration.SeveralInstancesTest",
+            "*.integration.Sso*Test",
+            "*.integration.Version*Test",
+        ),
+    )
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    providers.gradleProperty("testPart").orNull?.let { chosen ->
+        val total = testParts.size + 1
+        val part = (1..total).find { chosen == "$it/$total" }
+        requireNotNull(part) { "There are $total parts of the tests, so testPart cannot be $chosen" }
+        testParts.take(part - 1).flatten().forEach { filter.excludeTestsMatching(it) }
+        testParts.getOrNull(part - 1)?.forEach { filter.includeTestsMatching(it) }
+    }
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 3).coerceIn(1, 3)
     testLogging {
         events("failed")

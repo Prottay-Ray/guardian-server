@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Builds the image of a release for amd64 and arm64 and pushes it, for example
-#   release-image.sh v1.0.0 ghcr.io/prottay-ray/guardian-server
-# pushes 1.0.0 and 1.0. There is no "latest", because nobody should update by accident. A version that exists
-# already is refused, because it never changes. BUILDX_BUILDER can name a builder to use instead of a new one.
-# FIRST_RELEASE=true is for an image that has never been published.
+#   release-image.sh v1.2.3 ghcr.io/prottay-ray/<name>
+# pushes 1.2.3 and 1.2, and v1.2.3-rc.1 pushes only 1.2.3-rc.1. There is no "latest", because nobody should update by
+# accident. A version that exists already is refused, because it never changes.
+# BUILDX_BUILDER can name a builder to use instead of a new one.
+# guardian-server and guardian-console have the same file. test-release-image.sh tests it.
 set -euo pipefail
 
 fail() {
@@ -11,26 +12,53 @@ fail() {
   exit 1
 }
 
+# "Not found" has to be said clearly. A registry that is down or refuses to answer must not look like it.
+exists() {
+  local answer
+  if answer="$(docker buildx imagetools inspect "$1" 2>&1)"; then
+    return 0
+  fi
+  [[ "$answer" == *": not found" ]] ||
+    fail "Nobody knows whether $1 exists already. The registry says: ${answer##*$'\n'}"
+  return 1
+}
+
 tag="${1:-}"
 image="${2:-}"
 [[ -n "$image" ]] || fail "Usage: release-image.sh <tag> <image>"
-[[ "$tag" =~ ^v([0-9]+\.[0-9]+)\.[0-9]+$ ]] || fail "\"$tag\" is no tag such as v1.0.0"
+number='(0|[1-9][0-9]*)'
+[[ "$tag" =~ ^v($number\.$number)\.$number(-rc\.[1-9][0-9]*)?$ ]] ||
+  fail "\"$tag\" is no tag such as v1.0.0 or v1.0.0-rc.1"
 version="${tag#v}"
 minor="${BASH_REMATCH[1]}"
+patch="${BASH_REMATCH[4]}"
+candidate="${BASH_REMATCH[5]}"
 
 cd "$(dirname "$0")/../.."
 revision="$(git rev-parse HEAD)"
 [[ -z "$(git status --porcelain)" ]] || fail "There are changes that are not committed, so nobody could build this again"
 
-# "Not found" has to be said clearly. A registry that is down or refuses to answer must not look like it.
-if answer="$(docker buildx imagetools inspect "$image:$version" 2>&1)"; then
+if exists "$image:$version"; then
   fail "$image:$version exists already, and a released version never changes. Choose a new version"
-elif [[ "$answer" == *"403 Forbidden"* ]]; then
-  # ghcr.io says this about an image that was never published, but also when it only refuses to answer.
-  [[ "${FIRST_RELEASE:-false}" == true ]] ||
-    fail "The registry does not let anybody look for $image:$version. If the image has never been published, start again with first_release"
-elif [[ "$answer" != *": not found" ]]; then
-  fail "Nobody knows whether $image:$version exists already. The registry says: ${answer##*$'\n'}"
+fi
+
+tags=(--tag "$image:$version")
+if [[ -n "$candidate" ]]; then
+  also="It is a release candidate for testing, so \`$minor\` does not lead to it."
+elif ! exists "$image:$minor"; then
+  tags+=(--tag "$image:$minor")
+  also="Also as \`$image:$minor\`."
+else
+  # A fix for an old version can come after a newer one.
+  newest="$(docker buildx imagetools inspect "$image:$minor" --format '{{json .Image}}' |
+    jq --raw-output 'first(.. | objects | .Labels? // empty | ."org.opencontainers.image.version" // empty)')"
+  [[ "$newest" =~ ^${minor//./\\.}\.$number$ ]] || fail "$image:$minor does not say which version it is, but \"$newest\""
+  if ((patch > BASH_REMATCH[1])); then
+    tags+=(--tag "$image:$minor")
+    also="Also as \`$image:$minor\`, which was $newest before."
+  else
+    also="\`$image:$minor\` stays at $newest, because that is newer."
+  fi
 fi
 
 work="$(mktemp -d)"
@@ -51,8 +79,7 @@ docker buildx build \
   --label org.opencontainers.image.revision="$revision" \
   --sbom=true \
   --provenance=mode=max \
-  --tag "$image:$version" \
-  --tag "$image:$minor" \
+  "${tags[@]}" \
   --metadata-file "$work/metadata.json" \
   --push \
   .
@@ -62,9 +89,9 @@ digest="$(jq --raw-output '."containerimage.digest"' "$work/metadata.json")"
 tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" <<END
 ### $image:$version
 
-Also as \`$image:$minor\`, for linux/amd64 and linux/arm64, from commit $revision.
+\`\`\`
+docker pull $image:$version@$digest
+\`\`\`
 
-\`\`\`
-$image:$version@$digest
-\`\`\`
+For linux/amd64 and linux/arm64, from commit $revision. $also
 END

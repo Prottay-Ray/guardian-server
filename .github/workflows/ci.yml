@@ -4,36 +4,76 @@ on:
   pull_request:
   push:
     branches: [main]
+  # From release.yml, so that a release checks the same.
+  workflow_call:
+    inputs:
+      fresh:
+        description: Take nothing from a cache, because another run could have put something into it
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A fixed name, because "github.workflow" is the name of the release when that calls this.
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
+  code:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check that all links between documents lead somewhere
+        run: python3 .github/check_links.py
+      - name: Check the scripts
+        run: shellcheck .github/scripts/*.sh docker/*.sh scripts/*.sh
+      - name: Check the workflows
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
-      - name: Check that all links between documents lead somewhere
-        run: python3 .github/check_links.py
-      - run: ./gradlew build
-      - name: Keep the test reports of a failed build
+          cache: ${{ !inputs.fresh && 'gradle' || '' }}
+      - name: Compile everything and check the code, without the tests
+        run: ./gradlew build --exclude-task test
+      - name: Keep the reports of a failed check
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reports
+          name: reports-code
+          path: build/reports
+          retention-days: 7
+
+  test:
+    # By far the slowest check, so several jobs share it. build.gradle.kts says which tests are in which part.
+    name: test (${{ matrix.part }} of ${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: ${{ !inputs.fresh && 'gradle' || '' }}
+      - run: ./gradlew test -PtestPart=${{ matrix.part }}/${{ strategy.job-total }}
+      - name: Keep the reports of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-test-${{ matrix.part }}
           path: build/reports
           retention-days: 7
 
@@ -44,7 +84,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build --tag guardian-server .
+      # With a version, as a release builds it.
+      - run: docker build --build-arg VERSION=1.0.0-rc.1 --tag guardian-server .
       - name: Check that the image starts, is healthy and stops cleanly
         run: ./docker/smoke-test.sh guardian-server
       - name: Look for known vulnerabilities in the image, as far as there is a fix
@@ -54,3 +95,29 @@ jobs:
           only-fixed: true
           severity-cutoff: high
           output-format: table
+
+  release-script:
+    name: release script
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish small images to a registry in this job
+        run: .github/scripts/test-release-image.sh
+
+  # The rules for main ask only for this one, so they stay the same when a job above gets another name.
+  all-checks:
+    name: all checks
+    if: always()
+    needs: [code, test, image, release-script]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check that every job was successful
+        run: |
+          echo "$RESULTS"
+          jq --exit-status 'all(.[]; .result == "success")' <<<"$RESULTS" >/dev/null
+        env:
+          RESULTS: ${{ toJSON(needs) }}

@@ -58,11 +58,32 @@ Then pass the file to Gradle:
 ./gradlew --init-script /tmp/guardian.init.gradle build
 ```
 
-CI also checks with `python3 .github/check_links.py` that every link between documents leads to a file and a heading. It builds the image and runs `docker/smoke-test.sh`, which starts it without root and with a read-only file system, waits until it is healthy, and stops it.
+## What runs on GitHub
+
+| When | What | Publishes |
+|---|---|---|
+| Pull request, and push to `main` | All checks above, the links between documents, the scripts, the workflows and the image. The previous release on the new schema, when a migration changed | Nothing |
+| Every Monday | Known vulnerabilities, and code scanning | Nothing |
+| Tag such as `v1.2.3` or `v1.2.3-rc.1` | All checks, then the release | Yes |
+
+- **A new job** in [ci.yml](.github/workflows/ci.yml) also goes into the `needs` of `all checks`, because the rules for `main` ask only for that one.
+- **The tests run in two parts** at the same time, because they take most of the time. `testParts` in `build.gradle.kts` lists the first part, and the last part has every test that is not in the list, so a new test always runs. Compare the times of the two jobs now and then, and move some tests when one takes much longer. `./gradlew test -PtestPart=1/2` runs one part. A third part is a new list there and a new number in `ci.yml`; Gradle refuses to run when the two do not match.
+- **One test process per job:** the computers of GitHub have two processors, and two processes took longer there than one.
+- **The image** is started by `docker/smoke-test.sh` without root and with a read-only file system. The script waits until it is healthy, and stops it.
+- **The links** are checked by `python3 .github/check_links.py`.
+- **Code scanning** skips itself while the repository is private.
 
 ## Releases
 
-[Releasing Guardian](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) has the steps. Only the owner starts the workflow *Release*. It publishes the image, after all checks and the consent of the owner. `.github/scripts/release-image.sh` does the work, and never replaces a version that exists.
+**Pushing a tag `v*` publishes**, so only the owner does it, as [Releasing Guardian](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) says. [release.yml](.github/workflows/release.yml) then runs all checks without any cache, pushes the image and creates the release on GitHub. A candidate such as `v1.2.3-rc.1` gets only its full version, and `v1.2.3` also `1.2`. A version that exists is never replaced.
+
+When you change `.github/scripts/release-image.sh`, run its test. It needs Docker, and uses a registry on your computer:
+
+```bash
+.github/scripts/test-release-image.sh
+```
+
+guardian-console has the same two files. `.github/release_notes.py` comes from guardian, so change it there.
 
 ## Dependencies
 
@@ -197,7 +218,7 @@ During an update, the previous release and the new one run at the same time, and
 - **Add first, remove in a later release.** A release adds a table, a column or a value, and still works without it. Only a later release removes what the one before it no longer uses. To rename something, add the new one, write both, and remove the old one in the next release.
 - A new column can be null or has a default, because the previous release does not fill it. A new constraint is `NOT VALID` and accepts what the previous release writes.
 - `MigrationRulesTest` refuses statements that take something away. If one is safe nevertheless, write the reason in the line before it, as `-- Safe for the previous release: …`.
-- `scripts/test-previous-release.sh` runs the tests of the previous release on the new schema. CI does it when a migration changes. Until the first release, it uses the state before the newest migration.
+- `scripts/test-previous-release.sh` runs the tests of the previous release on the new schema. CI does it when a migration changes. Until the first release, it uses the state before the newest migration. A release candidate does not count as a release.
 - The previous release reads what the new one stored. An enum that it does not know makes it fail. So a release first learns to read a new value, and the next one writes it. Only the actions of the audit log are free: a release leaves out those that it does not know.
 - The secrets of credentials are the one exception. They are written as `v2` without a release that only reads them, because no release ever had `v1` alone.
 - The same goes for keys and values in Redis. When the form of a value changes, give the key a new name.
