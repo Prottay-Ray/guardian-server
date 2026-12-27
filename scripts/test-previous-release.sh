@@ -5,7 +5,8 @@ set -eu
 
 cd "$(git rev-parse --show-toplevel)"
 migrations=src/main/resources/db/migration
-previous=${1:-$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)}
+# Not a release candidate, because nobody uses one in production. HEAD^, because a release has its own tag already.
+previous=${1:-$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-rc.*' HEAD^ 2>/dev/null || true)}
 # Until the first release, the state before the newest migration takes its place.
 [ -n "$previous" ] || previous="$(git log -1 --format=%H --diff-filter=A -- "$migrations")^"
 
