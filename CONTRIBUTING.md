@@ -67,7 +67,7 @@ Then pass the file to Gradle:
 | Tag such as `v1.2.3` or `v1.2.3-rc.1` | All checks, then the release | Yes |
 
 - **A new job** in [ci.yml](.github/workflows/ci.yml) also goes into the `needs` of `all checks`, because the rules for `main` ask only for that one.
-- **The tests run in two parts** at the same time, because they take most of the time. `testParts` in `build.gradle.kts` lists the first part, and the last part has every test that is not in the list, so a new test always runs. Compare the times of the two jobs now and then, and move some tests when one takes much longer. `./gradlew test -PtestPart=1/2` runs one part. A third part is a new list there and a new number in `ci.yml`; Gradle refuses to run when the two do not match.
+- **The tests run in three parts** at the same time, because they take most of the time. `testParts` in `build.gradle.kts` lists all but the last part, which has every test that is in no list. So a new test always runs. Compare the times of the three jobs now and then, and move some tests when one takes much longer. `./gradlew test -PtestPart=1/3` runs one part. For a fourth part, add a list there and a number in `ci.yml`; Gradle refuses to run when the two do not match.
 - **One test process per job:** the computers of GitHub have two processors, and two processes took longer there than one.
 - **The image** is started by `docker/smoke-test.sh` without root and with a read-only file system. The script waits until it is healthy, and stops it.
 - **The links** are checked by `python3 .github/check_links.py`.
