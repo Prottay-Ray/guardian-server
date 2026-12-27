@@ -36,7 +36,7 @@ The first release will be 1.0.0.
 - A warning when a service only monitors a flow that should block, by its own configuration, also in the list of what uses the service
 - Whether instances that cannot use a version go on with an older one, or refuse requests now, for each flow in the list
 - A warning before publishing when another flow already checks a request of the version, with its project, its mode and whom to ask
-- A master key that is easy to guess stops the server at the start, with a message that says how to create one
+- A master key that is easy to guess, also one that is readable text, stops the server at the start, with a message that says how to create one
 - Refused requests of SDKs cannot fill the log
 - Answers in time also when all applications start at once, for example after an outage
 - Small downloads for SDKs: compressed, and only with what the service needs. A service with 200 flows starts with 67 KB

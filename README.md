@@ -502,7 +502,7 @@ The master key encrypts the secrets of all credentials, and nothing else. To rep
 3. Call `POST /api/v1/master-keys/re-encrypt` as an administrator. It encrypts all secrets again with the new key. The secrets stay the same, so services notice nothing.
 4. `GET /api/v1/master-keys` shows how many credentials still use each key. When `removable` is `true` for the old one, remove `GUARDIAN_MASTER_KEY` and restart.
 
-The server does not start with a key that somebody could guess, such as one that repeats a few bytes or counts, or with the same key under two IDs. The message says how to create one.
+The server does not start with a key that somebody could guess, such as one that repeats a few bytes, counts or is readable text, or with the same key under two IDs. The message says how to create one.
 
 The next key is then `GUARDIAN_SECRETS_KEYS_K3`. An ID has lower case letters and digits, and is never used for another key.
 

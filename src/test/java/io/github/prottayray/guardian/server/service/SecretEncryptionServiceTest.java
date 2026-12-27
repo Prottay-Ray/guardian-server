@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.prottayray.guardian.server.entity.ServiceCredential;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SecretEncryptionServiceTest {
 
@@ -89,7 +92,9 @@ class SecretEncryptionServiceTest {
             countingDown[index] = (byte) (7 - 3 * index);
             fewDifferent[index] = (byte) (index * index % 15);
         }
-        for (byte[] weak : List.of(new byte[32], counting, countingDown, fewDifferent)) {
+        byte[] text = "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.US_ASCII);
+        byte[] limitsOfText = " ~Correct horse battery staple!?".getBytes(StandardCharsets.US_ASCII);
+        for (byte[] weak : List.of(new byte[32], counting, countingDown, fewDifferent, text, limitsOfText)) {
             String encoded = Base64.getEncoder().encodeToString(weak);
             assertThatThrownBy(() -> encryptionWith("k1", Map.of("k1", encoded)))
                     .hasMessageContaining("Master key k1 is not random")
@@ -98,6 +103,19 @@ class SecretEncryptionServiceTest {
         }
         assertThatThrownBy(() -> encryptionWith("k2", Map.of("k1", KEY_1, "k2", KEY_1)))
                 .hasMessageContaining("Two master keys are the same");
+    }
+
+    // A random key also has some bytes that are text, but hardly ever only such ones.
+    @ParameterizedTest
+    @ValueSource(ints = {0x1F, 0x7F, 0x80, 0xFF})
+    void whenOneByteOfMasterKeyIsNoText_thenKeyIsAccepted(int other) {
+        for (int position : List.of(0, 31)) {
+            byte[] key = "0123456789abcdefghijklmnopqrstuv".getBytes(StandardCharsets.US_ASCII);
+            key[position] = (byte) other;
+            String encoded = Base64.getEncoder().encodeToString(key);
+
+            assertThatCode(() -> encryptionWith("k1", Map.of("k1", encoded))).doesNotThrowAnyException();
+        }
     }
 
     private static SecretEncryptionService encryptionWith(String activeKeyId, Map<String, String> keys) {

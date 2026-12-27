@@ -87,12 +87,15 @@ public class MasterKeyRing {
         return new SecretKeySpec(key, "AES");
     }
 
-    // The same rule as in guardian-java-sdk. Examples and tests often repeat one byte, or count.
+    // The same rules as in guardian-java-sdk. Examples and tests often repeat one byte, count, or are readable text.
     private static boolean isRandom(byte[] key) {
         IntStream positions = IntStream.range(0, key.length);
         boolean isSequence = IntStream.range(1, key.length)
                 .allMatch(index -> (byte) (key[index] - key[index - 1]) == (byte) (key[1] - key[0]));
-        return !isSequence && positions.map(index -> key[index]).distinct().count() >= LEAST_DIFFERENT_BYTES;
+        boolean isText = IntStream.range(0, key.length).allMatch(index -> key[index] >= ' ' && key[index] <= '~');
+        return !isSequence
+                && !isText
+                && positions.map(index -> key[index]).distinct().count() >= LEAST_DIFFERENT_BYTES;
     }
 
     // Otherwise somebody would believe that they had replaced a key.
