@@ -46,7 +46,17 @@ The build fails when any of these reports a problem:
 
 Fix findings rather than suppressing them. A suppression needs a comment with its reason.
 
-To build into another folder, for example while a server started with `bootRun` uses `build/`, pass an init script that sets `layout.buildDirectory`.
+To build into another folder, for example while a server started with `bootRun` uses `build/`, write this to a file such as `/tmp/guardian.init.gradle`:
+
+```groovy
+allprojects { layout.buildDirectory = file("/tmp/guardian-build") }
+```
+
+Then pass the file to Gradle:
+
+```bash
+./gradlew --init-script /tmp/guardian.init.gradle build
+```
 
 CI also builds the image and runs `docker/smoke-test.sh`, which starts it without root and with a read-only file system, waits until it is healthy, and stops it.
 
