@@ -39,7 +39,7 @@ The build fails when any of these reports a problem:
 | Check | Enforces | Rules |
 |---|---|---|
 | Spotless | Formatting and unused imports | palantir-java-format |
-| Checkstyle | Naming, size, complexity, magic numbers | `config/checkstyle/checkstyle.xml` |
+| Checkstyle | Naming, size, complexity, magic numbers, the form of comments | `config/checkstyle/checkstyle.xml` |
 | PMD | Code smells and likely bugs | `config/pmd/ruleset.xml` |
 | ArchUnit | Package contents, dependencies and test names | `ArchitectureTest`, `TestNamingTest` |
 | `javac` | Compiler warnings | `-Xlint:all -Werror` |
@@ -57,6 +57,10 @@ Then pass the file to Gradle:
 ```bash
 ./gradlew --init-script /tmp/guardian.init.gradle build
 ```
+
+## Comments
+
+Write a comment only where it says what the code cannot: a reason, a danger, a rule from outside, or a formula. A comment that repeats a name, a type or the next line goes, and so does one about how the code was before; often a better name makes it unnecessary. One line is `// …`, several lines are `/* … */`, and there is no Javadoc.
 
 ## What runs on GitHub
 

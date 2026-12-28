@@ -17,6 +17,10 @@
         <property name="max" value="250"/>
     </module>
 
+    <module name="RegexpMultiline">
+        <property name="format" value="^[ \t]*//.*\n[ \t]*//"/>
+        <property name="message" value="Write a comment of several lines as /* … */"/>
+    </module>
     <module name="TreeWalker">
         <module name="SuppressWarningsHolder"/>
         <module name="PackageName">
