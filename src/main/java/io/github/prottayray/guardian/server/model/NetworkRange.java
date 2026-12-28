@@ -16,7 +16,8 @@ public record NetworkRange(InetAddress firstAddress, int prefixLength) {
 
     private static final String IPV4_PART = "(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
     private static final Pattern IPV4 = Pattern.compile(IPV4_PART + "(\\." + IPV4_PART + "){3}");
-    private static final Pattern IPV6 = Pattern.compile("[0-9a-fA-F:.]*:[0-9a-fA-F:.]*");
+    // Only the second part can have more colons. Otherwise the time would grow with the square of their number.
+    private static final Pattern IPV6 = Pattern.compile("[0-9a-fA-F.]*:[0-9a-fA-F:.]*");
     private static final Pattern ZEROS = Pattern.compile("(^|:)0(:0)+(:|$)");
     private static final Pattern PREFIX_LENGTH = Pattern.compile("[0-9]{1,3}");
     private static final int IPV4_BITS = 32;

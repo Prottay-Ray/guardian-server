@@ -2,7 +2,9 @@ package io.github.prottayray.guardian.server.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -57,6 +59,14 @@ class NetworkRangeTest {
             })
     void whenTextIsNoRange_thenItIsRejected(String text) {
         assertThatThrownBy(() -> NetworkRange.of(text)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void whenTextHasVeryManyColons_thenItIsRejectedAtOnce() {
+        String text = ":".repeat(200_000) + "x";
+
+        assertThat(assertTimeoutPreemptively(Duration.ofSeconds(2), () -> NetworkRange.parseAddress(text)))
+                .isEmpty();
     }
 
     @ParameterizedTest
