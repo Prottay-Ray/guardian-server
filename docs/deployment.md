@@ -72,7 +72,17 @@ A server that has just started is up to ten times slower, until Java has compile
 
 When more requests arrive than a server can answer, those of SDKs that already waited 2 seconds get 429 `SERVER_BUSY` at once, and the SDK tries again. Otherwise the server would work for applications that gave up waiting, and hardly any would get an answer. Requests of the console are never refused for this reason. `guardian_sdk_overload_total` counts the refusals: when it grows for longer than a restart takes, add CPUs or servers.
 
-A published version is no such moment, because instances notice it at different times within 30 seconds, and use it after 60. One server with 2 CPUs loads it for about 200 instances a second.
+A published version is no such moment, because instances notice it at different times within 30 seconds. One server with 2 CPUs loads it for about 200 instances a second.
+
+While the version [waits](api.md#a-version-that-waits), each instance that can use it asks every 3 to 5 seconds, for 5 minutes at most. So all of them use it within about 5 seconds after its start. When it waited for longer, that takes up to 30 seconds, and so does a change of the mode, switching a flow on or off, and going back to an earlier version.
+
+| 200 instances of one service | Requests a second |
+|---|---|
+| Nothing changes | 7 |
+| A version waits | 57 |
+| The first seconds after its start | 80 |
+
+One CPU answers 400 a second easily, as the first table shows. The number grows with the instances of all services in the flow, so plan for it when these are more than a thousand.
 
 What one instance loads, for a service with flows of five stages, one of them in another service:
 

@@ -39,12 +39,12 @@ Guardian knows from the requests of the SDKs which instances of a service are ru
 | `GET /api/v1/flows/{flowId}/environments/{environmentId}/publication-check?versionId=` | What could connected instances not do with this version, and which other flow already checks one of its requests? | Everyone who can see the flow |
 
 - An instance is connected when it asked for the settings in the last 90 seconds. An SDK asks at least every 30 seconds.
-- An instance has a change when it confirms it with its next request. So it is counted up to 30 seconds later than it really has it.
+- An instance has a change when it confirms it with its next request, which it sends within a second. It notices the start of a version within about 5 seconds, and other changes within 30. When the version waited for longer than 5 minutes, its start takes up to 30 seconds too.
 - A new version [waits](api.md#a-version-that-waits) until all connected instances have it. For each service, the rollout says in `settings` how many are ready, how many are missing and why:
 
   | Reason | Meaning |
   |---|---|
-  | `NOT_CONFIRMED` | The instance does not have the version yet. That is normal for up to a minute |
+  | `NOT_CONFIRMED` | The instance does not have the version yet. That is normal for about 30 seconds |
   | `NOT_REPORTED` | It has the version and did not say yet whether it can use it |
   | `SERVER_STORAGE_MISSING` | Its stages in the version need server-side storage, and it has none |
   | Any other | The problem that the instance reported, such as `RULE_UNKNOWN` for an SDK that is too old |

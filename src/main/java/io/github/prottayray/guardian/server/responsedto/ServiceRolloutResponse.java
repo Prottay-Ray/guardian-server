@@ -13,7 +13,7 @@ public record ServiceRolloutResponse(
 
         @Schema(
                 description =
-                        "How many of them have the version, the mode and the switch of the setting. An instance confirms a change with its next request, up to 30 seconds after it received it")
+                        "How many of them have the version, the mode and the switch of the setting. An instance notices the start of a version within about 5 seconds, or 30 when it waited for longer than 5 minutes, and any other change within 30. It confirms it about a second later")
         int updatedInstances,
 
         @Schema(
