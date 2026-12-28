@@ -668,7 +668,7 @@
       }
     },
     {
-      "case": "Two versions that the instance cannot use. It goes on with an older one of the first flow, and has none of the second.",
+      "case": "Two versions that the instance cannot use. It goes on with an older one of the first flow, which it reports too, and has none of the second.",
       "request": {
         "serverSideStorage": "REDIS",
         "versions": [
@@ -683,6 +683,12 @@
             "flowVersionId": "a0000000-0000-4000-8000-000000000003",
             "problem": "NOT_LOADED",
             "usesOlderVersion": false,
+            "unhandledStageKeys": [],
+            "matchedStageKeys": []
+          },
+          {
+            "flowVersionId": "a0000000-0000-4000-8000-000000000001",
+            "problem": null,
             "unhandledStageKeys": [],
             "matchedStageKeys": []
           }
