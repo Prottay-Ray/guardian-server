@@ -255,6 +255,7 @@ Apart from the lines of the audit log, log IDs only, and the address of a client
 
 - Test behaviour, including failures, concurrency and access rights. A fixed bug and a new constraint get a test that fails without the change.
 - Tests use a real PostgreSQL and Redis, both with TLS. Guardian is a user of Redis who has only the rights in `src/test/resources/redis/users.acl`. A new command or prefix of keys needs a right there and in [docs/configuration.md](docs/configuration.md#rights-in-redis). `redis` in `IntegrationTest` is for the tests themselves and can do everything.
+- Spring pauses the server of a test class that is not needed at the moment, and stops its connection to Redis. When all tests are done, such a server can write `Could not look for versions to start: … has been STOPPED`. A server that nobody paused finishes its work before Redis stops, and `SeveralInstancesTest` checks that.
 - The name of a test states a condition and an outcome: `whenAudienceIsTaken_thenSettingIsRejected`.
 - `hmac-vectors.json`, `path-examples.json`, `expression-examples.json`, `delivery-examples.json` and `flow-check-examples.json` are shared with the SDK, which tests against the same files. A new rule for expressions gets an example: in `refused` when the SDK has the same rule, and otherwise in `refusedOnlyByServer`.
 

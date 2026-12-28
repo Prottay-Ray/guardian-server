@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 import io.github.prottayray.guardian.server.GuardianServerApplication;
@@ -18,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
@@ -34,6 +37,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 // Two servers with one PostgreSQL and one Redis. Every client sends each request to the one that it did not use last,
@@ -56,6 +60,9 @@ class SeveralInstancesTest extends SsoIntegrationTest {
 
     @Autowired
     private AuditRetentionService retention;
+
+    @Autowired
+    private TransactionTemplate transaction;
 
     @BeforeEach
     void startSecond() {
@@ -87,8 +94,10 @@ class SeveralInstancesTest extends SsoIntegrationTest {
 
     @AfterAll
     static void stopSecond() {
-        second.close();
-        second = null;
+        if (second != null) {
+            second.close();
+            second = null;
+        }
     }
 
     @Override
@@ -262,6 +271,33 @@ class SeveralInstancesTest extends SsoIntegrationTest {
         assertThat(admin.get("/v3/api-docs").status()).isEqualTo(404);
         assertThat(admin.get("/swagger-ui.html").status()).isEqualTo(404);
         assertThat(output.getAll()).doesNotContain("HmacRequestStateCodec");
+    }
+
+    // It asks PostgreSQL first and Redis afterwards, so Redis has to be there until the round ends.
+    @Test
+    void whenServerStopsWhileItLooksForVersions_thenItFinishesWithRedis(CapturedOutput output) {
+        CompletableFuture<Void> stop = new CompletableFuture<>();
+
+        transaction.executeWithoutResult(status -> {
+            jdbc.sql("lock table flow_setting").update();
+            // Both servers look every two seconds.
+            await().atMost(Duration.ofSeconds(4)).until(() -> waitingForSettings() == 2);
+            CompletableFuture.runAsync(SeveralInstancesTest::stopSecond)
+                    .whenComplete((done, failure) -> stop.complete(done));
+            // Long enough for Redis to be stopped too early.
+            assertThatThrownBy(() -> stop.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+        });
+
+        stop.join();
+        assertThat(output.getAll())
+                .contains("Graceful shutdown complete")
+                .doesNotContain("Could not look for versions");
+    }
+
+    private int waitingForSettings() {
+        return jdbc.sql("select count(*) from pg_locks where relation = 'flow_setting'::regclass and not granted")
+                .query(Integer.class)
+                .single();
     }
 
     private static int portOfSecond() {
