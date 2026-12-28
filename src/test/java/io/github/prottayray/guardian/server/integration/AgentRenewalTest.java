@@ -25,7 +25,7 @@ class AgentRenewalTest extends FlowIntegrationTest {
     @Test
     void whenHourIsOver_thenProgramGetsNextTokenWithoutThePerson() {
         JsonNode first = program.connect(admin, Map.of("projectIds", List.of(MAIN), "readOnly", true));
-        jdbc.sql("update agent_token set access_expires_at = now()").update();
+        endNow("access_expires_at");
         assertThat(works(first)).isFalse();
 
         JsonNode second = program.refresh(first).json();
@@ -144,7 +144,7 @@ class AgentRenewalTest extends FlowIntegrationTest {
         JsonNode last = program.refresh(tokens).json();
         assertThat(last.path("expires_in").asInt()).isBetween(500, 600);
 
-        jdbc.sql("update agent_token set expires_at = now()").update();
+        endNow("expires_at");
 
         assertThat(works(last)).isFalse();
         assertInvalid(program.refresh(last));
@@ -191,6 +191,12 @@ class AgentRenewalTest extends FlowIntegrationTest {
                         .get("/mcp", Map.of("Authorization", "Bearer " + refresh))
                         .status())
                 .isEqualTo(401);
+    }
+
+    // A second ago, because the server has another clock, which only counts whole milliseconds.
+    private void endNow(String column) {
+        jdbc.sql("update agent_token set " + column + " = now() - interval '1 second'")
+                .update();
     }
 
     private boolean works(JsonNode tokens) {

@@ -85,7 +85,8 @@ class ServiceInUseTest extends FlowIntegrationTest {
     @Test
     void whenNoRunNeedsTheEarlierVersion_thenServiceCanGo() {
         long flowId = replaceVersionWithoutTheService();
-        jdbc.sql("update flow_version_delivery set kept_until = now()").update();
+        jdbc.sql("update flow_version_delivery set kept_until = now() - interval '1 second'")
+                .update();
         assertThat(deactivate().status()).isEqualTo(200);
         assertThat(admin.patch("/api/v1/services/" + serviceId, Map.of("status", "ACTIVE"))
                         .status())

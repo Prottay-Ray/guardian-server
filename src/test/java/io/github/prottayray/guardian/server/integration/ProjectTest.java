@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import tools.jackson.databind.JsonNode;
 class ProjectTest extends FlowIntegrationTest {
 
     private static final String PROJECTS = "/api/v1/projects";
+    private static final Duration MOVED_BACK = Duration.ofMinutes(1);
 
     @Test
     void whenManagerCreatesProject_thenTheyManageItAndOthersDoNotSeeIt() {
@@ -39,6 +41,7 @@ class ProjectTest extends FlowIntegrationTest {
         JsonNode empty = project("Payments");
         ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));
         JsonNode before = project("Main");
+        moveChangesBack();
         publish(version);
 
         JsonNode after = project("Main");
@@ -47,7 +50,8 @@ class ProjectTest extends FlowIntegrationTest {
         assertThat(after.path("memberCount").asInt()).isEqualTo(1);
         assertThat(lastActivity(before))
                 .isEqualTo(version.json().path("modifiedAt").asString());
-        assertThat(Instant.parse(lastActivity(after))).isAfter(Instant.parse(lastActivity(before)));
+        assertThat(Instant.parse(lastActivity(after)))
+                .isAfter(Instant.parse(lastActivity(before)).minus(MOVED_BACK));
         assertThat(empty.path("flowCount").asInt()).isZero();
         assertThat(lastActivity(empty)).isEqualTo(empty.path("modifiedAt").asString());
     }
@@ -176,6 +180,16 @@ class ProjectTest extends FlowIntegrationTest {
                 .filter(project -> name.equals(project.path("name").asString()))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    // A change has the time of the server, and a publication the one of PostgreSQL, which can be behind.
+    private void moveChangesBack() {
+        for (String table : List.of("project", "flow", "flow_version")) {
+            // Without the trigger that protects finalized versions.
+            jdbc.sql("do $$ begin set local session_replication_role = replica; update " + table
+                            + " set modified_at = modified_at - interval '" + MOVED_BACK + "'; end $$")
+                    .update();
+        }
     }
 
     private static String lastActivity(JsonNode project) {
