@@ -7,6 +7,8 @@ spring:
     password: ${GUARDIAN_DB_PASSWORD:guardian}
     # While PostgreSQL is down, a request gets its 503 after about 3 seconds instead of keeping a thread for 30.
     hikari:
+      # PostgreSQL would compile the query for the flows of an SDK each time, which takes longer than the query itself.
+      connection-init-sql: set jit = off
       connection-timeout: 3000
       validation-timeout: 1000
       # In seconds. The last one ends statements that get no answer. MigrationConfig and AuditEventRepository say what

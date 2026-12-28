@@ -222,6 +222,8 @@ A version starts when all connected instances have it and can use it. The column
 
 Each index costs time and space with every version and publication, so there is one only when a query needs it. They were compared with all statements that the tests send, on a database with 10,000 flows, 200,000 versions and 1.2 million stages. There, a service gets its flows in 7 ms.
 
+They were measured again with 1,000 flows of 50 versions, 200 instances, and 250 flows for each service. PostgreSQL reads what an instance needs in about 5 ms. The connections of the server switch its JIT compiler off, because that alone took 30 ms each time. Looking for versions that wait takes about 1 ms when none does, and 0.3 seconds when 1,000 do.
+
 These look superfluous, but are not:
 
 | Index | Why it stays |
