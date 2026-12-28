@@ -69,9 +69,11 @@ public class UserController {
     @PatchMapping("/{id}")
     @Operation(
             operationId = "updateUser",
-            summary = "Change the name, role or status of a user",
+            summary = "Change the name, email address, role or status of a user",
             description =
-                    "A change of role or status needs a recently confirmed password and ends the sessions of the user.")
+                    "A change of email address, role or status needs a recently confirmed password. It ends the "
+                            + "sessions, agent tokens and password links of the user. The password stays. "
+                            + "The address of a linked account follows the identity provider, so it is refused with `CONFLICT`.")
     @ApiErrors({
         ErrorCode.REAUTHENTICATION_REQUIRED,
         ErrorCode.LAST_ADMIN,

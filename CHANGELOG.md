@@ -54,6 +54,7 @@ The first release will be 1.0.0.
 - Tokens of coding agents for single flows. Such an agent finds nothing else in the project, and a person who can only open one flow can also use an agent for it
 - Single sign-on with OpenID Connect, with administrators from a group of the provider, and emergency accounts for when it is down
 - Accounts, access levels for projects and flows, and password links by email. The emails are readable in light and dark, on a phone, as plain text and in Outlook, and a name cannot put a link into them
+- Another email address for an account, by an administrator. Open sessions, agent tokens and password links end, and the password stays
 - Replacing the master key without new credentials for services, with a list of what still uses each key
 - TLS, a user with few rights and Sentinel for Redis, and a verified certificate for PostgreSQL
 - A container image that runs without root and with a read-only file system, with probes for liveness and readiness

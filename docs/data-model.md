@@ -163,7 +163,7 @@ erDiagram
 
 | Table | Meaning |
 |---|---|
-| `app_user` | An account. It is never deleted, only made inactive, so that the history keeps its names. `authentication_version` rises when the password, role or status changes, which ends all sessions. `issuer` and `subject` identify the person at the identity provider; such an account has no password. `emergency` marks an administrator who keeps a password while single sign-on is on |
+| `app_user` | An account. It is never deleted, only made inactive, so that the history keeps its names. `authentication_version` rises when the password, role or status changes, or an administrator changes the email address, which ends all sessions. `issuer` and `subject` identify the person at the identity provider; such an account has no password. `emergency` marks an administrator who keeps a password while single sign-on is on |
 | `project` | A group of flows |
 | `project_member` | Someone's level in a project, which covers all of its flows |
 | `flow_member` | Someone's level in a single flow. When there is also one for the project, the higher level counts |

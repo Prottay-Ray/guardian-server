@@ -3,7 +3,6 @@ package io.github.prottayray.guardian.server.entity;
 import io.github.prottayray.guardian.server.enums.UserRole;
 import io.github.prottayray.guardian.server.enums.UserStatus;
 import io.github.prottayray.guardian.server.model.UserAccess;
-import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -28,9 +27,7 @@ public class AppUser extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(updatable = false)
     private String email;
-
     private String displayName;
     private String passwordHash;
 
@@ -100,7 +97,12 @@ public class AppUser extends AuditableEntity {
         activate(newLink, null);
     }
 
-    public void rename(String newDisplayName) {
+    // Whoever has the old address can no longer use a link that was sent to it.
+    public void changeProfile(String newEmail, String newDisplayName) {
+        if (!newEmail.equals(email)) {
+            authenticationVersion++;
+        }
+        email = newEmail;
         displayName = newDisplayName;
     }
 

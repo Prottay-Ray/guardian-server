@@ -508,7 +508,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
         refused.put(
                 "UserService.update",
                 () -> userService.update(
-                        memberId, new UpdateUserRequest("x", null, UserStatus.INACTIVE, null), session));
+                        memberId, new UpdateUserRequest("x", null, null, UserStatus.INACTIVE, null), session));
         refused.put("UserService.recordLogin", () -> userService.recordLogin(memberId));
         refused.put(
                 "PasswordLinkDeliveryService.invite",

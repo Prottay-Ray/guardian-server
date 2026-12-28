@@ -275,24 +275,6 @@ class AuthenticationTest extends IntegrationTest {
     }
 
     @Test
-    void whenEmailIsChanged_thenRequestIsRefused() {
-        ApiClient admin = signedInAs("ADMIN");
-        long userId = createUser("member@guardian.test", "MEMBER");
-
-        ApiClient.Response refused = admin.patch(
-                "/api/v1/users/" + userId, Map.of("email", "other@guardian.test", "displayName", "Renamed"));
-
-        assertThat(refused.status()).isEqualTo(400);
-        assertThat(refused.json().path("errors").path(0).path("field").asString())
-                .isEqualTo("email");
-        assertThat(admin.get("/api/v1/users/" + userId)
-                        .json()
-                        .path("displayName")
-                        .asString())
-                .isNotEqualTo("Renamed");
-    }
-
-    @Test
     void whenAuthenticationIsNotRecent_thenPasswordLinkRequiresReauthentication() {
         ApiClient admin = signedInAs("ADMIN");
         long userId = invite(admin).userId();

@@ -131,7 +131,7 @@ Only Keycloak is tested. The hints for the others follow their documentation.
 
 What happens then:
 
-- Whoever signs in for the first time gets the account with the same verified email address. From then on the ID at the provider counts, not the address. When the address changes there, it changes in Guardian too.
+- Whoever signs in for the first time gets the account with the same verified email address. From then on the ID at the provider counts, not the address. When the address changes there, it changes in Guardian too, and administrators cannot change it in Guardian.
 - The password of an account ends with its first sign-in through the provider. Without an emergency account, administrators keep their passwords, and cannot use single sign-on yet.
 - People without an account are refused, unless `GUARDIAN_SSO_CREATE_ACCOUNTS` is on. So invite them first. No email is sent, because they do not need a password.
 - A new colleague who gets the address of somebody who left does not get their account. They are refused until the person who had it signs in with a new address, or somebody uses another address for the new colleague.
@@ -144,7 +144,7 @@ When somebody leaves, deactivate them at the provider. They cannot sign in any m
 - Their coding agents stop 7 days after their last sign-in.
 - To end everything at once, deactivate the account in Guardian too.
 
-If nobody can sign in any more, set `GUARDIAN_EMERGENCY_ADMIN_EMAIL` to an address without an account and `GUARDIAN_EMERGENCY_ADMIN_PASSWORD` to at least 12 characters, and restart. This creates another emergency account. Remove both variables afterwards.
+If nobody can sign in any more, set `GUARDIAN_EMERGENCY_ADMIN_EMAIL` to an address without an account and `GUARDIAN_EMERGENCY_ADMIN_PASSWORD` to at least 12 characters, and restart. This creates another emergency account. Remove both variables afterwards. Otherwise, the next start creates one more when somebody has changed the address of this one.
 
 ## Audit log
 

@@ -19,7 +19,7 @@ public interface LinkedUserRepository extends Repository<AppUser, Long> {
     @Query("select u from AppUser u where lower(u.email) = lower(:email)")
     Optional<AppUser> findByEmailForUpdate(String email);
 
-    // Only the provider can change an address, so entities cannot.
+    // Unlike a change by an administrator, this keeps the sessions of the person.
     @Modifying
     @Query("update AppUser u set u.email = :email where u.id = :id")
     void changeEmail(long id, String email);

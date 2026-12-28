@@ -43,7 +43,7 @@ After `REAUTHENTICATION_REQUIRED`, somebody whose account is `linked` goes to `/
 
 ### Passwords
 
-A password is set with a link. It works once. The link of an administrator is valid for 24 hours for a new account and for 30 minutes for a reset, and ends all earlier ones. A link that someone asks for with `forgot-password` is always valid for 30 minutes and leaves the others alone, because anyone who knows the address can ask for it. Setting a password, or a change of the role or status, ends all links of the account.
+A password is set with a link. It works once. The link of an administrator is valid for 24 hours for a new account and for 30 minutes for a reset, and ends all earlier ones. A link that someone asks for with `forgot-password` is always valid for 30 minutes and leaves the others alone, because anyone who knows the address can ask for it. Setting a password, or a change of the email address, role or status, ends all links of the account.
 
 An emailed link also needs the one-time code of 6 digits from the same email. The code expires with the link, and five wrong codes revoke both. A link that an administrator passes on has no code.
 
@@ -56,12 +56,13 @@ An emailed link also needs the one-time code of 6 digits from the same email. Th
 | `POST /api/v1/auth/set-password` | Sets the password |
 | `GET /api/v1/auth/options` | Says whether email is on. Works without signing in |
 
-- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another role or status of an account, a new administrator, creating, rotating or revoking a credential, a new token for a coding agent, letting one connect, the allowed networks of a service, and encrypting all secrets again. `POST /api/v1/auth/reauthenticate` confirms the password.
+- These changes need a password confirmation in the last few minutes, and otherwise return 403 `REAUTHENTICATION_REQUIRED`: a link for somebody else, another email address, role or status of an account, a new administrator, creating, rotating or revoking a credential, a new token for a coding agent, letting one connect, the allowed networks of a service, and encrypting all secrets again. `POST /api/v1/auth/reauthenticate` confirms the password.
 - `delivery` of a link is `EMAILED`, `EMAIL_DISABLED` or `EMAIL_FAILED`. In the last two cases the answer contains the `url` to pass on.
 - After adding a user, `passwordLink` is null when email is off.
 - Wrong passwords are limited in three ways, each for 15 minutes: 10 for one account from one address, 100 from one address for all accounts, and 500 for one account from everywhere. A whole /64 network of IPv6 counts as one address. So nobody can lock somebody else out from one address, also not the emergency account. Somebody with 50 addresses or more still can. `GUARDIAN_CONSOLE_NETWORKS` prevents that, because the sign-in then only answers your own networks. Without `GUARDIAN_TRUSTED_PROXIES`, everybody behind a proxy has the same address, and the limits work for all of them together.
 - `forgot-password` answers 202 for every address, so it does not reveal who has an account. An address gets three emails in 15 minutes at most. After that the answer is 429, also for an address without an account. When email is off, it answers 409 `EMAIL_DISABLED`.
-- Nobody can change the email address of an account in Guardian. With single sign-on, it follows the one at the provider.
+- An administrator can change the email address of an account with `PATCH /api/v1/users/{id}`, and people cannot change their own. The sessions, agent tokens and password links of the account end, and the password stays. Somebody who was invited needs a new link. The address of a `linked` account follows the identity provider, so this is refused with 409 `CONFLICT`.
+- When an invitation went to a wrong address and a stranger already accepted it, do not change the address, because the stranger knows the password. Deactivate that account, and invite the person again.
 
 ### Expressions
 

@@ -229,6 +229,18 @@ class PasswordEmailTest extends IntegrationTest {
     }
 
     @Test
+    void whenAddressWasCorrected_thenNewLinkGoesToTheNewOne() throws Exception {
+        long userId = createUser("ahsa@guardian.test", "MEMBER");
+        admin.patch("/api/v1/users/" + userId, Map.of("email", "asha@guardian.test"));
+
+        forgot("ahsa@guardian.test");
+        admin.post("/api/v1/users/" + userId + "/password-link", null);
+
+        assertThat(onlyEmail().getAllRecipients()[0]).hasToString("asha@guardian.test");
+        assertThat(linkIn(onlyEmail()).setPassword().status()).isEqualTo(204);
+    }
+
+    @Test
     void whenAccountIsUnknownOrInactive_thenAnswerIsTheSameAndNothingIsSent() throws Exception {
         long left = createUser("left@guardian.test", "MEMBER");
         admin.patch("/api/v1/users/" + left, Map.of("status", "INACTIVE"));
