@@ -263,10 +263,11 @@ The server checks these rules first and explains what is wrong. The database enf
 - Entries of the history are neither changed nor deleted.
 - `TRUNCATE` is refused for the tables of versions, of the history and of the audit log, also when it would only get there from another table.
 - An archived flow is switched off everywhere.
-- A setting only refers to a finalized version of its own flow.
+- A setting only refers to a finalized version of its own flow. The same goes for `previous_version_id` and `fallback_version_id` of its audiences.
 - A flow has one setting for the whole environment at most, and an audience belongs to one of its settings at most.
 - A setting is always for somebody: the whole environment or at least one audience.
 - Production and other protected environments are not divided into audiences.
+- The name of a service never changes.
 - The allowed networks of a service in an environment do not overlap, and none has bits set after its prefix.
 - Connectors only join stages of the same version.
 - A token of an agent has an end, and an entry of the audit log names a token exactly when an agent acted.

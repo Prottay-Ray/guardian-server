@@ -259,6 +259,37 @@ class SchemaMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenAudienceWouldFallBackToDraft_thenItIsRejected() {
+        finish(versionA);
+        jdbc.sql(setting(versionA, "{team-a}")).update();
+        long draft = insert("insert into flow_version (flow_id, version) values (%d, 2) returning id".formatted(flowA));
+        String update = "update flow_setting_audience set previous_version_id = %d, fallback_version_id = %d";
+        String insert = """
+                insert into flow_setting_audience (
+                  setting_id, flow_id, environment_id, audience_id, previous_version_id, fallback_version_id)
+                select setting_id, flow_id, environment_id, 'team-b', %d, %d from flow_setting_audience
+                """;
+
+        for (String sql : List.of(update, insert)) {
+            assertRejected(sql.formatted(draft, versionA), "only fall back to a finalized version");
+            assertRejected(sql.formatted(versionA, draft), "only fall back to a finalized version");
+        }
+
+        finish(draft);
+        assertThat(jdbc.sql(insert.formatted(draft, versionA)).update()).isEqualTo(1);
+        assertThat(jdbc.sql(update.formatted(versionA, draft)).update()).isEqualTo(2);
+    }
+
+    @Test
+    void whenServiceIsRenamed_thenItIsRejected() {
+        assertRejected("update service set name = 'other' where id = " + serviceId, "name of a service never changes");
+
+        assertThat(jdbc.sql("update service set name = name, description = 'Bookings', status = 'INACTIVE'")
+                        .update())
+                .isEqualTo(1);
+    }
+
+    @Test
     void whenHistoryIsChanged_thenItIsRejected() {
         finish(versionA);
         jdbc.sql("""
