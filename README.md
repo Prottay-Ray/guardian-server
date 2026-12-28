@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-    <img src="docs/images/banner-light.svg" alt="Guardian server. One place for all your flows. Decides who may change them, and delivers them to your services.">
+    <img src="docs/images/banner-light.svg" alt="Guardian server. One place for all your flows. Decides who may change them, and delivers them to your services. A new version waits, and starts when the booking, payment and ticket services all have it.">
   </picture>
 </h1>
 
