@@ -54,6 +54,14 @@ class RequestLoggingTest extends IntegrationTest {
     }
 
     @Test
+    void whenPathHasEncodedLineBreak_thenItStaysOnItsLine(CapturedOutput output) {
+        anonymous().get("/api/v1/unknown%0D%0Aforged-line");
+
+        assertThat(output).contains("GET /api/v1/unknown%0D%0Aforged-line -> ");
+        assertThat(output.getAll().lines()).noneMatch(line -> line.startsWith("forged-line"));
+    }
+
+    @Test
     void whenUsersSignInAndSetPasswords_thenPersonalDataAndSecretsAreNotLogged(CapturedOutput output) {
         ApiClient admin = signedInAs("ADMIN");
         anonymous().login("admin@guardian.test", "wrong-password-value");
