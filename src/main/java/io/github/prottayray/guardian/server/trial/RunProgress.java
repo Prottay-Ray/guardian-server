@@ -42,12 +42,10 @@ final class RunProgress {
     }
 
     static List<String> removedFrom(Map<String, Object> context, StageNode stage) {
-        List<String> whitelist = stage.contextWhitelist();
-        return whitelist == null
+        List<String> keys = stage.contextKeys();
+        return keys == null
                 ? List.of()
-                : context.keySet().stream()
-                        .filter(key -> !whitelist.contains(key))
-                        .toList();
+                : context.keySet().stream().filter(key -> !keys.contains(key)).toList();
     }
 
     RunState moveOn(@Nullable RunState before, StageNode stage, Map<String, Object> context, long now) {

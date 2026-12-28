@@ -19,7 +19,7 @@ public final class StageMapper {
                 .name(node.name())
                 .storagePolicy(node.storagePolicy())
                 .ttlMs(node.ttlMs())
-                .contextWhitelist(node.contextWhitelist())
+                .contextKeys(node.contextKeys())
                 .positionX(node.positionX())
                 .positionY(node.positionY())
                 .build();
@@ -39,7 +39,7 @@ public final class StageMapper {
                 stage.getName(),
                 stage.getStoragePolicy(),
                 stage.getTtlMs(),
-                stage.getContextWhitelist(),
+                stage.getContextKeys(),
                 stage.getPositionX(),
                 stage.getPositionY(),
                 toSpec(stage.getIdentifier()),

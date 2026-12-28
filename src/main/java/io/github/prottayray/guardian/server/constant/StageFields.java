@@ -7,7 +7,7 @@ public final class StageFields {
     public static final String SERVICE_ID = "serviceId";
     public static final String STORAGE_POLICY = "storagePolicy";
     public static final String TTL_MS = "ttlMs";
-    public static final String CONTEXT_WHITELIST = "contextWhitelist";
+    public static final String CONTEXT_KEYS = "contextKeys";
     public static final String POSITION = "position";
 
     public static final String IDENTIFIER = "identifier";

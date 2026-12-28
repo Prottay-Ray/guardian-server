@@ -253,6 +253,7 @@ class FlowImportTest extends FlowIntegrationTest {
                     "ttlMs": 1800000 | "ttlMs": "1800000" | file.stages[0].ttlMs is not a valid value
                     "ttlMs": 1800000 | "ttlMs": 1.5 | file.stages[0].ttlMs is not a valid value
                     "ttlMs": 1800000 | "ttlMs": 99999999999999999999 | file.stages[0].ttlMs is not a valid value
+                    "contextKeys": [ | "contextWhitelist": [ | file.stages[0].contextWhitelist is not a known field
                     "storagePolicy": "CLIENT" | "type": "API" | file.stages[0].type is not a known field
                     "storagePolicy": "CLIENT" | "storagePolicy": 0 | file.stages[0].storagePolicy is not a valid value
                     "resolutionPolicy": "INITIALIZE" | "resolutionPolicy": "START" | file.stages[0].identifier.resolutionPolicy is not a valid
@@ -260,7 +261,7 @@ class FlowImportTest extends FlowIntegrationTest {
                     "name": "Pay" | "name": " " | file.stages[1].name must not be blank
                     "service": "payment-service", | `` | file.stages[1].service must not be blank
                     "contextPropagationEnabled": true, | `` | file.contextPropagationEnabled must not be null
-                    "bookingId", "price" | "bookingId", null | file.stages[0].contextWhitelist[1]
+                    "bookingId", "price" | "bookingId", null | file.stages[0].contextKeys[1]
                     "toStageKey": "10000000-0000-4000-8000-000000000002" | "toStageKey": "pay" | file.connectors[0].toStageKey is not the key of a stage
                     "stageKey": "10000000-0000-4000-8000-000000000002" | "stageKey": "10000000-0000-4000-8000-000000000001" | file.stages[1].stageKey is the key of another stage
                     "name": "Pay", | "name": "Pay", "name": "Pay twice", | file is not valid JSON, or has the same field twice. See line 2

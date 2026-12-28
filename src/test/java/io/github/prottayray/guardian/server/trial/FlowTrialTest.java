@@ -286,7 +286,7 @@ class FlowTrialTest {
     }
 
     @Test
-    void whenWhitelistRemovesValues_thenTheyAreNamed() {
+    void whenContextKeysRemoveValues_thenTheyAreNamed() {
         StageNode start = new StageNode(
                 BOOK, 1L, null, StoragePolicy.CLIENT, 60_000L, List.of("id"), null, null, starting(BOOK_MATCHER), null);
         FlowGraph graph = new FlowGraph(true, false, List.of(start, paying(null)), List.of(new Connector(BOOK, PAY)));

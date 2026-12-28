@@ -72,7 +72,7 @@
                   ],
                   "description": "How long the next stage has time, in milliseconds. Leave it out for the last stage"
                 },
-                "contextWhitelist": {
+                "contextKeys": {
                   "type": [
                     "array",
                     "null"

@@ -169,7 +169,7 @@ class EditorSessionListTest extends FlowIntegrationTest {
     @Test
     void whenSessionExpires_thenItIsNotListedAndLeavesTheIndexOnTheNextWrite() {
         String expired = openNewFlow("Expired");
-        redis.delete("GUARDIAN:EDITOR:" + expired);
+        redis.delete("GUARDIAN:EDIT:" + expired);
         redis.opsForZSet().add(index, expired, Instant.now().minusSeconds(1).toEpochMilli());
         assertThat(listedIds()).isEmpty();
 
@@ -204,7 +204,7 @@ class EditorSessionListTest extends FlowIntegrationTest {
     }
 
     private void removeStoredField(String id, String hashField, String property) {
-        String key = "GUARDIAN:EDITOR:" + id;
+        String key = "GUARDIAN:EDIT:" + id;
         String json = redis.<String, String>opsForHash().get(key, hashField);
         String older = json.replaceFirst("\"" + property + "\":[^,]+,", "");
         assertThat(older).isNotEqualTo(json);

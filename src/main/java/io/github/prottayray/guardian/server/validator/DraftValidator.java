@@ -68,12 +68,11 @@ public final class DraftValidator {
                     StageFields.TTL_MS,
                     "The run has to be kept for some time. Set more than 0 milliseconds");
         }
-        if (stage.contextWhitelist() != null
-                && stage.contextWhitelist().stream().anyMatch(DraftValidator::isBlank)) {
+        if (stage.contextKeys() != null && stage.contextKeys().stream().anyMatch(DraftValidator::isBlank)) {
             issues.error(
                     IssueCode.INVALID_VALUE,
                     stage,
-                    StageFields.CONTEXT_WHITELIST,
+                    StageFields.CONTEXT_KEYS,
                     "The context to keep has an entry without a name. Remove it, or enter the name of a value in the "
                             + "context");
         }

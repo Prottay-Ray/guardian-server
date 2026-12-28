@@ -43,7 +43,7 @@ public record TriedStep(
 
         @Schema(description = "Null when there is no run") @Nullable TriedRun runAfter,
 
-        @Schema(description = "What the stage does not keep, because it is not in its contextWhitelist")
+        @Schema(description = "What the stage does not keep, because it is not in its contextKeys")
         List<String> removedFromContext) {
 
     @Override

@@ -152,7 +152,7 @@ class FlowExamplesTest {
                 null,
                 settings.storagePolicy(),
                 settings.ttlMs(),
-                settings.contextWhitelist(),
+                settings.contextKeys(),
                 null,
                 null,
                 identifier,

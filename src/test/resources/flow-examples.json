@@ -12,7 +12,7 @@
   ],
   "defaults": {
     "flow": {"contextPropagationEnabled": true},
-    "stage": {"service": "booking-service", "resolutionPolicy": "COOKIE_ONLY", "lookupParams": null, "indexParams": null, "storagePolicy": "CLIENT", "ttlMs": 1800000, "contextWhitelist": null, "delayMinMs": 0, "delayMaxMs": null, "repeatMin": 1, "repeatMax": 1, "requestValidator": null, "responseValidator": null},
+    "stage": {"service": "booking-service", "resolutionPolicy": "COOKIE_ONLY", "lookupParams": null, "indexParams": null, "storagePolicy": "CLIENT", "ttlMs": 1800000, "contextKeys": null, "delayMinMs": 0, "delayMaxMs": null, "repeatMin": 1, "repeatMax": 1, "requestValidator": null, "responseValidator": null},
     "step": {"afterMs": 0, "sendsCookie": true, "response": {"status": 200, "headers": [], "body": ""}, "stores": {}},
     "request": {"headers": [], "body": ""},
     "expected": {"stageKey": null, "blockedReason": null, "rule": null}
@@ -913,11 +913,11 @@
       ]
     },
     {
-      "name": "the whitelist removes everything else, also values of earlier stages",
+      "name": "the context keys remove everything else, also values of earlier stages",
       "flow": {
         "stages": [
           {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE"},
-          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "contextWhitelist": ["price", "unused"]},
+          {"stageKey": "edit", "requestMatcher": "request.method == 'POST' && request.path == '/edit'", "contextKeys": ["price", "unused"]},
           {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
         ],
         "connectors": [
@@ -931,10 +931,10 @@
       ]
     },
     {
-      "name": "an empty whitelist keeps nothing",
+      "name": "empty context keys keep nothing",
       "flow": {
         "stages": [
-          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "contextWhitelist": []},
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "resolutionPolicy": "INITIALIZE", "contextKeys": []},
           {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
         ],
         "connectors": [
@@ -1067,7 +1067,7 @@
       "name": "a response check reads the answer, the request and what was just stored",
       "flow": {
         "stages": [
-          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "responseValidator": "response.body.state == 'PAID' && request.body.id == context.id && response.headers['content-type'].startsWith('application/json')", "resolutionPolicy": "INITIALIZE", "contextWhitelist": []},
+          {"stageKey": "book", "requestMatcher": "request.method == 'POST' && request.path == '/book'", "responseValidator": "response.body.state == 'PAID' && request.body.id == context.id && response.headers['content-type'].startsWith('application/json')", "resolutionPolicy": "INITIALIZE", "contextKeys": []},
           {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'"}
         ],
         "connectors": [
@@ -1603,10 +1603,10 @@
       ]
     },
     {
-      "name": "index parameters see the context after the whitelist",
+      "name": "index parameters see the context after the context keys were applied",
       "flow": {
         "stages": [
-          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER", "contextWhitelist": ["name"]},
+          {"stageKey": "pay", "requestMatcher": "request.method == 'POST' && request.path == '/pay'", "resolutionPolicy": "INITIALIZE", "indexParams": "{'payment': [context.id]}", "storagePolicy": "SERVER", "contextKeys": ["name"]},
           {"stageKey": "webhook", "requestMatcher": "request.method == 'POST' && request.path == '/webhook'", "resolutionPolicy": "IDENTIFIER_ONLY", "lookupParams": "{'payment': [request.body.id]}", "storagePolicy": "SERVER"},
           {"stageKey": "confirm", "requestMatcher": "request.method == 'POST' && request.path == '/confirm'"}
         ],

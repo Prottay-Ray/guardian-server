@@ -26,7 +26,7 @@ public record AgentGraph(
             @Nullable String name,
             @Nullable StoragePolicy storagePolicy,
             @Nullable Long ttlMs,
-            @Nullable List<String> contextWhitelist,
+            @Nullable List<String> contextKeys,
             @Nullable IdentifierSpec identifier,
             @Nullable ValidatorSpec validator) {}
 

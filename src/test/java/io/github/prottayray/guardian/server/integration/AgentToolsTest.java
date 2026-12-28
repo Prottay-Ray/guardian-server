@@ -245,6 +245,23 @@ class AgentToolsTest extends FlowIntegrationTest {
                 .isEqualTo("FINALIZED");
     }
 
+    // An ignored name would mean that the stage keeps every value.
+    @Test
+    void whenAgentUsesTheOldNameOfContextKeys_thenItReadsThatTheFieldIsUnknown() {
+        Map<String, Object> stage = Map.of(
+                "stageKey", "pay", "serviceId", serviceId, "name", "Pay", "contextWhitelist", List.of("bookingId"));
+        Map<String, Object> graph = Map.of("stages", List.of(stage), "connectors", List.of());
+
+        assertThat(List.of(
+                        agent.call("check_flow", Map.of("projectId", MAIN, "graph", graph)),
+                        agent.call("save_draft", Map.of("projectId", MAIN, "name", "x", "graph", graph))))
+                .allSatisfy(refused -> {
+                    assertThat(refused.failed()).isTrue();
+                    assertThat(refused.text()).contains("/graph/stages/0", "'contextWhitelist' is not defined");
+                });
+        assertThat(count("flow")).isZero();
+    }
+
     @Test
     void whenGraphIsWrong_thenIssuesNameTheStageAsTheAgentDid() {
         Map<String, Object> graph = Map.of(

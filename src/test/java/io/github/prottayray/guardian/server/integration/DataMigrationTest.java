@@ -262,7 +262,7 @@ class DataMigrationTest extends IntegrationTest {
                 .containsExactly(Map.of("id", 5L, "status", "FINALIZED", "revision", 2L, "modified_by_agent_id", 1L));
         assertThat(rows("""
                         select flow_version_id, name, storage_policy::text, ttl_ms, position_x from stage
-                        where name <> 'Search'
+                        where name = 'Pay'
                         """))
                 .containsExactly(Map.of(
                         "flow_version_id",
@@ -286,6 +286,20 @@ class DataMigrationTest extends IntegrationTest {
     }
 
     @Test
+    void whenContextKeysGetTheirName_thenStagesStillKeepTheSameValues() {
+        assertThat(
+                        rows(
+                                "select name, coalesce(context_keys::text, 'all') keys from stage where flow_version_id in (1, 5)"))
+                .containsExactlyInAnyOrder(
+                        Map.of("name", "Search", "keys", "all"),
+                        Map.of("name", "Pay", "keys", "{bookingId,price}"),
+                        Map.of("name", "Confirm", "keys", "{}"));
+        assertThatThrownBy(() -> old.sql("""
+                        insert into stage (flow_version_id, service_id, name, context_keys) values (2, 1, 'x', '{null}')
+                        """).update()).hasMessageContaining("stage_context_keys_check");
+    }
+
+    @Test
     void whenTokensCanBeForFlows_thenEarlierOnesReachWhatTheyDid() {
         assertThat(rows("select id, all_flows from agent_token order by id"))
                 .containsExactly(
@@ -303,8 +317,9 @@ class DataMigrationTest extends IntegrationTest {
                         insert into flow_version (flow_id, version, status, revision, modified_by_agent_id, last_agent_id)
                         values (3, 2, 'DRAFT', 2, 1, 1)
                         """, """
-                        insert into stage (flow_version_id, service_id, name, type, storage_policy, ttl_ms, position_x)
-                        values (5, 1, 'Pay', 'API', 'CLIENT', 60000, 7)
+                        insert into stage (flow_version_id, service_id, name, type, storage_policy, ttl_ms, position_x, context_whitelist)
+                        values (5, 1, 'Pay', 'API', 'CLIENT', 60000, 7, '{bookingId,price}'),
+                          (5, 1, 'Confirm', 'API', 'CLIENT', 60000, 0, '{}')
                         """, "update flow_version set status = 'FINALIZED' where id = 5", """
                         with setting as (
                           insert into flow_setting (flow_id, environment_id, flow_version_id, enforcement_mode, enabled,

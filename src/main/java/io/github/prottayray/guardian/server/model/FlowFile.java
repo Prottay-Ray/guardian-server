@@ -34,7 +34,7 @@ public record FlowFile(
             @NotBlank @Size(max = Limits.NAME_LENGTH) String service,
             @Nullable StoragePolicy storagePolicy,
             @Nullable Long ttlMs,
-            @Nullable List<@NotBlank String> contextWhitelist,
+            @Nullable List<@NotBlank String> contextKeys,
             @NotNull @Valid FileIdentifier identifier,
             @Nullable ValidatorSpec validator) {}
 

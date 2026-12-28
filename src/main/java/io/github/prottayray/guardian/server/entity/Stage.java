@@ -44,7 +44,7 @@ public class Stage {
 
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(columnDefinition = "text[]")
-    private List<String> contextWhitelist;
+    private List<String> contextKeys;
 
     @Column(name = "position_x")
     private double positionX;

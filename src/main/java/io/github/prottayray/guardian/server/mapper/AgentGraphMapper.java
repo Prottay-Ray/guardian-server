@@ -29,7 +29,7 @@ public final class AgentGraphMapper {
                         stage.name(),
                         stage.storagePolicy(),
                         stage.ttlMs(),
-                        stage.contextWhitelist(),
+                        stage.contextKeys(),
                         stage.identifier(),
                         stage.validator()))
                 .toList();
@@ -74,7 +74,7 @@ public final class AgentGraphMapper {
                 stage.name(),
                 stage.storagePolicy(),
                 stage.ttlMs(),
-                stage.contextWhitelist(),
+                stage.contextKeys(),
                 null,
                 null,
                 stage.identifier(),

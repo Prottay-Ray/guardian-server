@@ -13,7 +13,7 @@ public record StageNode(
         @Nullable String name,
         @Nullable StoragePolicy storagePolicy,
         @Nullable Long ttlMs,
-        @Nullable List<String> contextWhitelist,
+        @Nullable List<String> contextKeys,
         Double positionX,
         Double positionY,
         @Nullable IdentifierSpec identifier,
@@ -34,7 +34,7 @@ public record StageNode(
                         name,
                         storagePolicy,
                         ttlMs,
-                        contextWhitelist,
+                        contextKeys,
                         positionX,
                         positionY,
                         identifier,
@@ -43,7 +43,7 @@ public record StageNode(
 
     StageNode at(double newX, double newY) {
         return new StageNode(
-                stageKey, serviceId, name, storagePolicy, ttlMs, contextWhitelist, newX, newY, identifier, validator);
+                stageKey, serviceId, name, storagePolicy, ttlMs, contextKeys, newX, newY, identifier, validator);
     }
 
     public ValidatorSpec validatorOrDefault() {

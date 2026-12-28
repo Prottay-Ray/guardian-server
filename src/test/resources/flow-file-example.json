@@ -11,7 +11,7 @@
       "service": "booking-service",
       "storagePolicy": "CLIENT",
       "ttlMs": 1800000,
-      "contextWhitelist": ["bookingId", "price"],
+      "contextKeys": ["bookingId", "price"],
       "identifier": {
         "requestMatcher": "request.method == 'POST' && request.path == '/bookings'",
         "resolutionPolicy": "INITIALIZE"

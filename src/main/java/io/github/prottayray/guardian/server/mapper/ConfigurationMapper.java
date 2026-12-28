@@ -71,7 +71,7 @@ public final class ConfigurationMapper {
                 node.name(),
                 node.storagePolicy(),
                 node.ttlMs(),
-                node.contextWhitelist(),
+                node.contextKeys(),
                 isOwn ? node.identifier() : node.identifier().withoutRequests(),
                 isOwn ? node.validatorOrDefault() : node.validatorOrDefault().withoutExpressions());
     }

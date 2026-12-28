@@ -16,7 +16,7 @@ public record StageConfigurationResponse(
         String name,
         @Nullable StoragePolicy storagePolicy,
         @Nullable Long ttlMs,
-        @Nullable List<String> contextWhitelist,
+        @Nullable List<String> contextKeys,
 
         @Schema(description = "Without requestMatcher and lookupParams for a stage of another service")
         IdentifierSpec identifier,

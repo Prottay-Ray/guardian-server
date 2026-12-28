@@ -154,7 +154,7 @@ A stage repeats when it has a connector to itself. `repeatMax` limits how often,
 | `SERVER` | Server-side storage | In a store of the protected services, never in Guardian. Today that is their Redis |
 
 - With `CLIENT`, a client can send an older state again, so a stage can be repeated. A stage counts exactly once with `SERVER` at it or at the stage before it.
-- The last stage keeps no run, so it needs no storage policy. With `SERVER`, its success leaves a small marker in the store, and the stage counts exactly once although nothing was stored before. That is the way for *create → pay*. A TTL, a whitelist or `CLIENT` there is an error.
+- The last stage keeps no run, so it needs no storage policy. With `SERVER`, its success leaves a small marker in the store, and the stage counts exactly once although nothing was stored before. That is the way for *create → pay*. A TTL, values to keep or `CLIENT` there is an error.
 - With `CLIENT`, the TTL is at most 24 hours. Longer waits need `SERVER`, and so do index parameters.
 - **A run ends at the latest 30 days after it started**, whatever its stages say. A TTL or a maximum delay above 30 days is an error. Guardian guards sequences of requests, so what has to be remembered for longer belongs in the database of the application.
 - **The earliest and the latest time are exact after a `SERVER` stage**, because a run in the store only knows one clock. After a `CLIENT` stage, a request can come up to 5 seconds too early or too late, because the clocks of the instances can differ. So an earliest time of up to 5 seconds has no effect there, and gets the warning `INVALID_TIMING`. The end of a run has the 5 seconds with both.

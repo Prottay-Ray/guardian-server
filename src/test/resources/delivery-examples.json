@@ -192,7 +192,7 @@
   },
   "versions": [
     {
-      "case": "All versions of the settings. The stages of other services come without the expressions that only their own service evaluates. A last stage has no TTL and can have SERVER. repeatMax is null when there is no limit. contextWhitelist is null when all values stay, and [] when none does.",
+      "case": "All versions of the settings. The stages of other services come without the expressions that only their own service evaluates. A last stage has no TTL and can have SERVER. repeatMax is null when there is no limit. contextKeys is null when all values stay, and [] when none does.",
       "ids": [
         "a0000000-0000-4000-8000-000000000001",
         "a0000000-0000-4000-8000-000000000002",
@@ -214,7 +214,7 @@
                 "name": "Create booking",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 900000,
-                "contextWhitelist": [
+                "contextKeys": [
                   "bookingId",
                   "price"
                 ],
@@ -239,7 +239,7 @@
                 "name": "Confirm booking",
                 "storagePolicy": null,
                 "ttlMs": null,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": "request.method == 'POST' && request.path.matches('^/bookings/[^/]+/confirm$')",
                   "resolutionPolicy": "COOKIE_ONLY",
@@ -276,7 +276,7 @@
                 "name": "Create booking",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 900000,
-                "contextWhitelist": [
+                "contextKeys": [
                   "bookingId",
                   "price"
                 ],
@@ -301,7 +301,7 @@
                 "name": "Start payment",
                 "storagePolicy": "SERVER",
                 "ttlMs": 1800000,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": null,
                   "resolutionPolicy": "COOKIE_ONLY",
@@ -323,7 +323,7 @@
                 "name": "Payment webhook",
                 "storagePolicy": "SERVER",
                 "ttlMs": 2592000000,
-                "contextWhitelist": [],
+                "contextKeys": [],
                 "identifier": {
                   "requestMatcher": null,
                   "resolutionPolicy": "IDENTIFIER_ONLY",
@@ -345,7 +345,7 @@
                 "name": "Confirm booking",
                 "storagePolicy": "SERVER",
                 "ttlMs": null,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": "request.method == 'POST' && size(request.segments) == 3 && request.segments[0] == 'bookings' && request.segments[2] == 'confirm'",
                   "resolutionPolicy": "COOKIE_OR_IDENTIFIER",
@@ -367,7 +367,7 @@
                 "name": "Cancel booking",
                 "storagePolicy": null,
                 "ttlMs": null,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": "request.method == 'DELETE' && request.path.matches('^/bookings/[^/]+$')",
                   "resolutionPolicy": "COOKIE_ONLY",
@@ -424,7 +424,7 @@
                 "name": "Search",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 60000,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": "request.method == 'GET' && request.path == '/search'",
                   "resolutionPolicy": "INITIALIZE",
@@ -446,7 +446,7 @@
                 "name": "Open",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 86400000,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": null,
                   "resolutionPolicy": "COOKIE_ONLY",
@@ -468,7 +468,7 @@
                 "name": "Reserve",
                 "storagePolicy": null,
                 "ttlMs": null,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": "request.method == 'POST' && request.path == '/reservations'",
                   "resolutionPolicy": "COOKIE_ONLY",
@@ -509,7 +509,7 @@
                 "name": "Read terms",
                 "storagePolicy": "CLIENT",
                 "ttlMs": 60000,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": "request.method == 'GET' && request.path == '/terms'",
                   "resolutionPolicy": "INITIALIZE",
@@ -531,7 +531,7 @@
                 "name": "Accept terms",
                 "storagePolicy": null,
                 "ttlMs": null,
-                "contextWhitelist": null,
+                "contextKeys": null,
                 "identifier": {
                   "requestMatcher": "request.method == 'POST' && request.path == '/terms'",
                   "resolutionPolicy": "COOKIE_ONLY",

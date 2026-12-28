@@ -25,9 +25,7 @@ final class StorageRule implements FlowRule {
 
     // SERVER only leaves a marker there, so that the stage counts exactly once.
     private static void requireNothingKept(StageNode stage, IssueCollector issues) {
-        if (stage.storagePolicy() == StoragePolicy.CLIENT
-                || stage.ttlMs() != null
-                || stage.contextWhitelist() != null) {
+        if (stage.storagePolicy() == StoragePolicy.CLIENT || stage.ttlMs() != null || stage.contextKeys() != null) {
             issues.error(
                     IssueCode.INVALID_STORAGE,
                     stage,

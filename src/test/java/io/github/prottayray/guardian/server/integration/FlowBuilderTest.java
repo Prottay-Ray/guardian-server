@@ -16,6 +16,8 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 
 class FlowBuilderTest extends FlowIntegrationTest {
@@ -49,7 +51,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
         assertThat(edited.json().path("flowId").isNull()).isTrue();
         assertThat(count("flow")).isZero();
         assertThat(count("flow_version")).isZero();
-        assertThat(redis.getExpire("GUARDIAN:EDITOR:" + session)).isPositive();
+        assertThat(redis.getExpire("GUARDIAN:EDIT:" + session)).isPositive();
     }
 
     @Test
@@ -66,7 +68,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
     }
 
     @Test
-    void whenWhitelistIsNullOrEmpty_thenTheDifferenceIsPreserved() {
+    void whenContextKeysAreNullOrEmpty_thenTheDifferenceIsPreserved() {
         String session = openNewFlow("Booking");
         FlowGraph graph = BookingFlow.withStage(
                 BookingFlow.graph(serviceId),
@@ -91,8 +93,8 @@ class FlowBuilderTest extends FlowIntegrationTest {
                 .path("graph")
                 .path("stages");
 
-        assertThat(stages.get(0).path("contextWhitelist").isNull()).isTrue();
-        assertThat(stages.get(1).path("contextWhitelist").isArray()).isTrue();
+        assertThat(stages.get(0).path("contextKeys").isNull()).isTrue();
+        assertThat(stages.get(1).path("contextKeys").isArray()).isTrue();
         assertThat(stages.get(1).path("positionY").asDouble()).isEqualTo(2.5);
     }
 
@@ -175,7 +177,7 @@ class FlowBuilderTest extends FlowIntegrationTest {
     void whenSaveIsRetriedAfterRedisMissedTheUpdate_thenNoDuplicateIsCreated() {
         String session = openNewFlow("Booking");
         putGraph(session, 0, BookingFlow.graph(serviceId));
-        String key = "GUARDIAN:EDITOR:" + session;
+        String key = "GUARDIAN:EDIT:" + session;
         Object beforeSave = redis.opsForHash().get(key, "session");
         JsonNode first = save(session, 1).json();
         redis.opsForHash().put(key, "session", beforeSave);
@@ -191,38 +193,36 @@ class FlowBuilderTest extends FlowIntegrationTest {
         assertThat(count("flow_version")).isEqualTo(1);
     }
 
-    // Until version 24 of the schema, every stage had a type.
+    // Read as today's form, it would keep every value.
     @Test
-    void whenOpenSessionIsFromBeforeStagesLostTheirType_thenItOpensAndCanBeSaved() {
+    void whenOpenEditHasTheOldNameOfContextKeys_thenItIsGone() {
         String session = openNewFlow("Booking");
-        JsonNode graph =
-                putGraph(session, 0, BookingFlow.graph(serviceId)).json().path("graph");
-        String key = "GUARDIAN:EDITOR:" + session;
+        putGraph(session, 0, BookingFlow.graph(serviceId));
+        String key = "GUARDIAN:EDIT:" + session;
         String stored = (String) redis.opsForHash().get(key, "session");
-        String older = stored.replace("\"storagePolicy\":", "\"type\":\"API\",\"storagePolicy\":");
-        assertThat(older.split("\"type\":\"API\"", -1))
-                .hasSize(graph.path("stages").size() + 1);
+        String older = stored.replace("\"contextKeys\":", "\"contextWhitelist\":");
+        assertThat(older).isNotEqualTo(stored);
         redis.opsForHash().put(key, "session", older);
+        redis.rename(key, "GUARDIAN:EDITOR:" + session);
 
-        ApiClient.Response opened = admin.get(session(session));
-
-        assertThat(opened.status()).as(opened.text()).isEqualTo(200);
-        assertThat(opened.json().path("graph")).isEqualTo(graph);
-        assertThat(admin.get("/api/v1/editor-sessions").json().path("items")).hasSize(1);
-        assertThat(save(session, 1).status()).isEqualTo(200);
-        assertThat(finalizeVersion(session, 1).status()).isEqualTo(200);
+        assertThat(admin.get(session(session)).status()).isEqualTo(404);
+        assertThat(save(session, 1).status()).isEqualTo(404);
+        assertThat(admin.get("/api/v1/editor-sessions").json().path("items")).isEmpty();
+        assertThat(count("flow")).isZero();
     }
 
-    @Test
-    void whenStageIsSentWithType_thenItIsRefusedAsEveryUnknownField() {
+    @ParameterizedTest
+    @ValueSource(strings = {"type", "contextWhitelist"})
+    void whenStageHasFieldThatIsGone_thenItIsRefused(String field) {
         String session = openNewFlow("Booking");
-        Map<String, Object> stage = Map.of("stageKey", UUID.randomUUID(), "type", "API");
+        Map<String, Object> stage = Map.of("stageKey", UUID.randomUUID(), field, List.of("bookingId"));
 
         ApiClient.Response refused = admin.put(
                 session(session) + "/graph", Map.of("editRevision", 0, "graph", Map.of("stages", List.of(stage))));
 
         assertThat(refused.status()).isEqualTo(400);
-        assertThat(refused.text()).contains("type");
+        assertThat(refused.json().path("errors").path(0).path("field").asString())
+                .isEqualTo("graph.stages[0]." + field);
     }
 
     @Test

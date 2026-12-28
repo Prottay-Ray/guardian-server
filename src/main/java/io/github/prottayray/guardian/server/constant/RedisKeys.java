@@ -7,7 +7,8 @@ public final class RedisKeys {
     public static final String AGENT_REQUESTS = "AUTH:AGENT_REQUESTS:";
     public static final String AGENT_CODES = "AUTH:AGENT_CONSENTS:";
     public static final String RATE_LIMIT = "AUTH:RATE:";
-    public static final String EDITOR_SESSION = "GUARDIAN:EDITOR:";
+    // Not GUARDIAN:EDITOR:, where an edit can still have the old name of contextKeys, and would then keep every value.
+    public static final String EDITOR_SESSION = "GUARDIAN:EDIT:";
     public static final String EDITOR_SESSIONS_OF_USER = "GUARDIAN:EDITOR_SESSIONS:";
     // Below SDK:, because the user of Redis has rights for these prefixes only.
     public static final String PROBE = "SDK:PROBE";

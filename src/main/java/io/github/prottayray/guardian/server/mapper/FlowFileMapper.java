@@ -55,7 +55,7 @@ public final class FlowFileMapper {
                 serviceName,
                 stage.storagePolicy(),
                 stage.ttlMs(),
-                stage.contextWhitelist(),
+                stage.contextKeys(),
                 toIdentifier(stage.identifier()),
                 // Means the same as none, whichever of them somebody saved.
                 ValidatorSpec.DEFAULT.equals(stage.validator()) ? null : stage.validator());
@@ -98,7 +98,7 @@ public final class FlowFileMapper {
                 stage.name(),
                 stage.storagePolicy(),
                 stage.ttlMs(),
-                stage.contextWhitelist(),
+                stage.contextKeys(),
                 null,
                 null,
                 new IdentifierSpec(

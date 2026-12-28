@@ -42,7 +42,7 @@ class FlowFileTest extends FlowIntegrationTest {
         assertThat(file.json().toString()).isEqualTo(example.toString());
         assertThat(file.text())
                 .startsWith("{\n  \"formatVersion\": 1,\n  \"name\": \"Booking\",\n")
-                .contains("      \"contextWhitelist\": [\n        \"bookingId\",\n        \"price\"\n      ],\n")
+                .contains("      \"contextKeys\": [\n        \"bookingId\",\n        \"price\"\n      ],\n")
                 .endsWith("  ]\n}\n")
                 .doesNotContain("null", "position", "serviceId", "\r");
     }
@@ -73,16 +73,16 @@ class FlowFileTest extends FlowIntegrationTest {
     @Test
     void whenValuesAreMissing_thenOnlyThoseWithMeaningAreWritten() {
         FlowGraph graph = BookingFlow.withStage(
-                BookingFlow.graph(serviceId), BookingFlow.CREATE, FlowFileTest::withEmptyWhitelist);
+                BookingFlow.graph(serviceId), BookingFlow.CREATE, FlowFileTest::withEmptyContextKeys);
         graph = BookingFlow.withStage(
                 graph, BookingFlow.COMPLETE, stage -> BookingFlow.withValidator(stage, ValidatorSpec.DEFAULT));
 
         ApiClient.Response file = export(finalizeNewFlow("Booking", graph));
 
         JsonNode create = file.json().path("stages").get(0);
-        assertThat(file.text()).contains("\"contextWhitelist\": [],\n");
-        assertThat(create.path("contextWhitelist").isArray()).isTrue();
-        assertThat(file.json().path("stages").get(1).has("contextWhitelist")).isFalse();
+        assertThat(file.text()).contains("\"contextKeys\": [],\n");
+        assertThat(create.path("contextKeys").isArray()).isTrue();
+        assertThat(file.json().path("stages").get(1).has("contextKeys")).isFalse();
         assertThat(file.json().path("stages").get(4).has("validator")).isFalse();
     }
 
@@ -128,7 +128,7 @@ class FlowFileTest extends FlowIntegrationTest {
                 + version.json().path("id").asLong() + "/file");
     }
 
-    private static StageNode withEmptyWhitelist(StageNode stage) {
+    private static StageNode withEmptyContextKeys(StageNode stage) {
         return new StageNode(
                 stage.stageKey(),
                 stage.serviceId(),

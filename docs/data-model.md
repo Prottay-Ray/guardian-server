@@ -110,7 +110,7 @@ erDiagram
         text name
         storage_policy storage_policy
         bigint ttl_ms
-        text_array context_whitelist
+        text_array context_keys
     }
     stage_identifier {
         text request_matcher
@@ -187,7 +187,7 @@ erDiagram
 |---|---|
 | `flow` | A business process |
 | `flow_version` | A saved state of a flow. A draft can change, a finalized version never does. SDKs and runs only know its `random_id`, because the numbers of `id` start again after a restore. A draft gets a new one when it is finalized. `shares_requests` says that another flow of the project can allow a request for which this one has no run. `revision` detects conflicting edits. `saved_by_session_id` and `saved_edit_revision` name the save that wrote it last, so that a repeated save is recognised. `modified_by_agent_id` is set when an agent saved it last, and null again when a person does |
-| `stage` | A step, which is a request to one service. `stage_key` stays the same from version to version, so versions can be compared. `storage_policy`, `ttl_ms` and `context_whitelist` describe the run after the step: whether the client of the user keeps it (`CLIENT`) or a store of the services (`SERVER`), for how long, and which values it keeps. A run ends at the latest 30 days after it started. A finalized version from before this rule can have a longer `ttl_ms`. It stays as it is, and the SDK ends its runs in time |
+| `stage` | A step, which is a request to one service. `stage_key` stays the same from version to version, so versions can be compared. `storage_policy`, `ttl_ms` and `context_keys` describe the run after the step: whether the client of the user keeps it (`CLIENT`) or a store of the services (`SERVER`), for how long, and which values it keeps. A run ends at the latest 30 days after it started. A finalized version from before this rule can have a longer `ttl_ms`. It stays as it is, and the SDK ends its runs in time |
 | `stage_identifier` | How a request is recognised as this step, and how its run is found |
 | `stage_validator` | When and how often the step may happen, and what its request and response must look like |
 | `stage_connector` | Which step may follow which |
