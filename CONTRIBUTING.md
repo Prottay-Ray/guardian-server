@@ -71,7 +71,7 @@ Then pass the file to Gradle:
 - **One test process per job:** the computers of GitHub have two processors, and two processes took longer there than one.
 - **The image** is started by `docker/smoke-test.sh` without root and with a read-only file system. The script waits until it is healthy, and stops it.
 - **The links** are checked by `python3 .github/check_links.py`.
-- **Code scanning** skips itself while the repository is private.
+- **Code scanning** skips itself in a private copy of this repository, because GitHub offers it for free only to public ones. Its results are in the **Security** tab.
 
 ## Releases
 

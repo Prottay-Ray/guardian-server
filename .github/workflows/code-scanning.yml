@@ -1,8 +1,9 @@
 name: Code scanning
 
 # Looks for security mistakes in the server, the scripts and the workflows. GitHub offers this for free only to public
-# repositories, so it skips itself until then.
+# repositories, so it skips itself in a private copy.
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
