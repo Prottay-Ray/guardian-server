@@ -410,6 +410,21 @@ class VersionStartTest extends StartIntegrationTest {
     }
 
     @Test
+    void whenFlowIsArchivedWhileVersionWaits_thenItOnlyGoesOnAfterItIsRestored() {
+        SettingReference setting = waitingSetting();
+        change(flowId, setting(flowId, STAGING), Map.of("enabled", false));
+        changeStatus("ARCHIVED");
+        instance("a").load();
+
+        assertThat(settings.findWaiting()).isEmpty();
+        assertThat(starts.startReady(setting, 2)).isFalse();
+        assertWaits();
+
+        changeStatus("ACTIVE");
+        assertStarts();
+    }
+
+    @Test
     void whenRedisLosesItsDataDuringTheCheck_thenVersionIsNotReady() {
         waitingSetting();
         ListeningRepository listeningUntilTheLoss = new ListeningRepository(serverRedis) {
@@ -442,6 +457,12 @@ class VersionStartTest extends StartIntegrationTest {
         return new VersionReadinessService(
                         runningVersions, affectedInstances, reports, instances, heard, outages, clock)
                 .find(waiting, waiting).orElseThrow().values().stream().allMatch(SettingReadiness::isReady);
+    }
+
+    private void changeStatus(String status) {
+        assertThat(admin.patch("/api/v1/flows/" + flowId, Map.of("status", status))
+                        .status())
+                .isEqualTo(200);
     }
 
     private SettingReference waitingSetting() {

@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.repository;
 
 import io.github.prottayray.guardian.server.entity.FlowSetting;
+import io.github.prottayray.guardian.server.enums.FlowStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -28,9 +29,15 @@ public interface FlowSettingRepository extends JpaRepository<FlowSetting, Long> 
     @Query("""
             select distinct s from FlowSetting s left join fetch s.audiences
             where s.start.startedAt is null
+              and exists (select 1 from Flow f where f.id = s.flowId and f.status = :status)
             order by s.id
             """)
-    List<FlowSetting> findWaiting();
+    List<FlowSetting> findWaiting(FlowStatus status);
+
+    // Nobody uses an archived flow, or can start or cancel anything in it. It goes on when somebody restores it.
+    default List<FlowSetting> findWaiting() {
+        return findWaiting(FlowStatus.ACTIVE);
+    }
 
     Optional<FlowSetting> findByIdAndFlowIdAndEnvironmentId(long id, long flowId, long environmentId);
 

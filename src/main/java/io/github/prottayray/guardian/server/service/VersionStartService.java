@@ -41,7 +41,9 @@ public class VersionStartService {
 
     // Several servers can try it at once. The first one that locks the flow wins, and the others do not wait for it.
     public boolean startReady(SettingReference reference, long revision) {
-        if (flows.findByIdForUpdateIfFree(reference.flowId()).isEmpty()) {
+        if (flows.findByIdForUpdateIfFree(reference.flowId())
+                .filter(flow -> !flow.isArchived())
+                .isEmpty()) {
             return false;
         }
         FlowSetting setting = settings.findByIdAndFlowIdAndEnvironmentId(
