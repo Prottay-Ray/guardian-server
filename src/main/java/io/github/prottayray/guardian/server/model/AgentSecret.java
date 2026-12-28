@@ -4,7 +4,6 @@ import io.github.prottayray.guardian.server.util.Base64Url;
 import io.github.prottayray.guardian.server.util.Hashing;
 import io.github.prottayray.guardian.server.util.SecureRandomBytes;
 
-// What a coding agent sends. Only the hash is stored.
 public record AgentSecret(String value) {
 
     // Lets scanners recognise a token that was published by mistake.

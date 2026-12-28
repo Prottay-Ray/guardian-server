@@ -23,7 +23,6 @@ import tools.jackson.databind.JsonNode;
 
 class InstanceStateTest extends FlowIntegrationTest {
 
-    // A type that this server does not know.
     private static final String ANY_STORAGE = "\"POSTGRES\"";
     private static final String NO_STORAGE = "null";
 
@@ -245,7 +244,6 @@ class InstanceStateTest extends FlowIntegrationTest {
         assertThat(warning.path("serviceId").asLong()).isEqualTo(serviceId);
         assertThat(warning.path("instances").asInt()).isEqualTo(1);
         assertThat(check(STAGING, "").path("warnings").isEmpty()).isTrue();
-        // It is not one of this audience.
         assertThat(check(DEVELOPMENT, "eu").path("warnings").isEmpty()).isTrue();
         assertThat(publish(finalizeNextVersion(flowId, BookingFlow.graph(serviceId)), DEVELOPMENT, "eu")
                         .status())

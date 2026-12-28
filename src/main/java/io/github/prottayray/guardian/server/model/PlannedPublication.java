@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// A version of a flow that somebody wants to publish, and to whom.
 public record PlannedPublication(
         long flowId, long projectId, FlowGraph graph, long environmentId, AudienceScope audiences) {
 

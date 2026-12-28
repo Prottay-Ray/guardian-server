@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Repository;
 
-// Builds the query from fixed fragments. Everything a caller sends is bound as a parameter.
+// Everything a caller sends is bound as a parameter.
 @Slf4j
 @Repository
 @RequiredArgsConstructor

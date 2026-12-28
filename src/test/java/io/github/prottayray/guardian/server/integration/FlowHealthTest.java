@@ -32,7 +32,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.JsonNode;
 
-// What the list of flows says about how they work. The page of a flow has to say the same.
 @ExtendWith(OutputCaptureExtension.class)
 class FlowHealthTest extends FlowIntegrationTest {
 
@@ -197,7 +196,6 @@ class FlowHealthTest extends FlowIntegrationTest {
         assertSameAsRollout();
     }
 
-    // One of the audiences never sends the request that its version is about.
     @Test
     void whenOneVersionOfStageHasHadNoRequest_thenStageCountsAsUnused() {
         FlowGraph changed = BookingFlow.withStage(

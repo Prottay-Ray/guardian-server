@@ -29,7 +29,6 @@ public class FlowGraphReader {
         return readAll(List.of(version)).get(version.getId());
     }
 
-    // By the ID of the version.
     public Map<Long, FlowGraph> readAll(Collection<FlowVersion> versions) {
         List<Long> versionIds = versions.stream().map(FlowVersion::getId).toList();
         Map<Long, List<Stage>> stageRows =

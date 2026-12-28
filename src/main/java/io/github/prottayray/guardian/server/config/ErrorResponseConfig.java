@@ -67,7 +67,6 @@ public class ErrorResponseConfig {
 
     // Where a request comes from and who sends it is checked before anything else.
     private static Set<ErrorCode> errorsOfCaller(HandlerMethod handler) {
-        // Only the SDK endpoints name another way to authenticate.
         if (handler.getBeanType().isAnnotationPresent(SecurityRequirement.class)) {
             return EnumSet.of(ErrorCode.SDK_AUTHENTICATION_FAILED, ErrorCode.SERVER_BUSY);
         }
@@ -78,7 +77,6 @@ public class ErrorResponseConfig {
 
     private static Set<ErrorCode> errorsOfAccess(HandlerMethod handler) {
         Set<ErrorCode> codes = errorsOfCaller(handler);
-        // Everything but a read needs a CSRF token.
         boolean writes = !handler.hasMethodAnnotation(GetMapping.class);
         if (writes || isAnnotated(handler, AdminOnly.class)) {
             codes.add(ErrorCode.ACCESS_DENIED);

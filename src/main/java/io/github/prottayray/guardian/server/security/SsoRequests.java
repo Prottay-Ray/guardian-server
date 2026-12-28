@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.client.RestClient;
 
-// The requests to the identity provider. Whoever signs in waits for them, so they fail soon.
+// Whoever signs in waits for these requests, so they fail soon.
 public final class SsoRequests {
 
     static final Duration TIMEOUT = Duration.ofSeconds(5);

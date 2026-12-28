@@ -7,7 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 
-// Finds out whether Redis works.
 @Slf4j
 @Repository
 @RequiredArgsConstructor

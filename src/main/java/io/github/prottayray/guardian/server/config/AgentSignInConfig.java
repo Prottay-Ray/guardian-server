@@ -29,8 +29,10 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import tools.jackson.databind.json.JsonMapper;
 
-// The addresses with which a program gets a token when its person agrees in the browser. Nobody is signed in here: the
-// person agrees at AgentConnectionController, with their session.
+/*
+ * The addresses with which a program gets a token when its person agrees in the browser. Nobody is signed in here: the
+ * person agrees at AgentConnectionController, with their session.
+ */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnBooleanProperty("guardian.mcp.enabled")
 public class AgentSignInConfig {

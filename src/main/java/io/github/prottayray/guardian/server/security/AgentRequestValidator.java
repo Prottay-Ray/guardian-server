@@ -10,8 +10,10 @@ import org.springframework.security.oauth2.server.authorization.authentication.O
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationValidator;
 
-// What Spring Security does not check itself: an address with any port on the own computer also when it is written as
-// localhost, and that the token is for this server.
+/*
+ * What Spring Security does not check itself: an address with any port on the own computer also when it is written as
+ * localhost, and that the token is for this server.
+ */
 @RequiredArgsConstructor
 public class AgentRequestValidator implements Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> {
 

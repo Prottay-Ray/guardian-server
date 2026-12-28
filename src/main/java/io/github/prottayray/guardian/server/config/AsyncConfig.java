@@ -13,7 +13,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class AsyncConfig {
 
-    // Work that continues in the background logs the ID of the request that started it.
     @Bean
     TaskDecorator loggingContextDecorator() {
         return task -> {

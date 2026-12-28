@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.util.concurrent.Callable;
 import org.testcontainers.images.builder.Transferable;
 
-// A certificate authority for one run of the tests, and a certificate for localhost, where the containers are.
 public final class TestCertificates {
 
     public static final String AUTHORITY_FILE;

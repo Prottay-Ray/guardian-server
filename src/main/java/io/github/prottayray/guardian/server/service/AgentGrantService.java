@@ -28,7 +28,6 @@ import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Tokens of programs that a person let connect in the browser: the first one and the next ones.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -43,8 +42,10 @@ public class AgentGrantService {
     private final AuditService audit;
     private final Clock clock;
 
-    // The code is used up inside of the transaction. So there is never a second token for it, and it always leads to
-    // the one that has to end when it comes again.
+    /*
+     * The code is used up inside of the transaction. So there is never a second token for it, and it always leads to
+     * the one that has to end when it comes again.
+     */
     @Transactional
     public void issue(String code, AgentSecret access, Instant accessExpiresAt, AgentRefreshSecret refresh) {
         AgentConsent consent = signIns.findCode(code)
@@ -87,8 +88,10 @@ public class AgentGrantService {
         log.warn("A code came from another program than the one it was for");
     }
 
-    // Whoever sends a token for renewing that was already used has a stolen one, or somebody else has. Nobody can tell
-    // which, so everything ends.
+    /*
+     * Whoever sends a token for renewing that was already used has a stolen one, or somebody else has. Nobody can tell
+     * which, so everything ends.
+     */
     public Optional<AgentGrant> findRenewable(AgentRefreshSecret refresh) {
         AgentToken token = tokens.findByRenewalRefreshFamilyHash(refresh.familyHash())
                 .filter(this::isUsable)
@@ -114,7 +117,6 @@ public class AgentGrantService {
         log.debug("Renewed agent token {}", token.getId());
     }
 
-    // For a program that wants to end what it was allowed.
     public Optional<AgentGrant> findBySecret(String secret) {
         return AgentRefreshSecret.parse(secret)
                 .flatMap(refresh -> tokens.findByRenewalRefreshFamilyHash(refresh.familyHash()))

@@ -79,7 +79,6 @@ class AgentFlowsTest extends FlowIntegrationTest {
         assertThat(count("flow")).isEqualTo(3);
     }
 
-    // The person can do everything, so only the token limits the agent.
     @Test
     void whenTokenOfAdministratorIsForOneFlow_thenRestOfTheProjectStaysHidden() {
         AgentClient agent = agentOf(admin, Map.of("flowIds", List.of(own)));
@@ -147,7 +146,6 @@ class AgentFlowsTest extends FlowIntegrationTest {
         assertThat(ofProject.text()).contains("Hidden").doesNotContain("Elsewhere", "Other\"");
     }
 
-    // The services are what a person with one flow sees too, but not who assigned them.
     @Test
     void whenAgentHasOneFlow_thenItLearnsWhichServicesTheFlowMayUse() {
         createUnassignedService("foreign");

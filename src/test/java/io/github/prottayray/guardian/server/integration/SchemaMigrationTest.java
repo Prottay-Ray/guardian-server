@@ -20,7 +20,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 class SchemaMigrationTest extends IntegrationTest {
 
-    // Stands for everyone who has no setting of their own.
     private static final String WHOLE = "{\"\"}";
     private static final String ONE_SETTING = "flow_setting_audience_pkey";
 

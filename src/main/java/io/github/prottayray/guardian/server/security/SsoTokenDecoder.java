@@ -28,7 +28,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.function.SingletonSupplier;
 
-// Checks the tokens that the provider signs: that somebody signed in, and that a sign-in ended.
 @Slf4j
 @Component
 @ConditionalOnBooleanProperty("guardian.sso.enabled")
@@ -91,8 +90,10 @@ public class SsoTokenDecoder implements LogoutTokenReader {
         }
     }
 
-    // All of these algorithms have a public key. With a shared one, everybody who knows it could sign. The type of a
-    // token is not checked, because not every provider names it. The claims show what it is for.
+    /*
+     * All of these algorithms have a public key. With a shared one, everybody who knows it could sign. The type of a
+     * token is not checked, because not every provider names it. The claims show what it is for.
+     */
     private static JwtDecoder decoder(ClientRegistration registration, OAuth2TokenValidator<Jwt> validator) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(keys(registration))
                 .jwsAlgorithms(all -> all.addAll(Arrays.asList(SignatureAlgorithm.values())))

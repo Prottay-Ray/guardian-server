@@ -92,7 +92,6 @@ class BootstrapAdminTest extends IntegrationTest {
         return jdbc.sql("select * from app_user").query().listOfRows();
     }
 
-    // As at the start of a server with these variables.
     private void start(String email, String password) throws IOException {
         StandardEnvironment environment = new StandardEnvironment();
         environment

@@ -115,7 +115,6 @@ public final class FlowTrial {
         }
     }
 
-    // The application handles the request, and its answer decides whether the stage is done.
     private void answer(
             Decision decision, TrialStep step, Map<String, Object> request, TriedStep.TriedStepBuilder result) {
         StageNode stage = decision.stage();

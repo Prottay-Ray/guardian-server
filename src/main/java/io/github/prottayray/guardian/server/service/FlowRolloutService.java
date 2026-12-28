@@ -27,7 +27,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Says how far a change of a flow has reached the running services.
 @Slf4j
 @Service
 @RequiredArgsConstructor

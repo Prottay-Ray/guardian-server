@@ -26,8 +26,10 @@ public record FlowFile(
 
     public static final int FORMAT_VERSION = 1;
 
-    // Names the service, because IDs differ between installations. A person who writes the file can use any text as
-    // key.
+    /*
+     * Names the service, because IDs differ between installations. A person who writes the file can use any text as
+     * key.
+     */
     public record FileStage(
             @NotBlank @Size(max = Limits.NAME_LENGTH) String stageKey,
             @NotBlank @Size(max = Limits.NAME_LENGTH) String name,

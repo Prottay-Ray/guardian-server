@@ -279,7 +279,6 @@ class AgentToolsTest extends FlowIntegrationTest {
         assertThat(count("flow")).isZero();
     }
 
-    // Who only has access to a flow does not see the project, so the flow has to be enough.
     @Test
     void whenPersonHasOneFlow_thenAgentChecksItWithTheServicesOfItsProject() throws IOException {
         long flowId = saveExample().path("flowId").asLong();

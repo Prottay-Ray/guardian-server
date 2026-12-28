@@ -8,7 +8,6 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-// What only single sign-on needs.
 public interface LinkedUserRepository extends Repository<AppUser, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

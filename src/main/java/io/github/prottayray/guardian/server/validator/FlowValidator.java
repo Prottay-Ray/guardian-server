@@ -6,7 +6,6 @@ import io.github.prottayray.guardian.server.model.ValidationIssue;
 import io.github.prottayray.guardian.server.model.ValidationReport;
 import java.util.List;
 
-// Full validation for finalization, and the part of it that counts again for publication.
 public final class FlowValidator {
 
     private static final List<FlowRule> RULES = List.of(
@@ -34,7 +33,7 @@ public final class FlowValidator {
         return draftReport.isValid() ? validate(graph, services, RULES) : draftReport;
     }
 
-    // Before a finalized version is published. It was checked completely when it was finalized.
+    // It was checked completely when it was finalized.
     public static ValidationReport validateFinalized(FlowGraph graph, ServiceAvailability services) {
         return validate(
                 graph,
@@ -42,7 +41,6 @@ public final class FlowValidator {
                 RULES.stream().filter(FlowRule::countsForFinalizedVersions).toList());
     }
 
-    // The names of the stages alone, for what needs nothing else.
     public static List<ValidationIssue> findEqualNames(FlowGraph graph) {
         IssueCollector issues = new IssueCollector();
         UniqueNameRule.check(graph.stages(), issues);

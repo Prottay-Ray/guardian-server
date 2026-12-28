@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
-// Keeps in the session what somebody wanted, until they are back from the identity provider.
 final class SsoAttempts {
 
     private static final String RETURN_TO = "guardian.sso.returnTo";

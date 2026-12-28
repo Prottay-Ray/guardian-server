@@ -10,7 +10,6 @@ import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-// Reads a body as the SDK does.
 record BodyReader(@Nullable Object value, @Nullable BodyProblem problem) {
 
     private static final JsonMapper JSON = JsonMapper.builder()

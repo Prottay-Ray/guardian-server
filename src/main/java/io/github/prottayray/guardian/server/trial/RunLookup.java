@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-// Finds the run of a request by its values, and says by which. Finds none when several runs have them.
+// Finds none when several runs have the values.
 record RunLookup(Map<StageNode, LookupValues> searches, Map<RunState, LookupValues> runs, List<RunState> matching) {
 
     static LookupValues valuesOf(RunState run, @Nullable StageNode stage, ExpressionEvaluator evaluator, long now) {
@@ -46,7 +46,6 @@ record RunLookup(Map<StageNode, LookupValues> searches, Map<RunState, LookupValu
         return matching.size() == 1 ? matching.get(0) : null;
     }
 
-    // Those that looked for a value of the run.
     List<StageNode> stagesFor(RunState run) {
         return searches.entrySet().stream()
                 .filter(search -> isAnswer(search.getValue(), runs.get(run)))

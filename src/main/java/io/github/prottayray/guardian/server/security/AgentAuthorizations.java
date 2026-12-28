@@ -25,8 +25,10 @@ import org.springframework.security.oauth2.server.authorization.OAuth2Authorizat
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 
-// Translates between what Spring Security keeps of a sign-in, and what Guardian does: requests and codes in Redis,
-// tokens in PostgreSQL, and only hashes of all of them.
+/*
+ * Translates between what Spring Security keeps of a sign-in, and what Guardian does: requests and codes in Redis,
+ * tokens in PostgreSQL, and only hashes of all of them.
+ */
 @RequiredArgsConstructor
 public class AgentAuthorizations implements OAuth2AuthorizationService {
 

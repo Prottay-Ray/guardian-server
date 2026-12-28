@@ -26,7 +26,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-// Turns what the provider says into an account. This happens before Spring Security stores anything in the session.
+// This happens before Spring Security stores anything in the session.
 @Slf4j
 @Component
 @ConditionalOnBooleanProperty("guardian.sso.enabled")

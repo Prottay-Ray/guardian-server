@@ -52,7 +52,6 @@ public final class IdentityProvider {
         return address() + "/realms/guardian";
     }
 
-    // Returns the ID of the person, which never changes.
     public static String createPerson(String email, boolean verified) {
         HttpResponse<String> created = admin("POST", "/users", personal(email, verified));
         return created.headers().firstValue("Location").orElseThrow().replaceFirst(".*/", "");
@@ -153,12 +152,11 @@ public final class IdentityProvider {
         }
     }
 
-    // What the browser of a person has of the provider. Cookies for HTTPS are sent too, as browsers do for localhost.
+    // Cookies for HTTPS are sent too, as browsers do for localhost.
     public static final class Browser {
 
         private final Map<String, String> cookies = new HashMap<>();
 
-        // Follows the way from Guardian to the provider, and returns the address with which it sends the browser back.
         public URI signIn(String authorizationUrl, String email) {
             HttpResponse<String> page = open(HttpRequest.newBuilder(URI.create(authorizationUrl)));
             if (page.statusCode() == 302) {

@@ -18,7 +18,6 @@ import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
-// What happens between the question of a program and its first token. Everything here ends after some minutes.
 @Slf4j
 @Repository
 @RequiredArgsConstructor

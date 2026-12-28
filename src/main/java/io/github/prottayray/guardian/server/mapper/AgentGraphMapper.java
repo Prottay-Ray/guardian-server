@@ -16,7 +16,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-// Converts between the graph of the console and the one of coding agents.
 public final class AgentGraphMapper {
 
     private AgentGraphMapper() {}

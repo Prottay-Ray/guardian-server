@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-// Decides about one request as the SDK does.
 final class RequestDecider {
 
     private final RunRules rules;

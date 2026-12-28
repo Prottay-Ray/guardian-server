@@ -60,8 +60,10 @@ public class ExpressionWorkService {
         }
     }
 
-    // Takes one of the places of the person for this thread, until it leaves. Everything that follows a refusal is
-    // saved.
+    /*
+     * Takes one of the places of the person for this thread, until it leaves. Everything that follows a refusal is
+     * saved.
+     */
     public void enter(Caller caller) {
         if (callsByPerson.merge(caller.userId(), 1, Integer::sum) > CALLS_PER_PERSON) {
             giveBack(caller);

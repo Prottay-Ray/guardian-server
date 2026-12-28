@@ -32,7 +32,7 @@ public final class ProblemDetails {
         return problem;
     }
 
-    // What the answer lists as "errors". Empty when the JSON could not be read for another reason.
+    // Empty when the JSON could not be read for another reason.
     public static List<Map<String, String>> unknownFields(Throwable failure) {
         return failure instanceof UnrecognizedPropertyException unknown
                 ? List.of(Map.of("field", pathOf(unknown), "message", "is not a known field"))

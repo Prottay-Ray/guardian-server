@@ -27,7 +27,6 @@ public class RedisConfig {
         return new ConnectionDetails(redis, redis.ssl().enabled() ? readCertificates(redis.ssl()) : null);
     }
 
-    // Without a certificate authority, those that Java knows are trusted.
     private static SslBundle readCertificates(RedisProperties.Ssl ssl) {
         if (!StringUtils.hasText(ssl.certificateAuthority()) && !StringUtils.hasText(ssl.certificate())) {
             return SslBundle.systemDefault();

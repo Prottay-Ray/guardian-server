@@ -29,8 +29,10 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
 import org.springframework.security.web.SecurityFilterChain;
 
-// Single sign-on has its own addresses, which a browser or the provider opens. So there is no CSRF token: for the way
-// back, the state in the session does the same, and the provider signs what it sends.
+/*
+ * Single sign-on has its own addresses, which a browser or the provider opens. So there is no CSRF token: for the way
+ * back, the state in the session does the same, and the provider signs what it sends.
+ */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnBooleanProperty("guardian.sso.enabled")
 @RequiredArgsConstructor

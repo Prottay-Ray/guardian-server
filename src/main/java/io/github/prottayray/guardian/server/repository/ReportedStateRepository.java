@@ -15,7 +15,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
-// What the instances of many services reported, read at once.
 @Slf4j
 @Repository
 @RequiredArgsConstructor
@@ -24,7 +23,6 @@ class ReportedStateRepository {
     private final StringRedisTemplate redis;
     private final JsonMapper jsonMapper;
 
-    // By the ID of the instance, of each service.
     Map<ServiceEnvironment, Map<String, InstanceState>> findAll(Map<ServiceEnvironment, List<SdkInstance>> connected) {
         List<Map.Entry<ServiceEnvironment, List<SdkInstance>>> asked = connected.entrySet().stream()
                 .filter(entry -> !entry.getValue().isEmpty())

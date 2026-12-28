@@ -25,8 +25,10 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class PasswordTokenRepository {
 
-    // Every link has its own validity. Redis only removes all of them together, with the one that lasts longest, so
-    // links that ended earlier go when one is added.
+    /*
+     * Every link has its own validity. Redis only removes all of them together, with the one that lasts longest, so
+     * links that ended earlier go when one is added.
+     */
     private static final RedisScript<Long> ADD_SCRIPT = new DefaultRedisScript<>("""
             local links = redis.call('HGETALL', KEYS[1])
             for index = 1, #links, 2 do
@@ -74,7 +76,6 @@ public class PasswordTokenRepository {
     private final JsonMapper jsonMapper;
     private final Clock clock;
 
-    // Keeps the links that the user already has.
     public void add(long userId, String token, @Nullable String code, long authenticationVersion, Duration ttl) {
         store(ADD_SCRIPT, userId, token, toPending(token, code, authenticationVersion, ttl), ttl);
     }

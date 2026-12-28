@@ -23,7 +23,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.images.builder.Transferable;
 
-// One Redis and one Sentinel in a container. Both only talk TLS, and each has a password of its own.
 class RedisConfigTest {
 
     private static final int REDIS_PORT = 6379;

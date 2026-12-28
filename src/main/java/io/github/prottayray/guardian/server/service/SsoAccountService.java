@@ -26,7 +26,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-// Finds the account of a person whom the identity provider knows, and brings it up to date.
 @Slf4j
 @Service
 @RequiredArgsConstructor

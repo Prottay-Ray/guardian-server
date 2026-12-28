@@ -6,7 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// Who somebody is at the identity provider. The subject never changes there, unlike an email address.
+// The subject never changes, unlike an email address.
 @Embeddable
 @Getter
 @AllArgsConstructor

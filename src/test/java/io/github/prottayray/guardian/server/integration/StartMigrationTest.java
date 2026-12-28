@@ -156,7 +156,6 @@ class StartMigrationTest extends IntegrationTest {
         return graph;
     }
 
-    // Up to six stages with some connectors, of which some lead back or to the stage itself.
     private static FlowGraph randomGraph(long version, Random random) {
         List<StageNode> stages = new ArrayList<>();
         List<Connector> connectors = new ArrayList<>();

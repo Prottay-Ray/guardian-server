@@ -25,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Lists everyone who can see a project or flow, for whatever reason. Inactive accounts cannot sign in.
+// Inactive accounts are left out, because they cannot sign in.
 @Slf4j
 @Service
 @RequiredArgsConstructor

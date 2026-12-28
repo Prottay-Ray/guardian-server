@@ -101,8 +101,10 @@ final class RequestReader {
         return SEPARATOR.equals(path) ? List.of() : List.of(path.substring(1).split(SEPARATOR));
     }
 
-    // Repeated slashes count as one. Null for a path with . or .., because a server follows them and Spring does not,
-    // so nobody knows which handler comes.
+    /*
+     * Repeated slashes count as one. Null for a path with . or .., because a server follows them and Spring does not,
+     * so nobody knows which handler comes.
+     */
     private static @Nullable String pathOf(String encoded) {
         List<String> names = RequestPath.parse(encoded, null).pathWithinApplication().elements().stream()
                 .filter(PathContainer.PathSegment.class::isInstance)

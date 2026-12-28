@@ -164,7 +164,6 @@ class LookupTrialTest {
         assertThat(result.rule()).isEqualTo(TrialRule.STORAGE);
     }
 
-    // A browser that starts again loses the run in its cookie, but not one in Redis.
     @Test
     void whenBrowserReplacesItsRun_thenOnlyThoseInRedisStay() {
         StageNode start =

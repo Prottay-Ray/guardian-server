@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-// What happened to which object.
 public record AuditEntry(
         AuditAction action,
         @Nullable Long objectId,
@@ -16,7 +15,6 @@ public record AuditEntry(
         List<AuditChange> changes,
         @Nullable Long publicationId) {
 
-    // What the database adds.
     public record Stored(long id, Instant at) {}
 
     public static AuditEntry of(AuditAction action, @Nullable Long objectId) {

@@ -53,8 +53,10 @@ public record FlowGraph(
         return stageKeys().size() != stages.size();
     }
 
-    // A stage without a connector to itself cannot repeat, so a missing maximum means once there. Entries can still be
-    // null here, because the request is checked after it was read.
+    /*
+     * A stage without a connector to itself cannot repeat, so a missing maximum means once there. Entries can still be
+     * null here, because the request is checked after it was read.
+     */
     private static List<StageNode> resolveRepetitions(List<StageNode> stages, List<Connector> connectors) {
         Set<UUID> repeating = connectors.stream()
                 .filter(connector ->

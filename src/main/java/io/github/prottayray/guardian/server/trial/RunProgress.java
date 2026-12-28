@@ -15,7 +15,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-// How a run goes on after a stage, and what is left of it.
 final class RunProgress {
 
     private final Map<UUID, StageNode> stages;

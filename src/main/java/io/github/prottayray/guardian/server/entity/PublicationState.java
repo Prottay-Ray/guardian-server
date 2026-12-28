@@ -9,7 +9,7 @@ import java.util.List;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-// What a flow does in an environment. Without audiences it applies to the whole environment.
+// Without audiences it applies to the whole environment.
 @Embeddable
 public record PublicationState(
         Long flowVersionId,

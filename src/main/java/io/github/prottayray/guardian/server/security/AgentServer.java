@@ -7,8 +7,10 @@ import org.springframework.security.oauth2.server.authorization.context.Authoriz
 import org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContextHolder;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 
-// This server, as Spring Security needs to know it while it answers a program. Its address comes from the configuration
-// and never from the request.
+/*
+ * This server, as Spring Security needs to know it while it answers a program. Its address comes from the configuration
+ * and never from the request.
+ */
 @RequiredArgsConstructor
 public class AgentServer implements AuthorizationServerContext {
 

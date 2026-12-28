@@ -5,10 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
-/*
- * When the version of a setting started, and since when it waits, or waited, for the connected instances. The entry of
- * the history is the one with which the wait began: cancelling goes back to the state before it.
- */
+// The entry of the history is the one with which the wait began, because cancelling goes back to the state before it.
 @Embeddable
 public record SettingStart(
         @Nullable Instant startedAt,
@@ -21,7 +18,6 @@ public record SettingStart(
         return startedAt == null;
     }
 
-    // Then people look at what is missing, instead of waiting any longer.
     public boolean isLate(Instant now) {
         return isWaiting() && waitingSince.isBefore(now.minus(LATE));
     }
@@ -39,7 +35,6 @@ public record SettingStart(
         return new SettingStart(startedAt, waitingSince, null);
     }
 
-    // Another version waits now, or none.
     SettingStart plannedAnew(@Nullable Instant newStart, Instant newWait) {
         return new SettingStart(newStart, newWait, newStart == null ? waitingPublicationId : null);
     }

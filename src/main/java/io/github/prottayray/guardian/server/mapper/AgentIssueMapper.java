@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-// Names the stage of an issue as the agent does. A stage that is not in the map keeps its key.
+// A stage that is not in the map keeps its key.
 public final class AgentIssueMapper {
 
     private AgentIssueMapper() {}

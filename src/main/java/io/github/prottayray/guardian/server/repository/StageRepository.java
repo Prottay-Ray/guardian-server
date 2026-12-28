@@ -26,7 +26,6 @@ public interface StageRepository extends JpaRepository<Stage, Long> {
             """)
     List<DeliveredStage> findOfService(Collection<Long> versionIds, long serviceId);
 
-    // What the flows that are on in an environment check, for these services and matchers.
     @Query("""
             select new io.github.prottayray.guardian.server.model.RequestUse(
               setting.id, f.projectId, s.serviceId, i.requestMatcher, v.sharesRequests)

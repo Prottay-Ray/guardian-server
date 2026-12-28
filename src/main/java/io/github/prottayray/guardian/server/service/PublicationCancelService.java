@@ -20,7 +20,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Ends the wait of a setting by going back to what was there before.
 @Slf4j
 @Service
 @RequiredArgsConstructor

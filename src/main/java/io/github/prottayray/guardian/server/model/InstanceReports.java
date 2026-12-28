@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-// Everything that Redis knows about many flows, read at once. Those that are gone were there in the last hour.
+// Those that are gone were there in the last hour.
 public record InstanceReports(
         Map<ServiceEnvironment, List<SdkInstance>> connected,
         Map<ServiceEnvironment, List<SdkInstance>> gone,

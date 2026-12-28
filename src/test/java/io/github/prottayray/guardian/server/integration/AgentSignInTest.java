@@ -20,7 +20,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 
-// From the first question of a program to its first token.
 class AgentSignInTest extends FlowIntegrationTest {
 
     private static final String METADATA = "/.well-known/oauth-authorization-server/mcp";
@@ -217,7 +216,6 @@ class AgentSignInTest extends FlowIntegrationTest {
         assertThat(redis.keys("AUTH:AGENT_*")).isEmpty();
     }
 
-    // Everybody can write an ID. It counts as little as a registration.
     @Test
     void whenProgramWritesItsOwnId_thenSameRulesHold() {
         String forged = Base64Url.encode(

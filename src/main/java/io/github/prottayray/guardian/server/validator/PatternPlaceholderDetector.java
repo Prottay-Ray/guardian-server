@@ -103,7 +103,6 @@ final class PatternPlaceholderDetector {
         return text.substring(0, text.length() - END.length());
     }
 
-    // As a text in an expression.
     private static String quote(String pattern) {
         return pattern.replace("\\", "\\\\").replace("\"", "\\\"");
     }

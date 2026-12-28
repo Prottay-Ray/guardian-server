@@ -18,7 +18,6 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.stereotype.Component;
 
-// Builds the request that takes a browser to the identity provider.
 @Slf4j
 @Component
 @ConditionalOnBooleanProperty("guardian.sso.enabled")

@@ -9,7 +9,7 @@ import org.slf4j.MDC;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-// Who does something, and from where. Work in the background needs the origin of the request that started it.
+// Work in the background needs the origin of the request that started it.
 public record AuditOrigin(
         AuditActor actor,
         @Nullable SystemPart systemPart,
@@ -34,7 +34,6 @@ public record AuditOrigin(
                 MDC.get(LoggingKeys.REQUEST_ID));
     }
 
-    // For what no person decided, such as what the identity provider says about somebody.
     public AuditOrigin bySystem(SystemPart part) {
         return new AuditOrigin(AuditActor.SYSTEM, part, null, null, address, requestId);
     }

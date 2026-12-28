@@ -23,7 +23,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
-// A program asks a person to let it act for them, and the person answers in the console.
 @Slf4j
 @Service
 @RequiredArgsConstructor

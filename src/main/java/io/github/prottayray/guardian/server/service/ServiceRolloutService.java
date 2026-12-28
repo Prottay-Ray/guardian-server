@@ -15,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-// Puts together how far a setting has reached one service, and what does not work there.
 @Slf4j
 @Service
 @RequiredArgsConstructor

@@ -30,7 +30,6 @@ public class AgentAuthenticationFilter extends OncePerRequestFilter {
 
     private final AgentAuthenticationService authenticationService;
     private final ProblemResponseWriter problemWriter;
-    // Where an agent reads how it gets a token.
     private final String metadataAddress;
 
     @Override

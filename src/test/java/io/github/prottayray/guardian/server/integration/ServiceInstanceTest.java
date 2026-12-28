@@ -147,8 +147,10 @@ class ServiceInstanceTest extends FlowIntegrationTest {
         assertCounts(flowId, 2, 1);
     }
 
-    // Until version 24 of the schema, a mode had another name, and an instance only gets the new one with its next
-    // request.
+    /*
+     * Until version 24 of the schema, a mode had another name, and an instance only gets the new one with its next
+     * request.
+     */
     @Test
     void whenInstanceAskedBeforeTheModeWasRenamed_thenRolloutCountsItAfterItsNextRequest() {
         ApiClient.Response version = finalizeNewFlow("Booking", BookingFlow.graph(serviceId));

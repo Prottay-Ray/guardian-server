@@ -41,8 +41,10 @@ public class PasswordLinkService {
         return issueInstead(user, newCode());
     }
 
-    // Anyone who knows the address can ask for this link, so it leaves the others alone and never lasts longer than
-    // the console says.
+    /*
+     * Anyone who knows the address can ask for this link, so it leaves the others alone and never lasts longer than the
+     * console says.
+     */
     public PasswordLink issueOnRequest(AppUser user) {
         PasswordLink link = create(user, newCode(), authProperties.resetTokenTtl());
         tokens.add(user.getId(), link.token(), link.code(), user.getAuthenticationVersion(), link.validity());

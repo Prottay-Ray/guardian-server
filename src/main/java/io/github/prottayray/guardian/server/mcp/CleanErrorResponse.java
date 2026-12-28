@@ -43,7 +43,7 @@ final class CleanErrorResponse extends HttpServletResponseWrapper {
         writer.flush();
     }
 
-    // Sends the answer. Returns whether it is an error of the protocol.
+    // Returns whether the answer is an error of the protocol.
     boolean send() throws IOException {
         // An error without a body is already on its way.
         if (isCommitted()) {

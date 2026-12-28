@@ -9,7 +9,6 @@ import dev.cel.common.navigation.CelNavigableExpr;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-// Reads the parts of a compiled expression.
 final class ExpressionNodes {
 
     private static final String INDEX = "_[_]";
@@ -20,8 +19,10 @@ final class ExpressionNodes {
         return CelNavigableAst.fromAst(ast).getRoot().allNodes().map(CelNavigableExpr::expr);
     }
 
-    // The name of a variable such as "context", or of a field such as "request.path", also when written as
-    // request["path"].
+    /*
+     * The name of a variable such as "context", or of a field such as "request.path", also when written as
+     * request["path"].
+     */
     static Optional<String> referenceOf(CelExpr expression) {
         return switch (expression.exprKind().getKind()) {
             case IDENT -> Optional.of(expression.ident().name());

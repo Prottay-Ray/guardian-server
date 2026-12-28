@@ -32,7 +32,7 @@ public class RequestUseService {
     private final StageRepository stages;
     private final FlowSettingRepository settings;
 
-    // The IDs of the flows for each request, with the strictest mode that they have for these audiences.
+    // The flows of each request have the strictest mode that they have for these audiences.
     public Map<RequestKey, Map<Long, EnforcementMode>> findInOtherFlows(PlannedPublication planned) {
         List<RequestUse> uses = findUses(planned);
         Map<Long, FlowSetting> overlapping = findOverlapping(planned, uses);
@@ -74,7 +74,6 @@ public class RequestUseService {
         return planned.graph().sharesRequests() && use.sharesRequests() && planned.projectId() == use.projectId();
     }
 
-    // By their ID: the settings with these uses that are for at least one of the planned audiences.
     private Map<Long, FlowSetting> findOverlapping(PlannedPublication planned, List<RequestUse> uses) {
         if (uses.isEmpty()) {
             return Map.of();

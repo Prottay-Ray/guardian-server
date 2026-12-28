@@ -28,10 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/*
- * How coding agents check and save flows. It uses the services of the console, so that the same rules, locks and entries in the audit
- * log apply. An agent sends a whole graph at once, so its editing session only exists for one request.
- */
+// An agent sends a whole graph at once, so its editing session only exists for one request.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -51,7 +48,6 @@ public class AgentDraftService {
         return check(AgentGraphMapper.toFlowGraph(request.graph(), FlowGraph.empty()), projectId);
     }
 
-    // The project decides which services the flow may use.
     private long requireProject(CheckFlowRequest request, Caller caller) {
         if ((request.flowId() == null) == (request.projectId() == null)) {
             throw new ApiException(

@@ -14,7 +14,6 @@ import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-// Allows the flows of a project to use a service.
 @Entity
 @Table(name = "project_service")
 @IdClass(ProjectServiceAssignment.Key.class)

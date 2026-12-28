@@ -7,8 +7,10 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// With this, a program gets its next token. Each one works once. The first part stays the same, so whoever sends a used
-// one is recognised without a list of all of them.
+/*
+ * With this, a program gets its next token. Each one works once. The first part stays the same, so whoever sends a used
+ * one is recognised without a list of all of them.
+ */
 public record AgentRefreshSecret(String family, String part) {
 
     private static final String PREFIX = "guardian_refresh_";

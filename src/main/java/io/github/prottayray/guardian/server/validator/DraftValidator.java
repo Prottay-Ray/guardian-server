@@ -11,10 +11,7 @@ import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.ValidationReport;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
 
-/*
- * Checks only what the database needs to store a draft.
- * Incomplete graphs are allowed until finalization.
- */
+// Checks only what the database needs to store a draft. Incomplete graphs are allowed until finalization.
 public final class DraftValidator {
 
     private DraftValidator() {}

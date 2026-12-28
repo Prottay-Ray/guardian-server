@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-// Says what the audit log keeps of each entity.
 public final class AuditMapper {
 
     private static final String NAME = "name";
@@ -106,7 +105,6 @@ public final class AuditMapper {
                         .collect(Collectors.joining(", ")));
     }
 
-    // The version is by its ID in the numbers.
     public static Map<String, String> describeStart(FlowSetting setting, Map<Long, Integer> versionNumbers) {
         return toMap(
                 "version",

@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-// Finds where flows check requests of a service, and whether the service lets them block.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -22,7 +21,6 @@ public class ServiceFlowSettingService {
     private final VersionDeliveryRepository deliveries;
     private final MonitoredSettingService monitoredSettings;
 
-    // By the ID of their flow.
     public Map<Long, List<ServiceFlowSettingResponse>> find(long serviceId) {
         Set<Long> withService = Set.copyOf(deliveries.findSettingIdsWithService(serviceId));
         List<FlowSetting> ofSameFlows = settings.findOfSameFlows(withService);

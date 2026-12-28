@@ -9,7 +9,6 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Objects;
 
-// What the application answers.
 public record TrialAnswer(
         @Min(OK) @Max(HIGHEST_STATUS) Integer status,
         @Size(max = Limits.TRIAL_HEADERS) List<@NotNull @Valid HttpHeader> headers,

@@ -139,8 +139,10 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing", "-Werror"))
 }
 
-// CI runs the tests in parts at the same time, with -PtestPart=1/3 and so on. Each of these lists is a part, and the last
-// part has every test that no list matches. So a new test always runs, whatever its name is.
+/*
+ * CI runs the tests in parts at the same time, with -PtestPart=1/3 and so on. Each of these lists is a part, and the last
+ * part has every test that no list matches. So a new test always runs, whatever its name is.
+ */
 val testParts =
     listOf(
         listOf(

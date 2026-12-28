@@ -6,7 +6,6 @@ import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.StageNode;
 import java.util.List;
 
-// Warns where somebody could rely on something that a run cannot guarantee while it is only in a cookie.
 final class ClientStorageRule implements FlowRule {
 
     @Override
@@ -19,8 +18,10 @@ final class ClientStorageRule implements FlowRule {
                 });
     }
 
-    // Every stage has a maximum, which is usually 1. A higher one was chosen on purpose, for example to limit
-    // attempts, so only then is a warning useful.
+    /*
+     * Every stage has a maximum, which is usually 1. A higher one was chosen on purpose, for example to limit attempts,
+     * so only then is a warning useful.
+     */
     private static void warnAboutInexactRepetition(StageNode stage, IssueCollector issues) {
         Integer maximum = stage.validatorOrDefault().repeatMax();
         if (maximum != null && maximum > 1) {
@@ -33,9 +34,11 @@ final class ClientStorageRule implements FlowRule {
         }
     }
 
-    // The first branch with server-side storage leaves a marker there, which stops every other one that has it too.
-    // When no branch has it, nothing could tell that another one was taken, and the author chose that. The way out is
-    // at the next stages, because server-side storage at this one could let everybody fill it.
+    /*
+     * The first branch with server-side storage leaves a marker there, which stops every other one that has it too.
+     * When no branch has it, nothing could tell that another one was taken, and the author chose that. The way out is
+     * at the next stages, because server-side storage at this one could let everybody fill it.
+     */
     private static void warnAboutInexactBranch(StageNode stage, FlowValidationContext context, IssueCollector issues) {
         List<StageNode> branches = context.successorsOf(stage).stream()
                 .filter(next -> !next.stageKey().equals(stage.stageKey()))

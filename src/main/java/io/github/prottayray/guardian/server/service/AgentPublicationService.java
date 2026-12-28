@@ -7,10 +7,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/*
- * How coding agents publish. It uses the services of the console, so that the same rules, locks and entries in the audit
- * log apply.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor

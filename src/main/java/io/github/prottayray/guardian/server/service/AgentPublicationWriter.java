@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Finalizes and publishes a version for a coding agent. Both happen, or none.
+// Finalizing and publishing happen both, or none of them.
 @Slf4j
 @Service
 @RequiredArgsConstructor

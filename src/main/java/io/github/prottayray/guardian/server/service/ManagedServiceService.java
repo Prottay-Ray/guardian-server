@@ -56,7 +56,6 @@ public class ManagedServiceService {
         return CursorPageResponse.of(rows, page, ManagedService::getId, ManagedServiceMapper::toResponse);
     }
 
-    // Also for a person who only has a flow of the project.
     public List<AgentServiceResponse> listForAgent(long projectId, Caller caller) {
         access.requireServicesOfProject(projectId, caller);
         List<ManagedService> rows = services.findByProject(projectId);

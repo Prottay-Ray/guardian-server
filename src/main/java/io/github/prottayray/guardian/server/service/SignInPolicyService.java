@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-// Who can use a password while single sign-on is on.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -29,8 +28,10 @@ public class SignInPolicyService {
         return user.hasPassword() && (!sso.enabled() || user.isEmergency() || isOnlyWayIn(user));
     }
 
-    // Until there is an emergency account, administrators keep their passwords. Otherwise turning on single sign-on
-    // with a mistake would lock out everyone.
+    /*
+     * Until there is an emergency account, administrators keep their passwords. Otherwise turning on single sign-on
+     * with a mistake would lock out everyone.
+     */
     public boolean isOnlyWayIn(AppUser user) {
         return user.isAdmin() && user.hasPassword() && !users.existsUsableInEmergency();
     }

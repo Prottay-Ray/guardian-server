@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-// Runs a tool for the agent of the current request. A failure becomes an answer that the agent can act on.
+// A failure becomes an answer that the agent can act on.
 @Slf4j
 @Component
 public class ToolRunner {

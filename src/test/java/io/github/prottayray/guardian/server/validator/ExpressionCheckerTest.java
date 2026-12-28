@@ -63,7 +63,6 @@ class ExpressionCheckerTest {
                 .contains(message);
     }
 
-    // The pattern has to work as it stands there, so it is tried.
     @ParameterizedTest
     @CsvSource(delimiter = ';', quoteCharacter = '`', textBlock = """
             request.path == '/orders/:id/payment'; :id; ^/orders/[^/]+/payment$

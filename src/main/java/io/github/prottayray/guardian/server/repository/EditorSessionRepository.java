@@ -70,7 +70,6 @@ public class EditorSessionRepository {
                 .map(json -> jsonMapper.readValue(json, EditorSession.class));
     }
 
-    // The most recently changed session comes first.
     public List<EditorSessionSummary> findByOwner(long ownerId) {
         Set<String> ids = redis.opsForZSet().reverseRange(indexKey(ownerId), 0, -1);
         if (ids == null || ids.isEmpty()) {

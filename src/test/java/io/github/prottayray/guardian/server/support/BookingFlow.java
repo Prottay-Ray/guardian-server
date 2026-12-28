@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
-// The example flow from the specification.
 public final class BookingFlow {
 
     public static final UUID CREATE = new UUID(0, 1);

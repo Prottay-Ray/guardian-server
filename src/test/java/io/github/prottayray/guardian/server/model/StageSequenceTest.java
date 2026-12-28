@@ -11,13 +11,11 @@ class StageSequenceTest {
 
     @Test
     void whenFlowBranches_thenStageComesAfterAllThatLeadToIt() {
-        // 5 leads to 4 and 3, both lead to 1, and 5 also leads there directly.
         assertThat(order("5-4 5-3 4-1 3-1 5-1")).containsExactly(5L, 3L, 4L, 1L);
     }
 
     @Test
     void whenStagesLeadBack_thenOrderBeginsWithTheFirstStage() {
-        // 4 and 3 lead to each other, 3 also to itself.
         assertThat(order("9-4 4-3 3-4 3-3 3-1")).containsExactly(9L, 4L, 3L, 1L);
     }
 

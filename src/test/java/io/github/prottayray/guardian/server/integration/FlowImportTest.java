@@ -242,7 +242,6 @@ class FlowImportTest extends FlowIntegrationTest {
                 .isEqualTo(400);
     }
 
-    // Each replaces a part of the example. The message has to name the place.
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
                     "formatVersion": 1 | "formatVersion": 2 | file.formatVersion must be 1

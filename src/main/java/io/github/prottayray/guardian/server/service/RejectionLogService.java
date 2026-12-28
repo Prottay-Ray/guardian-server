@@ -20,7 +20,6 @@ public class RejectionLogService {
     // Somebody with many addresses fills neither the log nor the memory.
     private static final int MOST_KINDS = 100;
 
-    // How many there were since the last line about them.
     private final Map<RejectionKind, Long> unreported = new ConcurrentHashMap<>();
     private final AtomicLong fromOthers = new AtomicLong();
 

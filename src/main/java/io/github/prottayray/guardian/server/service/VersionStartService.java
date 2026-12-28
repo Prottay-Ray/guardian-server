@@ -23,7 +23,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Ends the wait of a setting with the start of its version.
 @Slf4j
 @Service
 @RequiredArgsConstructor

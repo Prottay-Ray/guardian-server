@@ -28,7 +28,6 @@ public final class RunningInstance {
         return this;
     }
 
-    // The settings of the only flow.
     public JsonNode flow() {
         ask();
         return page.path("flows").get(0);

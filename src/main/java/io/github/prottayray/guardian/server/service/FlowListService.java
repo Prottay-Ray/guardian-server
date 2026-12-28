@@ -27,7 +27,6 @@ public class FlowListService {
     public CursorPageResponse<FlowListItemResponse> list(
             FlowSearchRequest request, CursorPageRequest page, Caller caller) {
         CursorPageResponse<FlowResponse> found = search.search(request, page, caller);
-        // Only of flows that the caller can see.
         List<Long> flowIds = found.items().stream().map(FlowResponse::id).toList();
         Optional<Map<Long, List<FlowHealthResponse>>> known = health.find(flowIds);
         log.debug("Listed {} flows, and whether they work: {}", flowIds.size(), known.isPresent());

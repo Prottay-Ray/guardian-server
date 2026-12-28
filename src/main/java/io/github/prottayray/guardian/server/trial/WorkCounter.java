@@ -48,7 +48,6 @@ final class WorkCounter implements CelEvaluationListener {
         return total;
     }
 
-    // What has to be known of an expression before it is evaluated.
     static final class Costs {
 
         static final Costs NONE = new Costs();

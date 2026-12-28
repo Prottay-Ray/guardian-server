@@ -9,8 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
-// The arguments of the tool save_draft. An existing flow needs the version and revision that the agent has read, and a
-// new one needs a project and a name.
+// An existing flow needs the version and revision that the agent has read, and a new one needs a project and a name.
 public record SaveDraftRequest(
         @Nullable Long flowId,
         @Nullable Long versionId,

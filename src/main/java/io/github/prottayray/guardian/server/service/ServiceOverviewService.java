@@ -56,7 +56,6 @@ public class ServiceOverviewService {
         return new ServiceUsageResponse(users);
     }
 
-    // By the ID of their project.
     private Map<Long, List<ServiceFlowResponse>> findFlows(long serviceId, Caller caller) {
         Map<Long, List<ServiceFlowSettingResponse>> settingsByFlow = settings.find(serviceId);
         List<Flow> users = flows.findAllById(settingsByFlow.keySet()).stream()

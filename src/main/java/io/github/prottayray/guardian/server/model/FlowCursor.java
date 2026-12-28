@@ -10,7 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
-// The position of a flow in a sorted list. The sort value is null for a flow without one, such as an unpublished flow.
+// The sort value is null for a flow without one, such as an unpublished flow.
 public record FlowCursor(
         FlowOrder order, long flowId, @Nullable Object sortValue) {
 

@@ -15,7 +15,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-// How the matchers of the stages went for one request.
 record StageMatches(List<Match> all, List<StageNode> broken) {
 
     private static final int MOST_SHOWN = 3;

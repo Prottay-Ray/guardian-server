@@ -10,7 +10,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.StreamSupport;
 import tools.jackson.databind.JsonNode;
 
-// Compares every error that the tests receive with the OpenAPI document.
 final class ErrorDocumentation {
 
     private record ReceivedError(String method, String path, ApiClient.Response response) {}

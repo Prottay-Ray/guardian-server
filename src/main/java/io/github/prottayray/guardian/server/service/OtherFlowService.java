@@ -15,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Describes flows to somebody who sees one of their services, but may not be able to open them.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -27,7 +26,7 @@ public class OtherFlowService {
     private final AccessLevelService levels;
     private final ProjectManagerService managers;
 
-    // By their ID. Without the flows that the token of an agent does not cover, because it must not name them.
+    // Without the flows that the token of an agent does not cover, because it must not name them.
     public Map<Long, OtherFlow> describe(Set<Long> flowIds, Caller caller) {
         List<Flow> found = flows.findAllById(flowIds).stream()
                 .filter(flow -> caller.coversFlow(flow.getId(), flow.getProjectId()))

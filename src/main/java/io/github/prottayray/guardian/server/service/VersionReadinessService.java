@@ -26,10 +26,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/*
- * Says which connected instances have the version of a setting and can use it. For many settings, it waits for
- * PostgreSQL and Redis as often as for one.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor

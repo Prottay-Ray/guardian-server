@@ -25,7 +25,6 @@ public record SettingAudience(
 
         @Nullable Long fallbackVersionId) {
 
-    // Everyone who has no setting of their own.
     public static final String WHOLE_ENVIRONMENT = "";
 
     boolean isWholeEnvironment() {

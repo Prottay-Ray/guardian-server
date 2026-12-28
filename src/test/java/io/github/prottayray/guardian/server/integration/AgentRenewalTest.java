@@ -12,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-// What happens to the token of a program after its first hour, and how it ends.
 class AgentRenewalTest extends FlowIntegrationTest {
 
     private AgentProgram program;

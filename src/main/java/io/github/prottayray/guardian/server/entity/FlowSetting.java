@@ -27,8 +27,10 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-// What a flow does in an environment. Publishing means choosing the version; the mode, audiences and switch can change
-// without it.
+/*
+ * What a flow does in an environment. Publishing means choosing the version; the mode, audiences and switch can change
+ * without it.
+ */
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -56,7 +58,6 @@ public class FlowSetting {
     @CollectionTable(name = "flow_setting_audience", joinColumns = @JoinColumn(name = "setting_id"))
     private Set<SettingAudience> audiences = new HashSet<>();
 
-    // Until its version starts, new runs use what they used before.
     @Embedded
     private SettingStart start;
 

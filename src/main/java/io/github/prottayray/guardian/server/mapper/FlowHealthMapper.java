@@ -20,10 +20,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-/*
- * Sums up what is known about all settings of a flow in one environment. Two of them can have the same stage or
- * service, which counts once.
- */
+// Two settings can have the same stage or service, which counts once.
 public final class FlowHealthMapper {
 
     private static final int NAMES = 3;

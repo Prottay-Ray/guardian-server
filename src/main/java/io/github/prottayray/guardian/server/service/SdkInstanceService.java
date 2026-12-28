@@ -23,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-// Knows which instances of a service are connected, from the requests that they send anyway.
 @Slf4j
 @Service
 @RequiredArgsConstructor

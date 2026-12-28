@@ -15,7 +15,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-// What the SDK allows a run to do.
 final class RunRules {
 
     private final Map<UUID, StageNode> stages;

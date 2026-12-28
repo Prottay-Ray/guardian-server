@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-// The arguments of the tool publish_flow.
 public record PublishFlowRequest(
         @NotNull Long flowId,
         @NotNull Long versionId,

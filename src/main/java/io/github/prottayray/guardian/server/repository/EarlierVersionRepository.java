@@ -15,7 +15,6 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class EarlierVersionRepository {
 
-    // What runs from before still use, in environments where the flow is switched on.
     private static final String EARLIER = """
             from flow_version_delivery d
               join flow f on f.id = d.flow_id
@@ -33,7 +32,7 @@ public class EarlierVersionRepository {
 
     private final JdbcClient jdbc;
 
-    // Those of flows that are switched on. A version that new runs use is not among them. Without a project, all count.
+    // A version that new runs use is not among them. Without a project, all count.
     public List<DeliveredVersion> findEarlierWithService(long serviceId, @Nullable Long projectId) {
         List<DeliveredVersion> versions = jdbc.sql("""
                         select f.id, f.name, v.version, e.id environment_id, e.name environment_name,
@@ -59,7 +58,6 @@ public class EarlierVersionRepository {
         return versions;
     }
 
-    // Services of earlier versions that a project may not use.
     public List<String> findEarlierServicesOutside(long flowId, long projectId) {
         List<String> names = jdbc.sql("""
                         with earlier as (

@@ -92,7 +92,6 @@ public class MeterService {
                 .register(meters);
     }
 
-    // By the value of the label "result" or "reason".
     private static <T> Map<T, Counter> create(
             MeterRegistry meters, String name, String description, Map<T, String> labels) {
         return labels.entrySet().stream()

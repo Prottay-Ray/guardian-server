@@ -7,8 +7,10 @@ import java.util.Arrays;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-// A program that wants to act for a person. It chose its name itself. The host is where its description is, and null
-// when it only described itself.
+/*
+ * A program that wants to act for a person. It chose its name itself. The host is where its description is, and null
+ * when it only described itself.
+ */
 public record AgentClient(@Nullable String name, @Nullable String host, List<String> redirectUris) {
 
     // A program on the computer of the person takes any free port, so that one does not count there.

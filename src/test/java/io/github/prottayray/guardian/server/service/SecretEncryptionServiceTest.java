@@ -54,7 +54,6 @@ class SecretEncryptionServiceTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> encryption.decrypt(credential(7, 3, ciphertext)))
                 .isInstanceOf(IllegalStateException.class);
-        // The format cannot be changed to the one that says nothing about the environment.
         assertThatThrownBy(() -> encryption.decrypt(credential(7, 3, ciphertext.replaceFirst("v2", "v1"))))
                 .isInstanceOf(IllegalStateException.class);
     }

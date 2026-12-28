@@ -18,7 +18,6 @@ public final class PublicationWarningMapper {
         return new PublicationWarningResponse(code, message, serviceId, serviceName, instances, null, null, null);
     }
 
-    // Without another flow, the caller only learns that there is one.
     public static PublicationWarningResponse aboutRequest(
             StageNode stage, String serviceName, @Nullable OtherFlowResponse other) {
         String subject = other == null

@@ -7,7 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-// The clock that all instances of the server share.
 @Slf4j
 @Repository
 @RequiredArgsConstructor

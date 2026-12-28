@@ -29,7 +29,6 @@ public class EditorStalenessService {
         return !findStale(List.of(session.summary())).isEmpty();
     }
 
-    // Loads the versions of all sessions together, so the number of queries does not grow with the list.
     public Set<UUID> findStale(Collection<EditorSessionSummary> sessions) {
         List<EditorSessionSummary> saved =
                 sessions.stream().filter(session -> session.base() != null).toList();

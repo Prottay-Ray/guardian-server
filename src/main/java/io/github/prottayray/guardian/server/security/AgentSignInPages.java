@@ -14,8 +14,10 @@ import org.springframework.security.oauth2.server.authorization.authentication.O
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 
-// A person sees the answer, so both lead to the console. An error never goes back to the program by itself. Otherwise
-// an address of Guardian could send people anywhere.
+/*
+ * A person sees the answer, so both lead to the console. An error never goes back to the program by itself. Otherwise
+ * an address of Guardian could send people anywhere.
+ */
 @Slf4j
 @RequiredArgsConstructor
 public class AgentSignInPages implements AuthenticationSuccessHandler, AuthenticationFailureHandler {

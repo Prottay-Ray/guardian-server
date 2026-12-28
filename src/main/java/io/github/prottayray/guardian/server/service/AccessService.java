@@ -18,10 +18,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/*
- * Decides who may do what in projects and flows.
- * Someone without any access gets the same answer as for something that does not exist.
- */
+// Someone without any access gets the same answer as for something that does not exist.
 @Slf4j
 @Service
 @RequiredArgsConstructor

@@ -17,7 +17,6 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-// Says whether a setting waits, for what, and what runs until then.
 public final class SettingStartMapper {
 
     private SettingStartMapper() {}
@@ -31,7 +30,6 @@ public final class SettingStartMapper {
                 toNewRuns(setting, versionNumbers));
     }
 
-    // The versions whose numbers a response needs.
     public static Stream<Long> versionIds(FlowSetting setting) {
         return Stream.concat(
                 Stream.of(setting.getFlowVersionId()),

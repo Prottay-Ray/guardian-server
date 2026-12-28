@@ -91,8 +91,10 @@ public class FlowImportService {
                 .collect(Collectors.toMap(ManagedService::getName, ManagedService::getId));
         Map<String, Long> result = new HashMap<>();
         names.forEach(name -> result.put(name, chosen.getOrDefault(name, found.get(name))));
-        // The same answer for a service that does not exist and for one of another project, so that nobody can find out
-        // which services there are.
+        /*
+         * The same answer for a service that does not exist and for one of another project, so that nobody can find out
+         * which services there are.
+         */
         List<String> missing = names.stream()
                 .filter(name -> !assigned.contains(result.get(name)))
                 .toList();

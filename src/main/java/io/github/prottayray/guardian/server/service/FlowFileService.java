@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-// Exports a version for the tests of an application. guardian-java-sdk describes the format in docs/flow-file.md.
+// guardian-java-sdk describes the format in docs/flow-file.md.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -55,8 +55,10 @@ public class FlowFileService {
                 StableJson.write(FlowFileMapper.toFile(flow, version, graph, serviceNames)));
     }
 
-    // Only a version from before this rule can have equal names. Changing them here would give tests names that no log
-    // and no metric has.
+    /*
+     * Only a version from before this rule can have equal names. Changing them here would give tests names that no log
+     * and no metric has.
+     */
     private static void requireUniqueNames(FlowGraph graph) {
         List<ValidationIssue> issues = FlowValidator.findEqualNames(graph);
         if (!issues.isEmpty()) {

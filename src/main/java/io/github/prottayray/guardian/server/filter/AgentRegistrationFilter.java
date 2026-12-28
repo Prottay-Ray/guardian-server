@@ -19,8 +19,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-// Registration of programs (RFC 7591). The specification of MCP keeps it for programs that have no address with their
-// description, and for servers without access to the internet.
+/*
+ * Registration of programs (RFC 7591). The specification of MCP keeps it for programs that have no address with their
+ * description, and for servers without access to the internet.
+ */
 @Slf4j
 @RequiredArgsConstructor
 public class AgentRegistrationFilter extends OncePerRequestFilter {

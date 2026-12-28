@@ -12,8 +12,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-// How long versions stay available after new runs stopped using them. Time passes by moving what is stored into the
-// past.
+// Time passes by moving what is stored into the past.
 class RolloutTest extends StartIntegrationTest {
 
     // The longest way through the flow takes 55 minutes. A day more is for instances without a connection.

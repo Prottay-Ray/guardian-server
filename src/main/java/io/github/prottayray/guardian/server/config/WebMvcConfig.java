@@ -38,8 +38,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(expressionWorkInterceptor);
     }
 
-    // Spring takes a connection that PostgreSQL closed for one that the client closed, and answers with an empty 500.
-    // OutageFilter gets the failure instead.
+    /*
+     * Spring takes a connection that PostgreSQL closed for one that the client closed, and answers with an empty 500.
+     * OutageFilter gets the failure instead.
+     */
     @Override
     public void extendHandlerExceptionResolvers(List<HandlerExceptionResolver> resolvers) {
         resolvers.add(0, (request, response, handler, exception) -> {

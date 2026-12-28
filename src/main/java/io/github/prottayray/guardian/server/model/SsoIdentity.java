@@ -3,7 +3,6 @@ package io.github.prottayray.guardian.server.model;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-// What the provider says about a person.
 public record SsoIdentity(
         String issuer,
         String subject,

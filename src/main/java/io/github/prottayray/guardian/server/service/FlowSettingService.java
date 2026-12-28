@@ -13,8 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /*
- * What people do with settings. A change commits first. Then its version starts at once when nobody has to load it, for
- * which the server asks Redis outside of the transaction.
+ * A change commits first. Then its version starts at once when nobody has to load it, for which the server asks Redis
+ * outside of the transaction.
  */
 @Slf4j
 @Service

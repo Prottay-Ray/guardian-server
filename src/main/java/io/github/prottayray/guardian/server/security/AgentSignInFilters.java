@@ -29,8 +29,10 @@ import org.springframework.security.oauth2.server.authorization.web.OAuth2TokenR
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.stereotype.Component;
 
-// Puts the parts of the authorization server of Spring Security together that Guardian needs. Its own configuration
-// would add others, such as ID tokens, devices, and asking about a token.
+/*
+ * Puts the parts of the authorization server of Spring Security together that Guardian needs. Its own configuration
+ * would add others, such as ID tokens, devices, and asking about a token.
+ */
 @Component
 @ConditionalOnBooleanProperty("guardian.mcp.enabled")
 @RequiredArgsConstructor

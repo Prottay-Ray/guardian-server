@@ -109,7 +109,6 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  */
 class AgentLimitsTest extends FlowIntegrationTest {
 
-    // Open to everyone, also without a token.
     private static final Set<String> WITHOUT_SIGN_IN = Set.of(
             "GET " + ApiPaths.CSRF,
             "GET " + ApiPaths.AUTH_OPTIONS,
@@ -131,8 +130,10 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "FlowSettingService.startReady",
             "FlowSettingService.update");
 
-    // They change nothing that lasts, or only work for somebody who is not signed in, an SDK or the server itself. No
-    // tool uses them, which ArchitectureTest checks.
+    /*
+     * They change nothing that lasts, or only work for somebody who is not signed in, an SDK or the server itself. No
+     * tool uses them, which ArchitectureTest checks.
+     */
     private static final Set<String> NOT_FOR_SOMEBODY_SIGNED_IN = Set.of(
             "ActorNameService.find",
             "AgentAuthenticationService.authenticate",
@@ -439,7 +440,6 @@ class AgentLimitsTest extends FlowIntegrationTest {
         });
     }
 
-    // No tool has these lists yet.
     @Test
     void whenTokenIsLimitedToProject_thenListsOnlyHaveWhatBelongsToIt() {
         long other = createProject("Other");

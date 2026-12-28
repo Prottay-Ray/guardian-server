@@ -22,7 +22,6 @@ public abstract class FlowIntegrationTest extends IntegrationTest {
         serviceId = createService("booking");
     }
 
-    // The service is assigned to the project "Main", like every flow created here.
     protected long createService(String name) {
         long id = createUnassignedService(name);
         assign(id, MAIN);
@@ -118,7 +117,6 @@ public abstract class FlowIntegrationTest extends IntegrationTest {
                 .isEqualTo(200);
     }
 
-    // The random IDs, as SDKs know them.
     protected static List<String> versionIds(JsonNode configuration) {
         return StreamSupport.stream(configuration.path("flows").spliterator(), false)
                 .flatMap(flow -> StreamSupport.stream(flow.path("versionIds").spliterator(), false))

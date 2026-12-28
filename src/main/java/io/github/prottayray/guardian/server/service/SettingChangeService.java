@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-// What every change of a setting begins and ends with: the locks and the rights, and the entry in the history.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -57,7 +56,6 @@ public class SettingChangeService {
         return new PublicationNote(caller.userId(), caller.agentTokenId(), databaseClock.now(), comment);
     }
 
-    // There is no state before a new setting, and none after a removed one.
     public FlowPublication record(
             FlowSetting setting,
             @Nullable PublicationState before,

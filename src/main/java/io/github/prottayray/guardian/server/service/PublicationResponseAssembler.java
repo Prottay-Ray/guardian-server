@@ -22,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-// Loads the version numbers and names of all rows at once, not per row.
 @Slf4j
 @Service
 @RequiredArgsConstructor

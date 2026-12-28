@@ -12,7 +12,6 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.media.UUIDSchema;
 import java.util.Arrays;
 
-// The additional fields of some error responses.
 final class ProblemFields {
     static final String FLOWS = "flows";
     static final String FLOW_COUNT = "flowCount";

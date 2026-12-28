@@ -20,8 +20,10 @@ import org.springframework.security.oauth2.server.authorization.OAuth2Authorizat
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationCode;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 
-// Shows Spring Security what Guardian knows about a code or a token. The tokens themselves are not stored, so those in
-// here that nobody sent are placeholders.
+/*
+ * Shows Spring Security what Guardian knows about a code or a token. The tokens themselves are not stored, so those in
+ * here that nobody sent are placeholders.
+ */
 final class AgentAuthorizationFactory {
 
     // Nobody has to be signed in for the requests of a program. The person comes in with their consent.

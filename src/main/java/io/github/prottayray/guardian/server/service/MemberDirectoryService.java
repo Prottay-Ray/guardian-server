@@ -25,7 +25,6 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Connects the members of projects and flows with their accounts.
 @Slf4j
 @Service
 @RequiredArgsConstructor

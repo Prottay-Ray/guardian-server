@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-// A flow as everywhere else, and what a list says about how it works.
 public record FlowListItemResponse(
         long id,
         String name,

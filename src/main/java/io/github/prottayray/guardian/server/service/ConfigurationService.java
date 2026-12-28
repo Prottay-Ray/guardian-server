@@ -19,8 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
-// Settings change and are small. Versions never change and are large. So an SDK asks for the settings again and again,
-// and for each version once.
+/*
+ * Settings change and are small. Versions never change and are large. So an SDK asks for the settings again and again,
+ * and for each version once.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

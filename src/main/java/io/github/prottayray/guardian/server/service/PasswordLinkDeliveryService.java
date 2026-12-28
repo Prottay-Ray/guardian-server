@@ -39,8 +39,10 @@ public class PasswordLinkDeliveryService {
     private final SsoProperties sso;
     private final AuditService audit;
 
-    // Adding an administrator needs a recent sign-in. So does adding anyone with email, because that sends out a
-    // working link. With single sign-on nobody needs one, except for an emergency account.
+    /*
+     * Adding an administrator needs a recent sign-in. So does adding anyone with email, because that sends out a
+     * working link. With single sign-on nobody needs one, except for an emergency account.
+     */
     public InvitedUserResponse invite(CreateUserRequest request, HttpSession session) {
         boolean sendsLink = emails.isEnabled() && (!sso.enabled() || request.emergency());
         if (sendsLink || request.role() == UserRole.ADMIN) {

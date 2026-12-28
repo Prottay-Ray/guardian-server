@@ -5,7 +5,6 @@ import io.github.prottayray.guardian.server.exception.ApiException;
 import java.util.Map;
 import java.util.UUID;
 
-// Limits what one call can ask of the server, however many stages and steps it has.
 final class WorkBudget {
 
     // With the largest flow, a call that uses all of it takes about two seconds, most of them to compile expressions.

@@ -69,7 +69,7 @@ public final class FlowFileMapper {
                 identifier.indexParams());
     }
 
-    // The opposite. Stages that the previous graph has too keep their place.
+    // Stages that the previous graph has too keep their place.
     public static FlowGraph toGraph(FlowFile file, Map<String, Long> serviceIds, FlowGraph previous) {
         List<StageNode> stages = file.stages().stream()
                 .map(stage -> toNode(stage, serviceIds.get(stage.service())))
@@ -82,8 +82,10 @@ public final class FlowFileMapper {
                 new FlowGraph(file.contextPropagationEnabled(), file.sharesRequests(), stages, connectors), previous);
     }
 
-    // An exported file has the keys of the flow. Any other text always gives the same key, so that versions which were
-    // imported one after another can be compared.
+    /*
+     * An exported file has the keys of the flow. Any other text always gives the same key, so that versions which were
+     * imported one after another can be compared.
+     */
     public static UUID toKey(String stageKey) {
         return UUID_TEXT.matcher(stageKey).matches()
                 ? UUID.fromString(stageKey)

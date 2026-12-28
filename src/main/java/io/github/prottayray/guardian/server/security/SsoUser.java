@@ -8,7 +8,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
-// The account of somebody whom the provider signed in. It is never stored, see SsoSuccessHandler.
+// Never stored, see SsoSuccessHandler.
 @Getter
 @EqualsAndHashCode(callSuper = true)
 class SsoUser extends DefaultOidcUser {

@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.enums;
 
-// Why there are no values, neither to look for nor to find a run by.
 public enum LookupProblem {
     // Usually because a value that it reads is missing.
     EXPRESSION_FAILED,

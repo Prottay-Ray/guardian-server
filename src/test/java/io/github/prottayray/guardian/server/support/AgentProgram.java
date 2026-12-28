@@ -48,7 +48,7 @@ public class AgentProgram {
         return clientId;
     }
 
-    // Where the browser goes. A change to null leaves the parameter out.
+    // A change to null leaves the parameter out.
     public String ask(Map<String, String> changes) {
         Map<String, String> query = new HashMap<>(Map.of(
                 "response_type", "code",

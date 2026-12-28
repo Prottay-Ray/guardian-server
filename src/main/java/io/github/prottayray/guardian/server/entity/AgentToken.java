@@ -20,7 +20,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-// Lets a coding agent act for a person. Only the hash is stored, so nobody can read a token again.
+// Only the hash is stored, so nobody can read a token again.
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

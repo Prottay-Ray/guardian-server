@@ -1,6 +1,6 @@
 package io.github.prottayray.guardian.server.enums;
 
-// What someone may do in a project or a flow. Each level includes the ones before it.
+// Each level includes the ones before it.
 public enum AccessLevel {
     VIEWER,
     EDITOR,

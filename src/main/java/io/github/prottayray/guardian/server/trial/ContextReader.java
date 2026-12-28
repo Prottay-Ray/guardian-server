@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-// Checks and converts what an application would store. The SDK refuses the same values.
+// The SDK refuses the same values.
 final class ContextReader {
 
     private static final int MAX_DEPTH = 20;

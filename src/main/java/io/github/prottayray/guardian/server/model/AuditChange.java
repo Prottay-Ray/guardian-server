@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-// A field that changed. The values of personal data and long texts are left out.
+// The values of personal data and long texts are left out.
 public record AuditChange(
         String field, @Nullable String before, @Nullable String after) {
 

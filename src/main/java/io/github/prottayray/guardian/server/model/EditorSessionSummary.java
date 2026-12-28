@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-// An editing session without its graph, which can be large.
 public record EditorSessionSummary(
         UUID id, FlowTarget flow, EditedVersion base, Boolean hasUnsavedChanges, Instant createdAt, Instant expiresAt) {
 

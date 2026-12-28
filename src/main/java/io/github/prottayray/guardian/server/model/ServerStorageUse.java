@@ -8,8 +8,10 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// Which stages need the server-side storage of their services: those whose run can be there before or after them, and
-// those with a lookup.
+/*
+ * Which stages need the server-side storage of their services: those whose run can be there before or after them, and
+ * those with a lookup.
+ */
 public final class ServerStorageUse {
 
     private ServerStorageUse() {}

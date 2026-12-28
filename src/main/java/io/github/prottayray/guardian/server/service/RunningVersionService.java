@@ -16,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Loads many versions with their stages and services at once.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -27,7 +26,6 @@ public class RunningVersionService {
     private final ManagedServiceRepository services;
     private final FlowGraphReader graphReader;
 
-    // By their ID.
     public Map<Long, RunningVersion> find(Collection<Long> versionIds) {
         List<FlowVersion> rows = versions.findAllById(versionIds);
         Map<Long, FlowGraph> graphs = graphReader.readAll(rows);

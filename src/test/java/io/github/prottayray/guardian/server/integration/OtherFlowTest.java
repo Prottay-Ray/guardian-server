@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 
-// Before a flow is published, people learn which other flow already checks one of its requests.
 class OtherFlowTest extends FlowIntegrationTest {
 
     private static final Caller ADMINISTRATOR = new Caller(1, 1, true);
@@ -39,7 +38,6 @@ class OtherFlowTest extends FlowIntegrationTest {
     private ApiClient.Response other;
     private long otherId;
 
-    // Both have the same first request only.
     @BeforeEach
     void publishOtherFlow() {
         planned = finalizeNewFlow("Planned", graphWithSameStart("planned"));
@@ -100,7 +98,6 @@ class OtherFlowTest extends FlowIntegrationTest {
         assertThat(check(admin, ENFORCE)).isEmpty();
     }
 
-    // Everybody uses the enforced one, except for the audience.
     @Test
     void whenOtherFlowHasSeveralSettings_thenItIsNamedOnceWithTheStricterMode() {
         change(otherId, setting(otherId, DEVELOPMENT), Map.of("enforcementMode", "ENFORCE"));
@@ -240,7 +237,6 @@ class OtherFlowTest extends FlowIntegrationTest {
         return version.json().path("flowId").asLong();
     }
 
-    // Every request but the first has a path of its own.
     private FlowGraph graphWithSameStart(String name) {
         FlowGraph graph = BookingFlow.graph(serviceId);
         for (var stage : graph.stages()) {

@@ -1,6 +1,5 @@
 package io.github.prottayray.guardian.server.constant;
 
-// Paths of graph fields as they appear in the API, used to locate validation issues.
 public final class StageFields {
 
     public static final String NAME = "name";

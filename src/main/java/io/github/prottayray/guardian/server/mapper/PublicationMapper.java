@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-// Version numbers are looked up by version ID.
 public final class PublicationMapper {
 
     private PublicationMapper() {}

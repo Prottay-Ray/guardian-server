@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-// What instances say about a version is compared with this. The names belong to the IDs of its services.
 public record RunningVersion(UUID randomId, FlowGraph graph, Map<Long, String> serviceNames) {
 
     public Stream<WatchedStage> stages(FlowEnvironment place) {

@@ -70,7 +70,6 @@ class ClientAddressTest extends IntegrationTest {
                 .isEqualTo(401);
         assertThat(signIn("admin@guardian.test", PASSWORD, "203.0.113.3").status())
                 .isEqualTo(204);
-        // The person signed in, and the failures of the others still count.
         assertThat(redis.opsForValue().get(key)).isEqualTo("499");
         assertThat(signIn("admin@guardian.test", "wrong", "203.0.113.4").status())
                 .isEqualTo(401);

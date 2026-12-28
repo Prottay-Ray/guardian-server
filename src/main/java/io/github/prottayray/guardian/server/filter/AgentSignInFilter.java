@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-// Everybody can send these requests, so they are counted. Then Spring Security gets what it needs to answer them.
+// Everybody can send these requests, so they are counted.
 @Slf4j
 @RequiredArgsConstructor
 public class AgentSignInFilter extends OncePerRequestFilter {

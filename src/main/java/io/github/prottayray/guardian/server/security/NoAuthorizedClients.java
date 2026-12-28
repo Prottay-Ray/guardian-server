@@ -21,12 +21,12 @@ public class NoAuthorizedClients implements OAuth2AuthorizedClientRepository {
             Authentication person,
             HttpServletRequest request,
             HttpServletResponse response) {
-        // See above.
+        // Nothing is kept.
     }
 
     @Override
     public void removeAuthorizedClient(
             String registrationId, Authentication person, HttpServletRequest request, HttpServletResponse response) {
-        // There is none.
+        // Nothing was kept.
     }
 }

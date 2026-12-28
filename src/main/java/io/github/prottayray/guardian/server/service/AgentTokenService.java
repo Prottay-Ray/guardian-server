@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Tokens for coding agents. People manage their own, and administrators can see and revoke all.
+// People manage their own tokens, and administrators can see and revoke all.
 @Slf4j
 @Service
 @RequiredArgsConstructor

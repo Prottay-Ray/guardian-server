@@ -38,7 +38,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
-// When a version starts, and what new runs use until then.
 class VersionStartTest extends StartIntegrationTest {
 
     @Autowired

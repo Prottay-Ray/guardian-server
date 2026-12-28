@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-// Compiles every expression of a graph once, so that several rules can use the results.
 final class ExpressionAnalysis {
 
     private final Map<UUID, Map<ExpressionKind, ExpressionResult>> results;

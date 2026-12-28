@@ -14,7 +14,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
-// One entry of the history. There is no previous state for a new setting and no new state for a removed one.
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

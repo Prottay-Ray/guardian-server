@@ -20,8 +20,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Warns when another flow already checks a request. Who may not see the service only learns that there is one. The same
-// goes for an agent whose token does not cover that flow.
+/*
+ * Warns when another flow already checks a request. Who may not see the service only learns that there is one. The same
+ * goes for an agent whose token does not cover that flow.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

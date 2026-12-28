@@ -24,7 +24,6 @@ class RejectionLogServiceTest {
         assertThat(output).contains("Rejected 999 more SDK requests from 10.0.0.7: signature mismatch");
         assertThat(lines(output)).isEqualTo(3);
 
-        // It goes on, so there is no new line until the next summary.
         rejections.record("signature mismatch", "10.0.0.7");
         assertThat(lines(output)).isEqualTo(3);
         rejections.summarize();

@@ -40,7 +40,6 @@ public class SdkClient {
         return this;
     }
 
-    // The snapshot is the one that this instance uses.
     public ApiClient.Response pullKnowing(String snapshotId) {
         return pull(null, Map.of("If-None-Match", '"' + snapshotId + '"', "User-Agent", "guardian-java-sdk/1.4.0"));
     }

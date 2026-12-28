@@ -14,8 +14,10 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
 
-// Programs that ask to connect, in the form that Spring Security needs. The ID of each contains its description, which
-// AgentAuthorizations stores with the request.
+/*
+ * Programs that ask to connect, in the form that Spring Security needs. The ID of each contains its description, which
+ * AgentAuthorizations stores with the request.
+ */
 @RequiredArgsConstructor
 public class AgentClients implements RegisteredClientRepository {
 
@@ -23,8 +25,10 @@ public class AgentClients implements RegisteredClientRepository {
 
     private final AgentClientService clients;
 
-    // Until a program has a code, its description counts. Afterwards only its ID does, which has to be the same again.
-    // So a token can be renewed while the host of the description does not answer.
+    /*
+     * Until a program has a code, its description counts. Afterwards only its ID does, which has to be the same again.
+     * So a token can be renewed while the host of the description does not answer.
+     */
     public static final class Known implements RegisteredClientRepository {
 
         @Override

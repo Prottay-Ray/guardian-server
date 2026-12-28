@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-// Reads the description that a program has at its address. Only hosts that the deployment lists get here.
+// Only hosts that the deployment lists get here.
 @Slf4j
 @Service
 @RequiredArgsConstructor

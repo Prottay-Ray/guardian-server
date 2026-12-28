@@ -20,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-// Shows coding agents what there is, with the services of the console, so that the same rules apply.
 @Slf4j
 @Service
 @RequiredArgsConstructor

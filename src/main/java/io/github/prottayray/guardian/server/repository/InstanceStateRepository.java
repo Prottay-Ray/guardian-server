@@ -23,7 +23,6 @@ import org.springframework.data.redis.core.types.Expiration;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
-// What instances say about themselves, and when a stage last got a request.
 @Slf4j
 @Repository
 @RequiredArgsConstructor
@@ -62,8 +61,10 @@ public class InstanceStateRepository {
             return;
         }
         byte[] minute = RedisPipelines.bytes(now.truncatedTo(ChronoUnit.MINUTES).toString());
-        // Together, because a busy service can have requests in hundreds of flows. Each stage has a key of its own, so
-        // that what only an earlier version had disappears.
+        /*
+         * Together, because a busy service can have requests in hundreds of flows. Each stage has a key of its own, so
+         * that what only an earlier version had disappears.
+         */
         RedisPipelines.ask(
                 redis,
                 commands -> stages.forEach(stage -> commands.stringCommands()
@@ -103,8 +104,10 @@ public class InstanceStateRepository {
         return times;
     }
 
-    // The braces keep the keys of a service, or of a flow, on the same node of a cluster, so that they can be read at
-    // once.
+    /*
+     * The braces keep the keys of a service, or of a flow, on the same node of a cluster, so that they can be read at
+     * once.
+     */
     static String key(ServiceEnvironment service, String instanceId) {
         return RedisKeys.SDK_INSTANCE_STATE + "{" + service.serviceId() + ":" + service.environmentId() + "}:"
                 + instanceId;

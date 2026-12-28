@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-// Reads what lookup or index parameters returned. The SDK refuses the same results.
+// The SDK refuses the same results.
 final class GroupReader {
 
     // Each group is a question to Redis, and a caller could send many of them.

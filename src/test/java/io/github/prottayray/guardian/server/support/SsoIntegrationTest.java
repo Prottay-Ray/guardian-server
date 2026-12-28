@@ -27,12 +27,10 @@ public abstract class SsoIntegrationTest extends IntegrationTest {
         return client;
     }
 
-    // Returns where the browser ends up.
     protected String goThrough(ApiClient client, IdentityProvider.Browser browser, String email, String query) {
         return comeBack(client, browser.signIn(location(client.get(START + query)), email));
     }
 
-    // The console passes this on to the server.
     protected static String comeBack(ApiClient client, URI back) {
         assertThat(back.toString()).startsWith(CONSOLE + "/api/v1/auth/sso/callback?");
         return location(client.get(back.getRawPath() + "?" + back.getRawQuery()));

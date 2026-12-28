@@ -40,8 +40,10 @@ import org.springframework.core.env.Environment;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
-// Two servers with one PostgreSQL and one Redis. Every client sends each request to the one that it did not use last,
-// as behind a proxy without sticky sessions.
+/*
+ * Two servers with one PostgreSQL and one Redis. Every client sends each request to the one that it did not use last,
+ * as behind a proxy without sticky sessions.
+ */
 @ExtendWith(OutputCaptureExtension.class)
 class SeveralInstancesTest extends SsoIntegrationTest {
 

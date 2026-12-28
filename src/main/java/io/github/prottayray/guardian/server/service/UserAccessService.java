@@ -15,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
-// Which role, status and mark an account can get.
 @Slf4j
 @Service
 @RequiredArgsConstructor

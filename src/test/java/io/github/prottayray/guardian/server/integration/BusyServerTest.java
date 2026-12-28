@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import tools.jackson.databind.JsonNode;
 
-// The only slot for expensive work is taken by somebody else.
 class BusyServerTest extends FlowIntegrationTest {
 
     private static final Caller SOMEBODY = new Caller(0, 0, false, null);
@@ -126,7 +125,6 @@ class BusyServerTest extends FlowIntegrationTest {
         IntStream.range(0, CALLS_PER_PERSON).forEach(call -> work.leave(person));
 
         assertThat(refused.code()).isEqualTo("SERVER_BUSY");
-        // A call that fails gives its place back.
         assertThat(IntStream.rangeClosed(0, CALLS_PER_PERSON).mapToObj(call -> admin.post(url, UNKNOWN_FIELD)))
                 .extracting(ApiClient.Response::code)
                 .containsOnly("INVALID_REQUEST");

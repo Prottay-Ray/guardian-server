@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-// An entry of the audit log as a line in the log of the server. Others search in it, so the names never change.
+// Others search in these lines, so the names never change.
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AuditLine(
         long id,

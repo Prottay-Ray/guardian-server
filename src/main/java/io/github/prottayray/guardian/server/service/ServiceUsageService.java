@@ -16,7 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-// Protects flows that are switched on from losing a service. Without a project, the flows of all projects count.
+// Without a project, the flows of all projects count.
 @Slf4j
 @Service
 @RequiredArgsConstructor

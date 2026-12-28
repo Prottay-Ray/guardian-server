@@ -14,7 +14,6 @@ class StageLayoutTest {
 
     @Test
     void whenFlowHasBranchesAndLoops_thenEveryStageIsBelowThoseThatLeadToIt() {
-        // 0 leads to 1 and 2, which join in 3. 1 also leads to 2, 2 repeats, and 3 leads back to 1.
         FlowGraph graph = graph(4, "0-1", "0-2", "1-2", "1-3", "2-3", "2-2", "3-1");
 
         assertThat(rowsOf(StageLayout.arrange(graph, EMPTY))).containsExactly(0.0, 180.0, 360.0, 540.0);

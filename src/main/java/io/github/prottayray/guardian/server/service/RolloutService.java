@@ -35,7 +35,6 @@ public class RolloutService {
     private final FlowSettingRepository settings;
     private final VersionDeliveryRepository deliveries;
 
-    // Without a setting, it is about a new one.
     public SettingPlan plan(
             long flowId, long environmentId, @Nullable FlowSetting changed, PublicationState next, Instant now) {
         List<FlowSetting> current = settings.findByFlowIdAndEnvironmentId(flowId, environmentId);
@@ -82,7 +81,6 @@ public class RolloutService {
         return new SettingPlan(returned, now, now);
     }
 
-    // Whether everybody in this state starts new runs with its version now.
     public boolean isRunning(long flowId, long environmentId, PublicationState state) {
         List<FlowSetting> current = settings.findByFlowIdAndEnvironmentId(flowId, environmentId);
         log.debug("Looking whether version {} of flow {} runs", state.flowVersionId(), flowId);

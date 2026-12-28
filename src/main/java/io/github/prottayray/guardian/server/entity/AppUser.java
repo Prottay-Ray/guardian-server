@@ -87,7 +87,6 @@ public class AppUser extends AuditableEntity {
         return link != null;
     }
 
-    // Can sign in when the identity provider is down.
     public boolean isUsableInEmergency() {
         return emergency && isActive() && hasPassword();
     }

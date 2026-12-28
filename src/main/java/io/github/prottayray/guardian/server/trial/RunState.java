@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-// A run after its last stage that was done. Times are in milliseconds since the first step.
+// Times are in milliseconds since the first step.
 record RunState(
         int id,
         UUID stageKey,

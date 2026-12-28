@@ -9,7 +9,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
-// How a program renews the token that its person agreed to in the browser.
 @Embeddable
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

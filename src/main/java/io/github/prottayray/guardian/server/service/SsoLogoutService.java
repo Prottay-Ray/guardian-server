@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
-// Ends the sessions of somebody who signed out at the identity provider, or was locked out there.
 @Slf4j
 @Service
 @RequiredArgsConstructor

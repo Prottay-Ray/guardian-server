@@ -19,11 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/*
- * Finds the settings that should block requests of a service, although the service only monitors their flows. It asks
- * PostgreSQL once and Redis twice, however many settings there are. Call it outside of a transaction, so that a slow
- * Redis keeps no database connection.
- */
+// Call it outside of a transaction, so that a slow Redis keeps no database connection.
 @Slf4j
 @Service
 @RequiredArgsConstructor

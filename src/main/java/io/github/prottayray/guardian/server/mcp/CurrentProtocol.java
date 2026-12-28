@@ -45,8 +45,10 @@ final class CurrentProtocol {
                 .build();
     }
 
-    // Agents would send this state back when a tool asks them something in between, which none does. So it does not
-    // matter that every instance has a key of its own. Without a key, the library warns about it at every start.
+    /*
+     * Agents would send this state back when a tool asks them something in between, which none does. So it does not
+     * matter that every instance has a key of its own. Without a key, the library warns about it at every start.
+     */
     private static RequestStateCodec stateOfNobody() {
         return HmacRequestStateCodec.builder()
                 .key(SecureRandomBytes.generate(KEY_BYTES))

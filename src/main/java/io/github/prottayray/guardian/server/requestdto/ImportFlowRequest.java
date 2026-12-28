@@ -10,8 +10,10 @@ import jakarta.validation.constraints.Size;
 import java.util.Map;
 import java.util.Objects;
 
-// A flow ID puts the file into an existing flow, which keeps its project, name and description. Without one, the file
-// becomes a new flow of the project.
+/*
+ * A flow ID puts the file into an existing flow, which keeps its project, name and description. Without one, the file
+ * becomes a new flow of the project.
+ */
 public record ImportFlowRequest(
         @Schema(description = "The text of the file, unchanged. docs/flow-file.md of the SDK describes it")
         @NotBlank @Size(max = Limits.EDITOR_SESSION_CHARACTERS) String file,

@@ -14,8 +14,10 @@ import org.springframework.security.oauth2.server.authorization.authentication.O
 import org.springframework.security.oauth2.server.authorization.web.authentication.PublicClientAuthenticationConverter;
 import org.springframework.security.web.authentication.AuthenticationConverter;
 
-// Programs have no secret. For a code, they prove with PKCE that they asked for it. For everything else, the token that
-// they send is the proof, which Spring Security does not support without this.
+/*
+ * Programs have no secret. For a code, they prove with PKCE that they asked for it. For everything else, the token that
+ * they send is the proof, which Spring Security does not support without this.
+ */
 @RequiredArgsConstructor
 public class AgentClientConverter implements AuthenticationConverter {
 

@@ -21,7 +21,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-// Whether the service that asks blocks its requests as the settings say.
 class ServiceUsageTest extends FlowIntegrationTest {
 
     private static final Caller ADMINISTRATOR = new Caller(1, 1, true);
@@ -140,7 +139,6 @@ class ServiceUsageTest extends FlowIntegrationTest {
         change(flowId, setting(flowId, environmentId, audiences), Map.of("enforcementMode", "ENFORCE"));
     }
 
-    // By environment and audiences.
     private Map<String, Boolean> monitored() {
         ServiceUsageResponse usage = overview.findUsage(serviceId, ADMINISTRATOR);
         return usage.projects().get(0).flows().get(0).settings().stream()

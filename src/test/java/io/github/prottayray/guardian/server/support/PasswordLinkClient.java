@@ -6,7 +6,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
-// Uses a password link the way that its recipient does. Only an emailed link has a code.
+// Only an emailed link has a code.
 public record PasswordLinkClient(
         ApiClient client,
         long userId,

@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-// An entry of the audit log with the names that things have today. Something that was deleted keeps its last one.
+// The names are those of today. Something that was deleted keeps its last one.
 public record AuditEvent(
         long id,
         Instant at,

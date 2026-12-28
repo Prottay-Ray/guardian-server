@@ -29,7 +29,6 @@ public final class AllowedNetworkMapper {
         return Hashing.sha256Hex(networks.toString());
     }
 
-    // Names every entry that is wrong, not only the first.
     public static List<AllowedNetwork> toNetworks(List<AllowedNetworkRequest> requests) {
         List<AllowedNetwork> networks = new ArrayList<>();
         List<Map<String, String>> errors = new ArrayList<>();

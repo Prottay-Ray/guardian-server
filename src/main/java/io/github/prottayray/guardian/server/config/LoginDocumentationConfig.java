@@ -86,7 +86,6 @@ public class LoginDocumentationConfig {
                         "Asks for the password again, after `REAUTHENTICATION_REQUIRED`"))
                 .responses(new ApiResponses()
                         .addApiResponse("302", new ApiResponse().description("To the identity provider"))
-                        // When single sign-on is off.
                         .addApiResponse("401", ProblemSchemas.response(List.of(ErrorCode.UNAUTHENTICATED)))
                         .addApiResponse("403", ProblemSchemas.response(List.of(ErrorCode.NETWORK_NOT_ALLOWED)))
                         .addApiResponse("503", ProblemSchemas.response(List.of(ErrorCode.DEPENDENCY_UNAVAILABLE))));

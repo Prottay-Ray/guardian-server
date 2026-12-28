@@ -11,7 +11,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-// What people do while a version waits: start it anyway, or cancel it.
 class VersionCancelTest extends StartIntegrationTest {
 
     @Test

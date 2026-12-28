@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-// Shows the values that an expression read, shortened so that the answer stays small.
 final class ValueReader {
 
     private static final int LONGEST_TEXT = 500;

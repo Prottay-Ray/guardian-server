@@ -21,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-// Loads what responses need beyond their own row, once for all rows of a list.
 @Slf4j
 @Service
 @RequiredArgsConstructor

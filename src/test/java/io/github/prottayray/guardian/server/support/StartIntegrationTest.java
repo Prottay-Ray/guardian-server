@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 
-// Three versions of a flow, and what tests need to watch how they start in Staging.
 public abstract class StartIntegrationTest extends FlowIntegrationTest {
 
     protected ApiClient.Response first;
@@ -99,7 +98,6 @@ public abstract class StartIntegrationTest extends FlowIntegrationTest {
                 .toList();
     }
 
-    // As if its last request had been before this time.
     protected void moveBack(String instanceId, Duration duration) {
         String key = "SDK:INSTANCES:{" + serviceId + ":" + STAGING + "}";
         String json = (String) redis.opsForHash().get(key, instanceId);

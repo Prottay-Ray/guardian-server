@@ -16,8 +16,10 @@ import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-// Which programs can ask people to let them connect. Nothing is stored: the ID of a program that registers contains its
-// description, so strangers cannot fill the database. It proves nothing, and neither would a stored registration.
+/*
+ * Which programs can ask people to let them connect. Nothing is stored: the ID of a program that registers contains its
+ * description, so strangers cannot fill the database. It proves nothing, and neither would a stored registration.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -107,8 +109,10 @@ public class AgentClientService {
         return new AgentClient(Texts.toVisibleLine(metadata.clientName(), Limits.NAME_LENGTH), host, allowed);
     }
 
-    // Everybody can describe themselves as Claude Code. So a code only goes to the computer of the person who agrees,
-    // or to a host that the deployment lists.
+    /*
+     * Everybody can describe themselves as Claude Code. So a code only goes to the computer of the person who agrees,
+     * or to a host that the deployment lists.
+     */
     private boolean canReturnTo(String address) {
         URI uri = AgentClient.parse(address);
         if (uri == null || uri.getRawFragment() != null || uri.getRawUserInfo() != null) {

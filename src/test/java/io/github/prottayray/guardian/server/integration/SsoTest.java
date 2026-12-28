@@ -427,7 +427,6 @@ class SsoTest extends SsoIntegrationTest {
                 .status();
     }
 
-    // Somebody who signed in before single sign-on was turned on.
     private ApiClient signInWithPasswordOf(long id) {
         jdbc.sql("update app_user set role = 'ADMIN', emergency = true where id = ?")
                 .param(id)

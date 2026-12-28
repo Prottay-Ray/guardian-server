@@ -25,7 +25,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Says before a version is published what would not work: in its connected instances, or because of other flows.
 @Slf4j
 @Service
 @RequiredArgsConstructor

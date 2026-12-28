@@ -26,7 +26,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
-// Finds the connected instances that a setting is for, and what they know and say about it.
 @Slf4j
 @Service
 @RequiredArgsConstructor

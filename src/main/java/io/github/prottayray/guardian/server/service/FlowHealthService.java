@@ -20,10 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/*
- * Says for many flows at once whether they work, with the same rules as the rollout of one flow. It waits for
- * PostgreSQL and Redis as often for a hundred flows as for one.
- */
+// Waits for PostgreSQL and Redis as often for a hundred flows as for one.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -34,7 +31,7 @@ public class FlowHealthService {
     private final AffectedInstanceService affectedInstances;
     private final InstanceReportService reports;
 
-    // By the ID of the flow. Empty when Redis does not answer.
+    // Empty when Redis does not answer.
     public Optional<Map<Long, List<FlowHealthResponse>>> find(List<Long> flowIds) {
         Map<FlowEnvironment, List<FlowSetting>> byPlace =
                 settings.findByFlowIdInOrderByEnvironmentIdAscIdAsc(flowIds).stream()

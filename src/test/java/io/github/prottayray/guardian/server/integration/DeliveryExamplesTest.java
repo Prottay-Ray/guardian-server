@@ -34,7 +34,6 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
     @Autowired
     private InstanceStateRepository states;
 
-    // From the IDs in the file to those in the database, and back.
     private final Map<String, ApiClient.Response> versions = new HashMap<>();
     private final Map<String, String> exampleIds = new HashMap<>();
     private ApiClient.Response credential;
@@ -137,7 +136,6 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
                 .isEqualTo(request.path("serverSideStorage").asStringOpt().orElse(null));
     }
 
-    // The flows come one after another, and their versions in the order of the numbers.
     private void create(JsonNode example) {
         ObjectNode content = (ObjectNode) example.deepCopy();
         content.remove(List.of("flowVersionId", "version", "requires"));
@@ -151,7 +149,6 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
         remember(example.path("flowVersionId").asString(), version);
     }
 
-    // Adds what an SDK does not get.
     private void complete(ObjectNode stage) {
         stage.put("serviceId", "booking".equals(stage.path("serviceName").asString()) ? serviceId : paymentService);
         stage.remove("serviceName");
@@ -222,7 +219,6 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
         assertThat(change(flowId, setting(flowId, DEVELOPMENT), state).status()).isEqualTo(200);
     }
 
-    // The next version of a flow, in which only the other service has stages.
     private ApiClient.Response withoutCaller(long flowId, String exampleId) {
         ApiClient.Response before = versions.get(exampleId);
         String graph = admin.get("/api/v1/flows/" + flowId + "/versions/"
@@ -265,7 +261,6 @@ class DeliveryExamplesTest extends FlowIntegrationTest {
         answer.set(field, expected.path(field));
     }
 
-    // As text, so that a difference is easy to see.
     private static void assertSame(JsonNode answer, JsonNode expected) {
         assertThat(answer.toPrettyString()).isEqualTo(expected.toPrettyString());
     }

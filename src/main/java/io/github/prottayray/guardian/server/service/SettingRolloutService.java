@@ -22,7 +22,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
-// Says for each setting of a flow whether its version has started, and otherwise which instances are missing.
 @Slf4j
 @Service
 @RequiredArgsConstructor

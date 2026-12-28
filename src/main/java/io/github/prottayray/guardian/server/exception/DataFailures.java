@@ -42,12 +42,10 @@ public final class DataFailures {
 
     private DataFailures() {}
 
-    // The data store did not answer, so the same request can work later.
     public static boolean isOutage(Throwable failure) {
         return hasCause(failure, DataFailures::saysOutage);
     }
 
-    // Somebody else was faster.
     public static boolean isConflict(Throwable failure) {
         return failure instanceof ConcurrencyFailureException
                 || failure instanceof DataIntegrityViolationException && !isUnusableValue(failure);

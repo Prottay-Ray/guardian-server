@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// Checks that identifier lookups can find a run stored by the preceding stages.
 final class LookupRule implements FlowRule {
 
     @Override

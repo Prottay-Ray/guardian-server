@@ -56,8 +56,10 @@ public final class Texts {
         return line.substring(0, end).strip();
     }
 
-    // A name for an email. Programs for email turn addresses and numbers into links, so a name with one would let a
-    // stranger put a link into a message of Guardian. Then it is left out.
+    /*
+     * A name for an email. Programs for email turn addresses and numbers into links, so a name with one would let a
+     * stranger put a link into a message of Guardian. Then it is left out.
+     */
     public static @Nullable String toGreeting(String name) {
         String line = toVisibleLine(name, name.length());
         return line == null || LINK.matcher(line).find() ? null : line;

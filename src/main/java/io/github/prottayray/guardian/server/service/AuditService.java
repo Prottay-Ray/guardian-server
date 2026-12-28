@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-// Writes the audit log. An entry belongs into the transaction of the change, so that neither exists without the other.
+// An entry belongs into the transaction of the change, so that neither exists without the other.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -51,7 +51,6 @@ public class AuditService {
         }
     }
 
-    // A field that something else has, such as a service of a project.
     public void record(
             AuditAction action, long objectId, String field, @Nullable Object before, @Nullable Object after) {
         record(AuditEntry.of(action, objectId).changing(field, before, after));

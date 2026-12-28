@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-// Decides whether a flow may get a setting. Callers must hold the lock on the flow.
+// Callers must hold the lock on the flow.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -34,7 +34,6 @@ public class PublicationCheckService {
     private final FlowGraphReader graphReader;
     private final FlowValidationService validationService;
 
-    // The current setting is null when a new one is added.
     public void requireAllowed(
             Flow flow, long environmentId, @Nullable FlowSetting current, PublicationState requested) {
         long flowId = flow.getId();
