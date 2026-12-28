@@ -12,12 +12,11 @@ import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
 import io.github.prottayray.guardian.server.support.Outage;
 import io.github.prottayray.guardian.server.support.RedisServer;
 import io.github.prottayray.guardian.server.support.SdkClient;
+import io.github.prottayray.guardian.server.support.StatementCounter;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -160,13 +159,6 @@ class ServiceUsageTest extends FlowIntegrationTest {
     }
 
     private long countStatements() {
-        Statistics statistics =
-                entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.setStatisticsEnabled(true);
-        statistics.clear();
-        overview.findUsage(serviceId, ADMINISTRATOR);
-        long statements = statistics.getPrepareStatementCount();
-        statistics.setStatisticsEnabled(false);
-        return statements;
+        return StatementCounter.count(entityManagerFactory, () -> overview.findUsage(serviceId, ADMINISTRATOR));
     }
 }

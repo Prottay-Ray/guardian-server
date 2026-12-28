@@ -13,11 +13,10 @@ import io.github.prottayray.guardian.server.service.PublicationWarningService;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import io.github.prottayray.guardian.server.support.StatementCounter;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
 import java.util.Map;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -228,18 +227,13 @@ class OtherFlowTest extends FlowIntegrationTest {
     }
 
     private long countStatements() {
-        Statistics statistics =
-                entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.setStatisticsEnabled(true);
-        statistics.clear();
-        warnings.check(
-                flowId(planned),
-                DEVELOPMENT,
-                new PublicationCheckRequest(planned.json().path("id").asLong(), null, EnforcementMode.ENFORCE),
-                ADMINISTRATOR);
-        long statements = statistics.getPrepareStatementCount();
-        statistics.setStatisticsEnabled(false);
-        return statements;
+        return StatementCounter.count(
+                entityManagerFactory,
+                () -> warnings.check(
+                        flowId(planned),
+                        DEVELOPMENT,
+                        new PublicationCheckRequest(planned.json().path("id").asLong(), null, EnforcementMode.ENFORCE),
+                        ADMINISTRATOR));
     }
 
     private static long flowId(ApiClient.Response version) {

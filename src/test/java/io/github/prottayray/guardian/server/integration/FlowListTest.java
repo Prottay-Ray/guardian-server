@@ -5,12 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import io.github.prottayray.guardian.server.support.StatementCounter;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
@@ -89,13 +88,7 @@ class FlowListTest extends FlowIntegrationTest {
     }
 
     private long countStatements(String path) {
-        Statistics statistics =
-                entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.setStatisticsEnabled(true);
-        statistics.clear();
-        admin.get(path);
-        long statements = statistics.getPrepareStatementCount();
-        statistics.setStatisticsEnabled(false);
+        long statements = StatementCounter.count(entityManagerFactory, () -> admin.get(path));
         assertThat(statements).isPositive();
         return statements;
     }
