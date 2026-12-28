@@ -46,8 +46,9 @@ public class WaitingVersionService {
             // After a query, because instances are only recorded while PostgreSQL works.
             readiness.keepListening();
             Instant now = clock.instant();
-            Map<Boolean, List<FlowSetting>> byLate =
-                    waiting.stream().collect(Collectors.partitioningBy(setting -> setting.isLate(now)));
+            Map<Boolean, List<FlowSetting>> byLate = waiting.stream()
+                    .collect(Collectors.partitioningBy(
+                            setting -> setting.getStart().isLate(now)));
             meters.setWaiting(byLate.get(false).size(), byLate.get(true).size());
             startReady(rounds.getAndIncrement() % ROUNDS_FOR_LATE == 0 ? waiting : byLate.get(false));
         } catch (DataAccessException | TransactionException exception) {

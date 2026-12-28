@@ -410,6 +410,52 @@ class VersionStartTest extends StartIntegrationTest {
     }
 
     @Test
+    void whenSettingIsExtendedToEverybody_thenItsAudienceKeepsItsVersionUntilTheStart() {
+        publish(first, STAGING, "team-a");
+        change(flowId, setting(flowId, STAGING, "team-a"), Map.of("enforcementMode", "ENFORCE"));
+        RunningInstance a = instance("a", "team-a");
+        RunningInstance other = instance("b");
+        a.load();
+
+        change(flowId, setting(flowId, STAGING, "team-a"), Map.of("audienceIds", List.of()));
+        assertUse(a.flow(), first, null, null);
+        assertThat(mode(a)).isEqualTo("ENFORCE");
+        assertUse(other.flow(), null, first, null);
+        assertThat(start().path("newRuns").toString())
+                .contains("\"audienceIds\":[],\"versionId\":null", "\"audienceIds\":[\"team-a\"],\"versionId\":1");
+        change(flowId, setting(flowId, STAGING), next(second, "ENFORCE"));
+        assertUse(a.flow(), first, second, null);
+        assertThat(mode(a)).isEqualTo("ENFORCE");
+        change(flowId, setting(flowId, STAGING), Map.of("enabled", false));
+        change(flowId, setting(flowId, STAGING), Map.of("enabled", true));
+        assertUse(a.flow(), first, second, null);
+
+        a.load();
+        assertWaits();
+        other.load();
+        assertStarts();
+        assertUse(a.flow(), second, null, null);
+        assertUse(other.flow(), second, null, null);
+        assertThat(count("flow_setting_audience")).isEqualTo(1);
+    }
+
+    @Test
+    void whenAudienceGetsItsOwnSettingAgainWhileTheOthersWait_thenItGoesOnToo() {
+        publish(first, STAGING, "team-a");
+        RunningInstance a = instance("a", "team-a");
+        instance("b");
+        change(flowId, setting(flowId, STAGING, "team-a"), Map.of("audienceIds", List.of()));
+
+        assertThat(publish(second, STAGING, "team-a").status()).isEqualTo(201);
+
+        assertUse(a.flow(), first, second, null);
+        a.load();
+        assertStarts("team-a");
+        assertUse(a.flow(), second, null, first);
+        assertWaits();
+    }
+
+    @Test
     void whenFlowIsArchivedWhileVersionWaits_thenItOnlyGoesOnAfterItIsRestored() {
         SettingReference setting = waitingSetting();
         change(flowId, setting(flowId, STAGING), Map.of("enabled", false));

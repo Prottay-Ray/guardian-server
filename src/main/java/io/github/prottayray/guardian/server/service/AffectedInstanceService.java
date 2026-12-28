@@ -3,8 +3,10 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.entity.FlowSetting;
 import io.github.prottayray.guardian.server.entity.FlowVersion;
 import io.github.prottayray.guardian.server.entity.SettingAudience;
+import io.github.prottayray.guardian.server.enums.EnforcementMode;
 import io.github.prottayray.guardian.server.model.InstanceState;
 import io.github.prottayray.guardian.server.model.KnownFlow;
+import io.github.prottayray.guardian.server.model.NewRuns;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.model.VersionReference;
@@ -52,9 +54,12 @@ public class AffectedInstanceService {
     // For a setting that somebody plans. One for the whole environment changes nothing for an audience with its own.
     public List<SdkInstance> findPlanned(
             ServiceEnvironment place, List<FlowSetting> settings, Collection<String> audienceIds) {
+        Set<String> withOwnSetting = settings.stream()
+                .flatMap(setting -> setting.getState().audienceIds().stream())
+                .collect(Collectors.toSet());
         return instances.findConnected(place).stream()
                 .filter(instance -> audienceIds.isEmpty()
-                        ? instance.audienceId() == null || findSetting(settings, instance.audienceId(), null) == null
+                        ? instance.audienceId() == null || !withOwnSetting.contains(instance.audienceId())
                         : instance.audienceId() != null && audienceIds.contains(instance.audienceId()))
                 .toList();
     }
@@ -115,11 +120,17 @@ public class AffectedInstanceService {
     private static boolean isUpToDate(
             KnownFlow flow, FlowSetting setting, FlowVersion version, @Nullable String audienceId) {
         UUID versionId = version.getRandomId();
+        // The audience of an instance may have no setting of its own.
+        EnforcementMode mode = setting.findNewRuns(
+                        Objects.requireNonNullElse(audienceId, SettingAudience.WHOLE_ENVIRONMENT))
+                .or(() -> setting.findNewRuns(SettingAudience.WHOLE_ENVIRONMENT))
+                .map(NewRuns::mode)
+                .orElse(setting.getEnforcementMode());
         boolean hasVersion = versionId.equals(flow.publishedVersionId())
                 || setting.isWaiting() && versionId.equals(flow.nextVersionId());
         return flow.flowId() == setting.getFlowId()
                 && hasVersion
                 && flow.enabled() == setting.isEnabled()
-                && flow.enforcementMode() == setting.findCurrentMode(audienceId);
+                && flow.enforcementMode() == mode;
     }
 }

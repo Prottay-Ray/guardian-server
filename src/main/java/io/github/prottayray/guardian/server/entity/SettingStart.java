@@ -21,7 +21,8 @@ public record SettingStart(
         return startedAt == null;
     }
 
-    boolean isLate(Instant now) {
+    // Then people look at what is missing, instead of waiting any longer.
+    public boolean isLate(Instant now) {
         return isWaiting() && waitingSince.isBefore(now.minus(LATE));
     }
 
@@ -32,6 +33,10 @@ public record SettingStart(
     // Only the first change counts while the setting goes on waiting, because nothing after it ever started.
     SettingStart beganWith(long publicationId) {
         return isWaiting() && waitingPublicationId == null ? new SettingStart(null, waitingSince, publicationId) : this;
+    }
+
+    SettingStart cancelled() {
+        return new SettingStart(startedAt, waitingSince, null);
     }
 
     // Another version waits now, or none.

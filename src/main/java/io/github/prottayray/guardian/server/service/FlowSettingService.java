@@ -44,7 +44,7 @@ public class FlowSettingService {
     }
 
     public FlowResponse cancel(SettingReference reference, CancelPublicationRequest request, Caller caller) {
-        return cancels.cancel(reference, request, caller);
+        return startReady(cancels.cancel(reference, request, caller), reference.environmentId(), caller);
     }
 
     public FlowResponse startReady(FlowResponse changed, long environmentId, Caller caller) {

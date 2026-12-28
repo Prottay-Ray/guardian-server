@@ -26,7 +26,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import org.jspecify.annotations.Nullable;
 
 // What a flow does in an environment. Publishing means choosing the version; the mode, audiences and switch can change
 // without it.
@@ -86,11 +85,10 @@ public class FlowSetting {
     }
 
     public PublicationState getState() {
-        List<String> audienceIds = audiences.stream()
-                .map(SettingAudience::audienceId)
-                .filter(audienceId -> !SettingAudience.WHOLE_ENVIRONMENT.equals(audienceId))
-                .sorted()
-                .toList();
+        // Those of a setting for the whole environment only say what they use until the start.
+        List<String> audienceIds = find(SettingAudience.WHOLE_ENVIRONMENT).isPresent()
+                ? List.of()
+                : audiences.stream().map(SettingAudience::audienceId).sorted().toList();
         return new PublicationState(flowVersionId, audienceIds, enforcementMode, enabled);
     }
 
@@ -98,15 +96,18 @@ public class FlowSetting {
         return start.isWaiting();
     }
 
-    // Then people look at what is missing, instead of waiting any longer.
-    public boolean isLate(Instant now) {
-        return start.isLate(now);
+    // For going back while the version waits. It is a change of its own, so somebody can cancel it when it waits too.
+    public void cancel(PublicationState before, SettingPlan plan, PublicationNote note) {
+        start = start.cancelled();
+        change(before, plan, note);
     }
 
     // Nobody changed the setting, so whoever edits it at the moment has no conflict.
     public void startVersion(Instant now) {
         start = start.started(now);
+        boolean isForAll = find(SettingAudience.WHOLE_ENVIRONMENT).isPresent();
         replaceAudiences(audiences.stream()
+                .filter(audience -> !isForAll || audience.isWholeEnvironment())
                 .map(audience -> audience.started(flowVersionId))
                 .collect(Collectors.toSet()));
     }
@@ -128,15 +129,6 @@ public class FlowSetting {
                             enforcementMode.orLessStrict(audience.previousEnforcementMode()),
                             audience.fallbackVersionId());
         });
-    }
-
-    // For an instance, whose audience may have no setting of its own.
-    public EnforcementMode findCurrentMode(@Nullable String audienceId) {
-        return Optional.ofNullable(audienceId)
-                .flatMap(this::findNewRuns)
-                .or(() -> findNewRuns(SettingAudience.WHOLE_ENVIRONMENT))
-                .map(NewRuns::mode)
-                .orElse(enforcementMode);
     }
 
     // What stays when the setting keeps its version: also the mode that a less strict one hides until the start.

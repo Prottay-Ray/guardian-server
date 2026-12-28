@@ -215,6 +215,7 @@ A version starts when all connected instances have it and can use it. The column
 | `flow_setting_audience.fallback_version_id` | What an instance uses that cannot use the previous version | Null |
 
 - A setting starts as a whole. So a new audience waits together with those that already run the version.
+- When a setting for audiences becomes one for the whole environment, it keeps a row for each of them until the start, next to the one with the empty ID. Otherwise the flow would stop for them until everybody else has the version. The API does not show them as audiences of the setting, only in `newRuns`.
 - The start does not change `revision`, so nobody who edits the setting at that moment has a conflict.
 - `flow_version.longest_run_ms` is calculated when a version is finalized: the longest way through the stages, each with its TTL times its repetitions. A loop, or a stage that can repeat without a limit, has 30 days, which no run exceeds.
 

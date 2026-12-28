@@ -112,8 +112,14 @@ public class FlowSettingController {
             operationId = "cancelPublication",
             summary = "Cancel a publication while its version waits",
             description =
-                    "Goes back to the setting from before, or removes it when there was none. A mode or a switch that somebody made less strict in the meantime stays. When the version has started already, the answer is `ALREADY_STARTED`.")
-    @ApiErrors({ErrorCode.FLOW_ARCHIVED, ErrorCode.SETTING_EXISTS, ErrorCode.STALE_EDIT, ErrorCode.ALREADY_STARTED})
+                    "Goes back to the setting from before, or removes it when there was none. A mode or a switch that somebody made less strict in the meantime stays. The version from before waits first when services can no longer load it. When the version has started already, the answer is `ALREADY_STARTED`.")
+    @ApiErrors({
+        ErrorCode.FLOW_ARCHIVED,
+        ErrorCode.SETTING_EXISTS,
+        ErrorCode.STALE_EDIT,
+        ErrorCode.ALREADY_STARTED,
+        ErrorCode.FLOW_INVALID
+    })
     FlowResponse cancel(
             @PathVariable long flowId,
             @PathVariable long environmentId,

@@ -27,7 +27,7 @@ public final class SettingStartMapper {
                 setting.isWaiting() ? StartState.WAITING : StartState.STARTED,
                 setting.getStart().waitingSince(),
                 setting.getStart().startedAt(),
-                setting.isLate(now),
+                setting.getStart().isLate(now),
                 toNewRuns(setting, versionNumbers));
     }
 

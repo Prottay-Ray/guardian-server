@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.prottayray.guardian.server.support.ApiClient;
+import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.RunningInstance;
 import io.github.prottayray.guardian.server.support.StartIntegrationTest;
 import java.util.List;
@@ -132,6 +133,70 @@ class VersionCancelTest extends StartIntegrationTest {
 
         assertUse(a.flow(), second, null, first);
         assertUse(b.flow(), first, null, null);
+    }
+
+    @Test
+    void whenNobodyCanLoadTheEarlierVersionAnyMore_thenItWaitsAfterCancelling() {
+        publish(first, STAGING);
+        RunningInstance instance = instance("a");
+        publish(second, STAGING);
+        replaceWithThirdAfterSwitchingOff();
+        jdbc.sql("update flow_version_delivery set kept_until = kept_until - interval '3 days'")
+                .update();
+        instance.load();
+
+        assertThat(post(admin, "cancel").status()).isEqualTo(200);
+        assertUse(instance.flow(), null, first, null);
+        assertThat(rollout().path("cancelRestores").path("version").asInt()).isEqualTo(3);
+
+        instance.load();
+        assertStarts();
+        assertUse(instance.flow(), first, null, null);
+    }
+
+    @Test
+    void whenServiceOfTheEarlierVersionIsInactive_thenCancellingDoesNotBringItBack() {
+        long payment = createService("payment");
+        ApiClient.Response both = finalizeNextVersion(
+                flowId,
+                BookingFlow.withStage(
+                        BookingFlow.graph(serviceId),
+                        BookingFlow.COMPLETE,
+                        stage -> BookingFlow.withService(stage, payment)));
+        publish(both, STAGING);
+        instance("a");
+        publish(second, STAGING);
+        replaceWithThirdAfterSwitchingOff();
+        assertThat(admin.patch("/api/v1/services/" + payment, Map.of("status", "INACTIVE", "evenIfDelivered", true))
+                        .status())
+                .isEqualTo(200);
+
+        ApiClient.Response refused = post(admin, "cancel");
+
+        assertThat(refused.code()).isEqualTo("FLOW_INVALID");
+        assertThat(setting(flowId, STAGING).path("version").asInt()).isEqualTo(3);
+    }
+
+    @Test
+    void whenSettingWasExtendedToEverybody_thenCancellingGoesBackToItsAudience() {
+        publish(first, STAGING, "team-a");
+        RunningInstance a = instance("a", "team-a");
+        instance("b");
+        change(flowId, setting(flowId, STAGING, "team-a"), Map.of("audienceIds", List.of()));
+
+        assertThat(post(admin, "cancel").status()).isEqualTo(200);
+
+        assertUse(a.flow(), first, null, null);
+        assertThat(start("team-a").path("state").asString()).isEqualTo("STARTED");
+    }
+
+    // Then the first version neither runs nor waits, but cancelling still goes back to it.
+    private void replaceWithThirdAfterSwitchingOff() {
+        change(flowId, setting(flowId, STAGING), Map.of("enabled", false));
+        change(
+                flowId,
+                setting(flowId, STAGING),
+                Map.of("enabled", true, "versionId", third.json().path("id")));
     }
 
     @Test

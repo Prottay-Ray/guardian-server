@@ -49,8 +49,18 @@ public class PublicationCheckService {
         log.debug("Flow {} may use version {} in environment {}", flowId, version.getId(), environmentId);
     }
 
-    // Enough for going back to what ran before.
-    public void requirePossible(
+    // For going back to what ran before. When something else runs now, its services may be gone in the meantime.
+    public void requireReturn(
+            Flow flow, long environmentId, FlowSetting current, PublicationState before, boolean isRunning) {
+        requirePossible(flow, environmentId, current, before);
+        if (before.enabled() && !isRunning) {
+            FlowVersion version = requireFinalizedVersion(flow.getId(), before.flowVersionId());
+            validationService.requirePublishable(graphReader.read(version), flow.getProjectId());
+        }
+        log.debug("Flow {} may go back to version {}", flow.getId(), before.flowVersionId());
+    }
+
+    private void requirePossible(
             Flow flow, long environmentId, @Nullable FlowSetting current, PublicationState requested) {
         requireSuitableEnvironment(environmentId, requested);
         requireNoOverlap(settings.findByFlowIdAndEnvironmentId(flow.getId(), environmentId), current, requested);

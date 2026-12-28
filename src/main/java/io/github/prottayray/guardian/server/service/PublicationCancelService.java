@@ -50,8 +50,10 @@ public class PublicationCancelService {
             rollouts.recordUse(reference.flowId(), reference.environmentId(), note.at());
             settings.delete(setting);
         } else {
-            checks.requirePossible(flow, reference.environmentId(), setting, after);
-            setting.change(after, rollouts.planReturn(flow.getId(), reference.environmentId(), after, note.at()), note);
+            long environmentId = reference.environmentId();
+            checks.requireReturn(
+                    flow, environmentId, setting, after, rollouts.isRunning(flow.getId(), environmentId, after));
+            setting.cancel(after, rollouts.planReturn(flow.getId(), environmentId, setting, after, note.at()), note);
             settings.save(setting);
         }
         settings.flush();

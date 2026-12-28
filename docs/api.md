@@ -190,9 +190,10 @@ New runs only use a version when every connected instance of every service in it
 - The version does not wait for an instance that has not asked for 90 seconds. `lostInstances` counts those that went away in the meantime, because they may still serve users.
 - When somebody publishes another version while one waits, only the newest one starts. The one that waited never runs.
 - A setting with several audiences starts for all of them together.
+- When a setting for audiences is extended to the whole environment, those audiences go on with their version until the start.
 - In an archived flow, no version starts. It goes on waiting when the flow is restored.
 - `POST …/start` needs the same access level as publishing. Instances that cannot use the version go on with the one from before, or refuse requests in `ENFORCE` when there is none. It changes nothing when the version has started.
-- `POST …/cancel` goes back to the setting from before, or removes it when there was none, with an entry in the history. A mode or switch that somebody made less strict in the meantime stays. After the start, the answer is 409 `ALREADY_STARTED`.
+- `POST …/cancel` goes back to the setting from before, or removes it when there was none, with an entry in the history. A mode or switch that somebody made less strict in the meantime stays. When the version from before is no longer delivered, because the flow was off or ran for other audiences for a long time, it waits first too. When one of its services is inactive now, the answer is 422 `FLOW_INVALID`. After the start, the answer is 409 `ALREADY_STARTED`.
 - After Redis or all servers were down, Guardian first listens for 90 seconds, so that it does not miss an instance. `instancesKnown` is false until then. `start` works during this time too.
 
 ## SDK

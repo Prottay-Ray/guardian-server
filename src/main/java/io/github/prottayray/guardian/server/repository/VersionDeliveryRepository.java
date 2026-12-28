@@ -147,6 +147,26 @@ public class VersionDeliveryRepository {
         log.debug("Forgot {} deliveries of flow {} in environment {}", forgotten, flowId, environmentId);
     }
 
+    // Whether an audience can load it for older runs, so that whoever had it still has it.
+    public boolean isKept(long flowId, long environmentId, String audienceId, long versionId, Instant now) {
+        boolean kept = jdbc.sql("""
+                        select exists (
+                          select 1 from flow_version_delivery
+                          where flow_id = :flowId and environment_id = :environmentId
+                            and audience_id in ('', :audienceId) and flow_version_id = :versionId
+                            and kept_until > :now)
+                        """)
+                .param("flowId", flowId)
+                .param("environmentId", environmentId)
+                .param("audienceId", audienceId)
+                .param("versionId", versionId)
+                .param("now", now.atOffset(ZoneOffset.UTC))
+                .query(Boolean.class)
+                .single();
+        log.debug("Version {} of flow {} is still delivered: {}", versionId, flowId, kept);
+        return kept;
+    }
+
     /*
      * The settings with which flows check requests of a service now, or with other versions for older runs. A version
      * belongs to the settings of its audience. When that has none any more, it belongs to all of them.

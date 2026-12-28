@@ -28,6 +28,10 @@ public record SettingAudience(
     // Everyone who has no setting of their own.
     public static final String WHOLE_ENVIRONMENT = "";
 
+    boolean isWholeEnvironment() {
+        return WHOLE_ENVIRONMENT.equals(audienceId);
+    }
+
     static SettingAudience planned(FlowSetting setting, String audienceId, NewRuns runs) {
         return setting.isWaiting()
                 ? new SettingAudience(
