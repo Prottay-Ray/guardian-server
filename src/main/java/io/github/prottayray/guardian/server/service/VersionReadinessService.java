@@ -63,8 +63,9 @@ public class VersionReadinessService {
         Instant now = clock.instant();
         log.debug("Checking who has the versions of {} settings", found.size());
         return redis.ask(() -> {
-            boolean known = SdkInstance.areAllKnown(listening.renew(now), now);
             InstanceReports told = reports.find(services, List.of(), now);
+            // After the instances. Otherwise nobody notices when Redis loses them in between.
+            boolean known = SdkInstance.areAllKnown(listening.renew(now), now);
             Map<String, List<KnownFlow>> snapshots = findSnapshots(told);
             return found.stream().collect(Collectors.toMap(FlowSetting::getId, setting -> {
                 VersionCheck check = new VersionCheck(

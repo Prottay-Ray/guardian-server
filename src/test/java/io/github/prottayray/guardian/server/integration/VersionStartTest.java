@@ -2,7 +2,17 @@ package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.prottayray.guardian.server.entity.FlowSetting;
+import io.github.prottayray.guardian.server.model.SettingReadiness;
 import io.github.prottayray.guardian.server.model.SettingReference;
+import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
+import io.github.prottayray.guardian.server.repository.InstanceReportRepository;
+import io.github.prottayray.guardian.server.repository.ListeningRepository;
+import io.github.prottayray.guardian.server.repository.SdkInstanceRepository;
+import io.github.prottayray.guardian.server.service.AffectedInstanceService;
+import io.github.prottayray.guardian.server.service.RedisOutageService;
+import io.github.prottayray.guardian.server.service.RunningVersionService;
+import io.github.prottayray.guardian.server.service.VersionReadinessService;
 import io.github.prottayray.guardian.server.service.VersionStartService;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
@@ -11,6 +21,7 @@ import io.github.prottayray.guardian.server.support.RedisServer;
 import io.github.prottayray.guardian.server.support.RunningInstance;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import io.github.prottayray.guardian.server.support.StartIntegrationTest;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -19,7 +30,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
@@ -32,6 +46,30 @@ class VersionStartTest extends StartIntegrationTest {
 
     @Autowired
     private PlatformTransactionManager transactions;
+
+    @Autowired
+    private FlowSettingRepository settings;
+
+    @Autowired
+    private RunningVersionService runningVersions;
+
+    @Autowired
+    private AffectedInstanceService affectedInstances;
+
+    @Autowired
+    private InstanceReportRepository reports;
+
+    @Autowired
+    private SdkInstanceRepository instances;
+
+    @Autowired
+    private ListeningRepository listening;
+
+    @Autowired
+    private RedisOutageService outages;
+
+    @Autowired
+    private StringRedisTemplate serverRedis;
 
     @Test
     void whenNobodyIsConnected_thenVersionStartsAtOnce() {
@@ -369,6 +407,41 @@ class VersionStartTest extends StartIntegrationTest {
 
         assertThat(starts.startReady(setting, 1)).isFalse();
         assertThat(start().path("state").asString()).isEqualTo("WAITING");
+    }
+
+    @Test
+    void whenRedisLosesItsDataDuringTheCheck_thenVersionIsNotReady() {
+        waitingSetting();
+        ListeningRepository listeningUntilTheLoss = new ListeningRepository(serverRedis) {
+            @Override
+            public Instant renew(Instant now) {
+                Instant since = super.renew(now);
+                redis.delete(redis.keys("SDK:*"));
+                return since;
+            }
+        };
+
+        assertThat(isReady(listeningUntilTheLoss, Clock.systemUTC())).isFalse();
+        assertThat(isReady(listening, Clock.systemUTC())).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-30, -5, 5, 30})
+    void whenClocksOfServersDiffer_thenNoInstanceIsMissed(int seconds) {
+        waitingSetting();
+        Clock other = Clock.offset(Clock.systemUTC(), Duration.ofSeconds(seconds));
+        assertThat(isReady(listening, other)).isFalse();
+
+        redis.delete(redis.keys("SDK:*"));
+        assertThat(isReady(listening, other)).isFalse();
+        assertThat(isReady(listening, Clock.systemUTC())).isFalse();
+    }
+
+    private boolean isReady(ListeningRepository heard, Clock clock) {
+        List<FlowSetting> waiting = settings.findWaiting();
+        return new VersionReadinessService(
+                        runningVersions, affectedInstances, reports, instances, heard, outages, clock)
+                .find(waiting, waiting).orElseThrow().values().stream().allMatch(SettingReadiness::isReady);
     }
 
     private SettingReference waitingSetting() {
