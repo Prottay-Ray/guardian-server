@@ -9,12 +9,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 public abstract class FlowIntegrationTest extends IntegrationTest {
 
     protected ApiClient admin;
     protected long serviceId;
+
+    @Autowired
+    private TransactionTemplate transaction;
 
     @BeforeEach
     void prepareFlows() {
@@ -170,6 +175,10 @@ public abstract class FlowIntegrationTest extends IntegrationTest {
     protected AgentClient agentOf(ApiClient person, Map<String, Object> request) {
         return new AgentClient(
                 anonymous(), createToken(person, request).path("secret").asString());
+    }
+
+    protected RequestsInOneMoment inOneMoment() {
+        return new RequestsInOneMoment(jdbc, transaction);
     }
 
     protected long count(String table) {

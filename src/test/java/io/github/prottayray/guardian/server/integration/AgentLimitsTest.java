@@ -217,6 +217,8 @@ class AgentLimitsTest extends FlowIntegrationTest {
             "AffectedInstanceService.findPlanned",
             "AffectedInstanceService.findStates",
             "AffectedInstanceService.select",
+            "ProjectResponseAssembler.toResponse",
+            "ProjectResponseAssembler.toResponses",
             "PublicationResponseAssembler.forPublications",
             "PublicationResponseAssembler.settingsByFlow",
             "RateLimitService.check",

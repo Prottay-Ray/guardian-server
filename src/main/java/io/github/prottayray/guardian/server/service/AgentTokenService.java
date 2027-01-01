@@ -27,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 // People manage their own tokens, and administrators can see and revoke all.
@@ -50,12 +51,12 @@ public class AgentTokenService {
         return new AgentOptionsResponse(mcp.enabled(), mcp.addressBelow(guardian.consoleUrl()));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public CursorPageResponse<AgentTokenResponse> listOwn(CursorPageRequest page, Caller caller) {
         return list(caller.userId(), page, caller);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public CursorPageResponse<AgentTokenResponse> list(@Nullable Long userId, CursorPageRequest page, Caller caller) {
         List<AgentToken> rows = tokens.findPage(userId, page.idBeforeCursor(), page.fetchLimit());
         log.debug("Listed {} agent tokens", rows.size());
