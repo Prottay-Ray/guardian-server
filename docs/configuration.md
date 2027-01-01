@@ -159,6 +159,7 @@ The audit log answers who did what, when, and from where. It covers sign-ins, al
 - `objectDeleted` says that the object does not exist any more.
 - Up to 500 failed sign-ins to existing accounts are recorded per hour, and up to 100 with an address that does not exist. After that, one entry says that others are missing. The address that somebody entered is not kept, because it could be a password in the wrong field.
 - `actorType` tells what a person did from what a coding agent did with their rights (`AGENT`, with the `agentTokenId`) and from what Guardian did itself (`SYSTEM`).
+- It has what coding agents changed, and not what they read or what was refused, because that would hide the changes and fill the database. The [log of the server, a metric and the list of tokens](coding-agents.md) show that an agent works.
 - Whoever has the password of the database can still switch off its checks. To rule that out, collect [their lines in the log](#audit-entries-in-the-log) in a system that database administrators cannot change.
 
 ### Audit entries in the log

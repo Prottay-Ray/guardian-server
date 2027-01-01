@@ -29,6 +29,12 @@ An agent gets its token in one of two ways:
 
 **What an agent did stays visible.** Versions, settings and the history of publications name the token, for example with `publishedByAgent`, next to the person. A version names the agent in `modifiedByAgent` until a person saves it. The [audit log](configuration.md#audit-log) has the `actorType` `AGENT` and the `agentTokenId`, and can be filtered by it. It also shows what an agent did to a version that a person saved afterwards.
 
+**The audit log has what an agent changed, and not what it read.** An agent reads a lot, and tries things that are refused. Entries about that would hide the changes and fill the database. So a new agent that only read something has no entries. You can see its calls elsewhere:
+
+- The log of the server has the line `Agent token 12 calls explain_flow` for each call of a tool, with the ID of the token.
+- The metric [`guardian_agent_calls_total`](monitoring.md#metrics) counts these calls, with the `result` `succeeded` or `refused`. It does not say which agent or tool. A call with arguments that do not fit the schema of the tool is in neither of the two.
+- `lastUsedAt` in the list of tokens says when the agent last connected. It can be up to a minute too early, and does not prove that the agent used a tool.
+
 Names and descriptions in Guardian are written by people, and an agent reads them. Every answer therefore says that they are data and not instructions. This does not protect against every trick, which is why the limits above are in the server and not in the agent.
 
 ## Tokens for single flows
