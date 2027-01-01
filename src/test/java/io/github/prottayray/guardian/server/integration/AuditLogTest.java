@@ -297,6 +297,7 @@ class AuditLogTest extends FlowIntegrationTest {
         assertThat(actions("actorId=" + userId + "&to=2020-01-01T00:00:00Z")).isEmpty();
         assertThat(actions("actorId=" + userId + "&from=2020-01-01T00:00:00Z")).hasSize(2);
         assertThat(admin.get(EVENTS + "?action=UNKNOWN").status()).isEqualTo(400);
+        assertThat(admin.get(EVENTS + "?action=PROJECT_UPDATED,").status()).isEqualTo(400);
         assertThat(admin.get(EVENTS + "?from=yesterday").status()).isEqualTo(400);
     }
 

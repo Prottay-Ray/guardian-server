@@ -66,6 +66,15 @@ class OtherFlowTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenAudienceIsLeftOutOfList_thenRequestIsRejected() {
+        ApiClient.Response answer = admin.get("/api/v1/flows/" + flowId(planned) + "/environments/" + DEVELOPMENT
+                + "/publication-check?versionId=" + planned.json().path("id").asLong() + "&audienceIds%5B1%5D=web");
+
+        assertThat(answer.status()).isEqualTo(400);
+        assertThat(answer.code()).isEqualTo("INVALID_REQUEST");
+    }
+
+    @Test
     void whenOtherFlowChecksNothingThere_thenThereIsNoWarning() {
         assertThat(check(admin, "&enforcementMode=MONITOR")).hasSize(1);
         assertThat(check(admin, "&enforcementMode=CONTEXT_ONLY")).isEmpty();

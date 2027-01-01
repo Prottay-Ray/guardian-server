@@ -5,12 +5,13 @@ import io.github.prottayray.guardian.server.enums.AuditActor;
 import io.github.prottayray.guardian.server.enums.AuditObject;
 import io.github.prottayray.guardian.server.model.AuditFilter;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
 public record AuditFilterRequest(
-        List<AuditAction> action,
+        List<@NotNull AuditAction> action,
         AuditActor actorType,
 
         @Schema(description = "Who did it") Long actorId,
