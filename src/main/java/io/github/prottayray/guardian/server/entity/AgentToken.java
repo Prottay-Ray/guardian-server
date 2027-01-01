@@ -38,6 +38,7 @@ public class AgentToken {
 
     private long authenticationVersion;
     private boolean readOnly;
+    private boolean readsAuditLog;
 
     @Embedded
     private AgentReach reach;
@@ -68,6 +69,11 @@ public class AgentToken {
     public AgentToken limitedTo(@Nullable FlowSelection selection, boolean onlyReads) {
         reach = new AgentReach(selection);
         readOnly = onlyReads;
+        return this;
+    }
+
+    public AgentToken withAuditLog(boolean allowed) {
+        readsAuditLog = allowed;
         return this;
     }
 
@@ -113,6 +119,6 @@ public class AgentToken {
     }
 
     public AgentAccess toAccess() {
-        return new AgentAccess(id, readOnly, reach.toSelection());
+        return new AgentAccess(id, readOnly, readsAuditLog, reach.toSelection());
     }
 }

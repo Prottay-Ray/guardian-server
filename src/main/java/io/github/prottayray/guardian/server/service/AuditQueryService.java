@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.entity.PublicationState;
 import io.github.prottayray.guardian.server.mapper.AuditEventMapper;
 import io.github.prottayray.guardian.server.model.AuditEvent;
 import io.github.prottayray.guardian.server.model.AuditFilter;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.repository.AuditEventRepository;
 import io.github.prottayray.guardian.server.repository.FlowPublicationRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
@@ -32,8 +33,10 @@ public class AuditQueryService {
     private final FlowPublicationRepository publications;
     private final FlowVersionRepository versions;
 
-    public CursorPageResponse<AuditEventResponse> list(AuditFilter filter, CursorPageRequest page) {
-        List<AuditEvent> rows = events.find(filter, page.idBeforeCursor(), page.fetchLimit());
+    // The token of an agent can be limited to projects and flows, and then only gets what is about them.
+    public CursorPageResponse<AuditEventResponse> list(AuditFilter filter, CursorPageRequest page, Caller caller) {
+        List<AuditEvent> rows = events.find(
+                filter.limitedTo(caller.selection().orElse(null)), page.idBeforeCursor(), page.fetchLimit());
         List<Long> publicationIds = rows.stream()
                 .map(AuditEvent::publicationId)
                 .filter(Objects::nonNull)

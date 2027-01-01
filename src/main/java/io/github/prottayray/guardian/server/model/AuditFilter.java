@@ -17,4 +17,22 @@ public record AuditFilter(
         @Nullable Long objectId,
         @Nullable Long environmentId,
         @Nullable Instant from,
-        @Nullable Instant to) {}
+        @Nullable Instant to,
+        @Nullable FlowSelection selection) {
+
+    // Only entries about these projects and flows. Null for all.
+    public AuditFilter limitedTo(@Nullable FlowSelection chosen) {
+        return new AuditFilter(
+                actions,
+                actorType,
+                actorId,
+                agentTokenId,
+                affectedUserId,
+                objectType,
+                objectId,
+                environmentId,
+                from,
+                to,
+                chosen);
+    }
+}

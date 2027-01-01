@@ -1,0 +1,151 @@
+{
+  "title": "Read the audit log",
+  "description": "Shows who did what, when and from where, newest first, 20 entries at a time. Use it when the user asks who changed something, or what an agent or a person did. Set the filters that you know, because all of them have to match, and only ask for more pages when you need them. changes has the value of each field before and after. It works when the user is an administrator and allowed it for your token. A token for some projects and flows only gets the entries about these. It has what people and agents changed, and not what an agent only read.",
+  "readOnly": true,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "enum": [
+            "SIGNED_IN",
+            "EMERGENCY_SIGNED_IN",
+            "SIGN_IN_FAILED",
+            "SIGNED_OUT",
+            "PASSWORD_CHECK_FAILED",
+            "PASSWORD_CHANGED",
+            "PASSWORD_LINK_CREATED",
+            "PASSWORD_LINK_REQUESTED",
+            "PASSWORD_SET",
+            "USER_CREATED",
+            "USER_UPDATED",
+            "USER_LINKED",
+            "PROJECT_CREATED",
+            "PROJECT_UPDATED",
+            "PROJECT_DELETED",
+            "PROJECT_MEMBER_SET",
+            "PROJECT_MEMBER_REMOVED",
+            "PROJECT_SERVICE_ADDED",
+            "PROJECT_SERVICE_REMOVED",
+            "FLOW_CREATED",
+            "FLOW_UPDATED",
+            "FLOW_DELETED",
+            "FLOW_MEMBER_SET",
+            "FLOW_MEMBER_REMOVED",
+            "DRAFT_SAVED",
+            "DRAFT_DELETED",
+            "VERSION_FINALIZED",
+            "SETTING_CREATED",
+            "SETTING_UPDATED",
+            "SETTING_REMOVED",
+            "VERSION_STARTED",
+            "VERSION_STARTED_ANYWAY",
+            "PUBLICATION_CANCELLED",
+            "SERVICE_CREATED",
+            "SERVICE_UPDATED",
+            "CREDENTIAL_ISSUED",
+            "CREDENTIAL_ROTATED",
+            "CREDENTIAL_REVOKED",
+            "ALLOWED_NETWORKS_REPLACED",
+            "ENVIRONMENT_CREATED",
+            "ENVIRONMENT_UPDATED",
+            "ENVIRONMENT_DELETED",
+            "AGENT_TOKEN_CREATED",
+            "AGENT_TOKEN_REVOKED",
+            "SECRETS_RE_ENCRYPTED",
+            "SIGN_IN_FAILURES_OMITTED",
+            "AUDIT_EVENTS_REMOVED"
+          ]
+        },
+        "description": "Any of these actions, such as SETTING_UPDATED"
+      },
+      "actorType": {
+        "enum": [
+          "PERSON",
+          "AGENT",
+          "SYSTEM",
+          "UNKNOWN",
+          null
+        ],
+        "description": "PERSON, AGENT for a coding agent, SYSTEM for Guardian itself, or UNKNOWN for a failed sign-in"
+      },
+      "actorId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "ID of the person who did it, or for whom an agent did it"
+      },
+      "agentTokenId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "ID of the token of the agent that did it"
+      },
+      "affectedUserId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "ID of the person whose account or access changed"
+      },
+      "objectType": {
+        "enum": [
+          "USER",
+          "PROJECT",
+          "FLOW",
+          "SERVICE",
+          "ENVIRONMENT",
+          "AGENT_TOKEN",
+          "MASTER_KEY",
+          "AUDIT_LOG",
+          null
+        ],
+        "description": "What kind of thing the entry is about"
+      },
+      "objectId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "ID of this thing. Send objectType with it. For the history of a flow, send FLOW and the ID of the flow"
+      },
+      "environmentId": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "ID of the environment, for entries about settings, credentials and networks. find_flows lists them"
+      },
+      "from": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time",
+        "description": "From this time on, such as 2026-12-27T08:00:00Z"
+      },
+      "to": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time",
+        "description": "Before this time"
+      },
+      "cursor": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "nextCursor of the previous answer, for older entries. Send the same filters with it"
+      }
+    },
+    "additionalProperties": false
+  }
+}

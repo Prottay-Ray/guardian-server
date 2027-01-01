@@ -35,7 +35,7 @@ class ToolRunnerTest {
 
     @BeforeEach
     void signIn() {
-        Caller caller = new Caller(1, 0, false, new AgentAccess(1, false, null));
+        Caller caller = new Caller(1, 0, false, new AgentAccess(1, false, false, null));
         SecurityContextHolder.getContext()
                 .setAuthentication(new PreAuthenticatedAuthenticationToken(caller, null, List.of()));
     }

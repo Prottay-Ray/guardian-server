@@ -56,6 +56,7 @@ erDiagram
         text token_hash UK
         bigint authentication_version
         boolean read_only
+        boolean reads_audit_log
         boolean all_flows
         timestamptz expires_at
         timestamptz revoked_at
@@ -167,7 +168,7 @@ erDiagram
 | `project` | A group of flows |
 | `project_member` | Someone's level in a project, which covers all of its flows |
 | `flow_member` | Someone's level in a single flow. When there is also one for the project, the higher level counts |
-| `agent_token` | Lets a coding agent act for a person, for at most 90 days. It is never deleted, because the history names it. It ends when the `authentication_version` of the person changes. When the person agreed in the browser, `token_hash` changes every hour, `access_expires_at` is the end of this hour, and `refresh_hash` belongs to what renews it. `client_name` is what the program calls itself. `revoked_by` is null when Guardian ended the token itself |
+| `agent_token` | Lets a coding agent act for a person, for at most 90 days. It is never deleted, because the history names it. It ends when the `authentication_version` of the person changes. When the person agreed in the browser, `token_hash` changes every hour, `access_expires_at` is the end of this hour, and `refresh_hash` belongs to what renews it. `client_name` is what the program calls itself. `reads_audit_log` is only set when an administrator allowed it, and only counts while they are one. `revoked_by` is null when Guardian ended the token itself |
 | `agent_token_project` | The projects that a token is limited to, with all of their flows. `all_flows` in `agent_token` says that there is no limit, so a token whose only project or flow was deleted reaches nothing |
 | `agent_token_flow` | The single flows that a token is limited to, in addition to those of its projects. A flow stays in here when it is moved to another project |
 

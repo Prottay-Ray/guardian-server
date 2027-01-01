@@ -430,7 +430,8 @@ class AgentToolsTest extends FlowIntegrationTest {
                         "check_flow",
                         "save_draft",
                         "publish_flow",
-                        "connect_service");
+                        "connect_service",
+                        "read_audit_log");
         for (JsonNode tool : tools) {
             boolean changes = List.of("save_draft", "publish_flow")
                     .contains(tool.path("name").asString());

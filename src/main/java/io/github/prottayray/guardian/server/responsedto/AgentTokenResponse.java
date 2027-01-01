@@ -17,6 +17,9 @@ public record AgentTokenResponse(
         AgentTokenStatus status,
         boolean readOnly,
 
+        @Schema(description = "Whether the agent can read the audit log, as far as its projects and flows go")
+        boolean readsAuditLog,
+
         @Schema(
                 description =
                         "Whether the agent reaches everything that the person can see, also later. Otherwise only "

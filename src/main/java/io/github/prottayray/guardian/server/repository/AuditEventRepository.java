@@ -61,6 +61,13 @@ public class AuditEventRepository {
             """.formatted(
                     deletedName("e.object_type", "e.object_id"), deletedName("'ENVIRONMENT'", "e.environment_id"));
 
+    // A flow belongs to the project where it is now. One that was deleted belongs to none.
+    private static final String ABOUT_SELECTION = """
+            (e.object_type = 'PROJECT' and e.object_id = any(cast(:projectIds as bigint[]))
+              or e.object_type = 'FLOW' and e.object_id in (
+                select id from flow
+                where id = any(cast(:flowIds as bigint[])) or project_id = any(cast(:projectIds as bigint[]))))""";
+
     // A shorter retention can remove many entries at once.
     private static final Duration LONGEST_REMOVAL = Duration.ofMinutes(10);
 
@@ -116,14 +123,8 @@ public class AuditEventRepository {
         equalTo("e.object_type", nameOf(filter.objectType()), conditions, parameters);
         equalTo("e.object_id", filter.objectId(), conditions, parameters);
         equalTo("e.environment_id", filter.environmentId(), conditions, parameters);
-        if (filter.from() != null) {
-            conditions.add("e.at >= :from");
-            parameters.put("from", Timestamp.from(filter.from()));
-        }
-        if (filter.to() != null) {
-            conditions.add("e.at < :to");
-            parameters.put("to", Timestamp.from(filter.to()));
-        }
+        aboutSelection(filter, conditions, parameters);
+        during(filter, conditions, parameters);
         log.debug("Searching the audit log{}", conditions);
         return jdbc.sql(EVENTS_WITH_NAMES + conditions + " order by e.id desc limit :limit")
                 .params(parameters)
@@ -166,6 +167,25 @@ public class AuditEventRepository {
             String parameter = "value" + parameters.size();
             conditions.add(column + " = :" + parameter);
             parameters.put(parameter, value);
+        }
+    }
+
+    private static void aboutSelection(AuditFilter filter, StringJoiner conditions, Map<String, Object> parameters) {
+        if (filter.selection() != null) {
+            conditions.add(ABOUT_SELECTION);
+            parameters.put("projectIds", filter.selection().projectIds().toArray(Long[]::new));
+            parameters.put("flowIds", filter.selection().flowIds().toArray(Long[]::new));
+        }
+    }
+
+    private static void during(AuditFilter filter, StringJoiner conditions, Map<String, Object> parameters) {
+        if (filter.from() != null) {
+            conditions.add("e.at >= :from");
+            parameters.put("from", Timestamp.from(filter.from()));
+        }
+        if (filter.to() != null) {
+            conditions.add("e.at < :to");
+            parameters.put("to", Timestamp.from(filter.to()));
         }
     }
 

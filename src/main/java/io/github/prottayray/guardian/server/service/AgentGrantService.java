@@ -79,6 +79,7 @@ public class AgentGrantService {
         Duration lifetime = Duration.ofMillis(consent.lifetimeMs());
         return tokens.save(new AgentToken(owner, consent.tokenName(), access.hash(), clock.instant(), lifetime)
                 .limitedTo(consent.selection(), consent.readOnly())
+                .withAuditLog(consent.readsAuditLog())
                 .renewableWith(renewal));
     }
 

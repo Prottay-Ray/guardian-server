@@ -148,7 +148,7 @@ If nobody can sign in any more, set `GUARDIAN_EMERGENCY_ADMIN_EMAIL` to an addre
 
 ## Audit log
 
-The audit log answers who did what, when, and from where. It covers sign-ins, also failed ones, accounts, access, credentials, allowed networks, environments, services, projects, flows, finalizing and publishing. Administrators read it with `GET /api/v1/audit-events` and filter by person, action, object, environment and time.
+The audit log answers who did what, when, and from where. It covers sign-ins, also failed ones, accounts, access, credentials, allowed networks, environments, services, projects, flows, finalizing and publishing. Administrators read it with `GET /api/v1/audit-events` and filter by person, action, object, environment and time. They can also [let a coding agent read it](coding-agents.md#reading-the-audit-log).
 
 - An entry is written in the same transaction as the change, so neither exists without the other.
 - Entries can only be added. Once a day, Guardian removes those that are older than `GUARDIAN_AUDIT_RETENTION`, and records that it did. The history of publications is separate and stays.

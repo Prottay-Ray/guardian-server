@@ -52,6 +52,7 @@ The first release will be 1.0.0.
 - A server for coding agents such as Claude Code, which can explain, write and publish flows, but never change what runs in Production and other protected environments. It is off unless an administrator turns it on, and everything an agent did is marked
 - Sign-in of coding agents with the browser: a person sees which program asks, and decides on its projects and flows, its rights and its time. Tokens from the console remain for closed networks
 - Tokens of coding agents for single flows. Such an agent finds nothing else in the project, and a person who can only open one flow can also use an agent for it
+- The audit log for coding agents, when an administrator allows it for a token. An agent for some projects and flows only gets the entries about these
 - Single sign-on with OpenID Connect, with administrators from a group of the provider, and emergency accounts for when it is down
 - Accounts, access levels for projects and flows, and password links by email. The emails are readable in light and dark, on a phone, as plain text and in Outlook, and a name cannot put a link into them
 - Another email address for an account, by an administrator. Open sessions, agent tokens and password links end, and the password stays

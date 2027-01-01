@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.controller;
 import io.github.prottayray.guardian.server.constant.ApiPaths;
 import io.github.prottayray.guardian.server.enums.ErrorCode;
 import io.github.prottayray.guardian.server.model.ApiErrors;
+import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.requestdto.AuditFilterRequest;
 import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.responsedto.AuditEventResponse;
@@ -34,7 +35,9 @@ public class AuditEventController {
             description = "Newest first. All filters that are set have to match, and any of several actions.")
     @ApiErrors(ErrorCode.INVALID_CURSOR)
     CursorPageResponse<AuditEventResponse> list(
-            @ParameterObject @Valid AuditFilterRequest filter, @ParameterObject @Valid CursorPageRequest page) {
-        return auditQueryService.list(filter.toFilter(), page);
+            @ParameterObject @Valid AuditFilterRequest filter,
+            @ParameterObject @Valid CursorPageRequest page,
+            Caller caller) {
+        return auditQueryService.list(filter.toFilter(), page, caller);
     }
 }

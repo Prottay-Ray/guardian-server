@@ -6,7 +6,9 @@ import io.github.prottayray.guardian.server.requestdto.ExplainFlowRequest;
 import io.github.prottayray.guardian.server.requestdto.FindFlowsRequest;
 import io.github.prottayray.guardian.server.requestdto.FlowGuideRequest;
 import io.github.prottayray.guardian.server.requestdto.PublishFlowRequest;
+import io.github.prottayray.guardian.server.requestdto.ReadAuditLogRequest;
 import io.github.prottayray.guardian.server.requestdto.SaveDraftRequest;
+import io.github.prottayray.guardian.server.service.AgentAuditService;
 import io.github.prottayray.guardian.server.service.AgentDraftService;
 import io.github.prottayray.guardian.server.service.AgentExplanationService;
 import io.github.prottayray.guardian.server.service.AgentOverviewService;
@@ -22,7 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /*
  * Everything that coding agents can do. There is deliberately no tool for what runs in protected environments, for accounts, access
- * and credentials, and for deleting. A tool never returns a secret, an email address or the audit log.
+ * and credentials, and for deleting. A tool never returns a secret or an email address. The audit log needs an administrator who
+ * allowed it for the token.
  */
 @Component
 @RequiredArgsConstructor
@@ -32,6 +35,7 @@ public class AgentTools {
     private final AgentExplanationService explanations;
     private final AgentDraftService drafts;
     private final AgentPublicationService publications;
+    private final AgentAuditService auditLog;
     private final JsonMapper json;
 
     public List<AgentTool<?>> all() {
@@ -51,7 +55,8 @@ public class AgentTools {
                         "connect_service",
                         define("connect_service"),
                         ConnectServiceRequest.class,
-                        (request, caller) -> overview.setup(request, connectGuide, caller)));
+                        (request, caller) -> overview.setup(request, connectGuide, caller)),
+                new AgentTool<>("read_audit_log", define("read_audit_log"), ReadAuditLogRequest.class, auditLog::read));
     }
 
     private ToolDefinition define(String name) {

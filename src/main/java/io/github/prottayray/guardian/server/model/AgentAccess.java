@@ -5,7 +5,10 @@ import org.jspecify.annotations.Nullable;
 
 // Without a selection, it reaches all flows of the person.
 public record AgentAccess(
-        long tokenId, boolean readOnly, @Nullable FlowSelection selection) {
+        long tokenId,
+        boolean readOnly,
+        boolean readsAuditLog,
+        @Nullable FlowSelection selection) {
 
     public AccessLevel limit(AccessLevel level) {
         AccessLevel highest = readOnly ? AccessLevel.VIEWER : AccessLevel.EDITOR;

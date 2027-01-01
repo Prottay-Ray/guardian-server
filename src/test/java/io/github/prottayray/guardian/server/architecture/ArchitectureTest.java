@@ -22,6 +22,7 @@ import com.tngtech.archunit.lang.conditions.ArchConditions;
 import io.github.prottayray.guardian.server.GuardianServerApplication;
 import io.github.prottayray.guardian.server.exception.DataFailures;
 import io.github.prottayray.guardian.server.exception.ProblemDetails;
+import io.github.prottayray.guardian.server.service.AgentAuditService;
 import io.github.prottayray.guardian.server.service.AgentDraftService;
 import io.github.prottayray.guardian.server.service.AgentExplanationService;
 import io.github.prottayray.guardian.server.service.AgentOverviewService;
@@ -142,6 +143,7 @@ class ArchitectureTest {
                 .should()
                 .dependOnClassesThat(resideInAnyPackage(packagesOf("service", "repository", "entity", "security"))
                         .and(not(belongToAnyOf(
+                                AgentAuditService.class,
                                 AgentDraftService.class,
                                 AgentExplanationService.class,
                                 AgentOverviewService.class,

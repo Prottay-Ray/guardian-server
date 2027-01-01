@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.mcp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import io.github.prottayray.guardian.server.service.AgentAuditService;
 import io.github.prottayray.guardian.server.service.AgentDraftService;
 import io.github.prottayray.guardian.server.service.AgentExplanationService;
 import io.github.prottayray.guardian.server.service.AgentOverviewService;
@@ -13,6 +14,7 @@ import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -24,6 +26,7 @@ class ToolDefinitionTest {
             mock(AgentExplanationService.class),
             mock(AgentDraftService.class),
             mock(AgentPublicationService.class),
+            mock(AgentAuditService.class),
             JsonMapper.builder().build());
 
     @Test
@@ -40,7 +43,20 @@ class ToolDefinitionTest {
         assertThat(described).as(name).isEqualTo(size == null ? null : size.max());
     }
 
+    private static void compareValues(String path, Map<?, ?> schema, Class<?> type) {
+        assertThat((List<?>) schema.get("enum"))
+                .as(path)
+                .filteredOn(Objects::nonNull)
+                .extracting(String::valueOf)
+                .containsExactlyInAnyOrderElementsOf(Arrays.stream(type.getEnumConstants())
+                        .map(String::valueOf)
+                        .toList());
+    }
+
     private static void compare(String path, Map<?, ?> schema, Class<?> type) {
+        if (type.isEnum()) {
+            compareValues(path, schema, type);
+        }
         if (!type.isRecord()) {
             return;
         }

@@ -2,10 +2,13 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.entity.Flow;
 import io.github.prottayray.guardian.server.enums.AccessLevel;
+import io.github.prottayray.guardian.server.enums.ErrorCode;
+import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.exception.ResourceNotFoundException;
 import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.FlowSelection;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
+import io.github.prottayray.guardian.server.requestdto.CreateAgentTokenRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,8 +27,17 @@ public class AgentSelectionService {
     private final AccessLevelService levels;
     private final FlowRepository flows;
 
+    public void requireAllowed(CreateAgentTokenRequest request, Caller person) {
+        if (request.readsAuditLog() && !person.admin()) {
+            log.debug("User {} is no administrator and cannot give away the audit log", person.userId());
+            throw new ApiException(
+                    ErrorCode.ACCESS_DENIED, "Only an administrator can let an agent read the audit log");
+        }
+        requireVisible(request.selection(), person);
+    }
+
     // The answer does not say which flow is missing, or whether it exists.
-    public void requireVisible(@Nullable FlowSelection selection, Caller person) {
+    private void requireVisible(@Nullable FlowSelection selection, Caller person) {
         if (selection == null) {
             return;
         }

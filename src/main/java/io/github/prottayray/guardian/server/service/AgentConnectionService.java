@@ -61,7 +61,7 @@ public class AgentConnectionService {
     public AgentConnectionAnswerResponse approve(String id, CreateAgentTokenRequest request, Caller caller) {
         caller.requirePerson();
         AgentSignIn signIn = find(id);
-        selections.requireVisible(request.selection(), caller);
+        selections.requireAllowed(request, caller);
         String code = Base64Url.encode(SecureRandomBytes.generate(CODE_BYTES));
         AgentConsent consent = new AgentConsent(
                 signIn,
@@ -71,6 +71,7 @@ public class AgentConnectionService {
                 request.lifetime().toMillis(),
                 request.selection(),
                 signIn.readOnly() || request.readOnly(),
+                request.readsAuditLog(),
                 clock.instant().plus(CODE_VALIDITY).toEpochMilli());
         finish(id);
         signIns.addCode(code, consent, CODE_MEMORY);

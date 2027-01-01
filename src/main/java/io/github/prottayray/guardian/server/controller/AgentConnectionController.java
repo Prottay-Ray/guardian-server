@@ -46,7 +46,7 @@ public class AgentConnectionController {
             operationId = "approveAgentConnection",
             summary = "Let a program act for you",
             description = "With the same limits as a token that you create yourself. It appears in the list of your "
-                    + "tokens as soon as the program connects.")
+                    + "tokens as soon as the program connects. Only an administrator can set `readsAuditLog`.")
     @ApiErrors(ErrorCode.NOT_FOUND)
     AgentConnectionAnswerResponse approve(
             @PathVariable String requestId, @Valid @RequestBody CreateAgentTokenRequest request, Caller caller) {

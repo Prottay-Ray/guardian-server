@@ -29,11 +29,18 @@ public record CreateAgentTokenRequest(
         @Size(min = 1, max = Limits.FLOWS_PER_AGENT_TOKEN) Set<@NotNull Long> flowIds,
 
         @Schema(description = "The agent can explain and check flows, but not save or publish anything")
-        Boolean readOnly) {
+        Boolean readOnly,
+
+        @Schema(
+                description =
+                        "The agent can read the audit log, also when it is readOnly, and only what is about projectIds "
+                                + "and flowIds when they are set. Only administrators can allow it")
+        Boolean readsAuditLog) {
 
     public CreateAgentTokenRequest {
         expiresInDays = Objects.requireNonNullElse(expiresInDays, Limits.DEFAULT_AGENT_TOKEN_DAYS);
         readOnly = Objects.requireNonNullElse(readOnly, false);
+        readsAuditLog = Objects.requireNonNullElse(readsAuditLog, false);
     }
 
     public Duration lifetime() {

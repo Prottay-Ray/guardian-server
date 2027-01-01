@@ -84,6 +84,8 @@ public final class AuditMapper {
                 token.clientName(),
                 "readOnly",
                 token.isReadOnly(),
+                "readsAuditLog",
+                token.isReadsAuditLog() ? true : null,
                 "allFlows",
                 token.getReach().isAllFlows() ? true : null,
                 "projectIds",

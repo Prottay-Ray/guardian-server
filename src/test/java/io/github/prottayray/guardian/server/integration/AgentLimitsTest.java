@@ -382,7 +382,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
         long adminId = jdbc.sql("select id from app_user where role = 'ADMIN'")
                 .query(Long.class)
                 .single();
-        agent = new Caller(adminId, 0, true, new AgentAccess(tokenId, false, null));
+        agent = new Caller(adminId, 0, true, new AgentAccess(tokenId, false, false, null));
         sessionService.markAuthenticated(session);
     }
 
@@ -470,7 +470,10 @@ class AgentLimitsTest extends FlowIntegrationTest {
         publish(finalizeNextVersion(flowId, BookingFlow.graph(serviceId)), STAGING, "team-main");
         createUnassignedService("unused");
         Caller limited = new Caller(
-                agent.userId(), 0, true, new AgentAccess(tokenId, false, new FlowSelection(Set.of(), Set.of(flowId))));
+                agent.userId(),
+                0,
+                true,
+                new AgentAccess(tokenId, false, false, new FlowSelection(Set.of(), Set.of(flowId))));
 
         assertThat(environmentService.listAudiences(STAGING, limited).audienceIds())
                 .containsExactly("team-main");
@@ -487,7 +490,7 @@ class AgentLimitsTest extends FlowIntegrationTest {
                 agent.userId(),
                 0,
                 true,
-                new AgentAccess(tokenId, false, new FlowSelection(Set.of(projectId), Set.of())));
+                new AgentAccess(tokenId, false, false, new FlowSelection(Set.of(projectId), Set.of())));
     }
 
     private void describeRefused() {
@@ -529,11 +532,11 @@ class AgentLimitsTest extends FlowIntegrationTest {
     private void describeAgents() {
         refused.put(
                 "AgentTokenService.create",
-                () -> agentTokenService.create(new CreateAgentTokenRequest("x", null, null, null, null), agent));
+                () -> agentTokenService.create(new CreateAgentTokenRequest("x", null, null, null, null, null), agent));
         refused.put(
                 "AgentConnectionService.approve",
                 () -> agentConnectionService.approve(
-                        "x", new CreateAgentTokenRequest("x", null, null, null, null), agent));
+                        "x", new CreateAgentTokenRequest("x", null, null, null, null, null), agent));
         refused.put("AgentConnectionService.deny", () -> agentConnectionService.deny("x", agent));
         refused.put("AgentTokenService.revoke", () -> agentTokenService.revoke(tokenId, agent));
     }

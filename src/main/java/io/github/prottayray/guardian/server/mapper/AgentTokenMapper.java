@@ -26,6 +26,7 @@ public final class AgentTokenMapper {
                 owner.getDisplayName(),
                 status,
                 token.isReadOnly(),
+                token.isReadsAuditLog(),
                 token.getReach().isAllFlows(),
                 toProjects(token, names),
                 toFlows(token, names),

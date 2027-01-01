@@ -311,6 +311,12 @@ class DataMigrationTest extends IntegrationTest {
         assertThat(rows("select * from agent_token_flow")).isEmpty();
     }
 
+    @Test
+    void whenTokensCanReadTheAuditLog_thenEarlierOnesCannot() {
+        assertThat(rows("select distinct reads_audit_log from agent_token"))
+                .containsExactly(Map.of("reads_audit_log", false));
+    }
+
     // As the server before version 24 wrote them: a flow in the mode DISABLED, and a version that an agent saved last.
     private void insertLeftovers() {
         List.of("""

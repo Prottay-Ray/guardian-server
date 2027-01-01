@@ -43,6 +43,7 @@ public record AuditFilterRequest(
                 objectId,
                 environmentId,
                 from,
-                to);
+                to,
+                null);
     }
 }

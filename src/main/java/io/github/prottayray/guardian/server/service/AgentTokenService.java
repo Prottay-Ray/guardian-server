@@ -68,12 +68,13 @@ public class AgentTokenService {
                     ErrorCode.AGENTS_DISABLED,
                     "Coding agents cannot connect. An administrator can allow it with GUARDIAN_MCP_ENABLED");
         }
-        selections.requireVisible(request.selection(), caller);
+        selections.requireAllowed(request, caller);
         AppUser owner = users.findById(caller.userId()).orElseThrow(() -> new ResourceNotFoundException("User"));
         AgentSecret secret = AgentSecret.generate();
         AgentToken token =
                 tokens.save(new AgentToken(owner, request.name(), secret.hash(), clock.instant(), request.lifetime())
-                        .limitedTo(request.selection(), request.readOnly()));
+                        .limitedTo(request.selection(), request.readOnly())
+                        .withAuditLog(request.readsAuditLog()));
         audit.record(AuditEntry.of(AuditAction.AGENT_TOKEN_CREATED, token.getId())
                 .affecting(owner.getId())
                 .changing(Map.of(), AuditMapper.describe(token)));
