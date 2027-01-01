@@ -33,9 +33,8 @@ public class FlowFileController {
     @Operation(
             operationId = "exportVersion",
             summary = "Export a finalized version as a file for tests",
-            description =
-                    "The flow file that guardian-spring-boot-test reads, described in docs/flow-file.md of the SDK. "
-                            + "The same version always gives the same bytes, until somebody renames the flow")
+            description = "The flow file that guardian-spring-boot-starter-test reads, described in docs/flow-file.md "
+                    + "of the SDK. The same version always gives the same bytes, until somebody renames the flow")
     @ApiResponse(
             responseCode = "200",
             description = "The file. The header Content-Disposition suggests its name, such as booking.json",

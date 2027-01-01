@@ -109,7 +109,7 @@ The server has its own implementation of the rules. [`flow-examples.json`](../sr
 
 ### Exporting a flow for tests
 
-`GET /api/v1/flows/{flowId}/versions/{versionId}/file` returns a finalized version as the file that `guardian-spring-boot-test` reads. The documentation of guardian-java-sdk describes its format. Everybody who may see the flow can export it.
+`GET /api/v1/flows/{flowId}/versions/{versionId}/file` returns a finalized version as the file that `guardian-spring-boot-starter-test` reads. The documentation of guardian-java-sdk describes its format. Everybody who may see the flow can export it.
 
 - The file belongs in the repository of the application, so that a pull request shows how the flow changes. The same version therefore always gives the same bytes, until somebody renames the flow. Every value has a line of its own, and the stages are in the order of the flow. The positions in the editor and the IDs of the server are not in it.
 - A setting without a value is left out, and so is `validator` when a stage has no checks of its own.
