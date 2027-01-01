@@ -8,6 +8,8 @@ import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.service.ExpressionWorkService;
 import io.github.prottayray.guardian.server.service.MeterService;
 import jakarta.validation.Validation;
+import jakarta.validation.constraints.Size;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(OutputCaptureExtension.class)
 class ToolRunnerTest {
 
-    record Arguments(String name) {}
+    record Arguments(@Size(max = 5) String name) {}
 
     private final ToolRunner runner = new ToolRunner(
             JsonMapper.builder().build(),
@@ -66,10 +69,30 @@ class ToolRunnerTest {
                 .doesNotContain("\tat ");
     }
 
+    @Test
+    void whenDatabaseCannotStoreValue_thenAgentLearnsThatItIsTheArgument() {
+        SQLException zeroByte = new SQLException("invalid byte sequence", "22021");
+
+        assertThat(run(new DataIntegrityViolationException("insert into flow", zeroByte))
+                        .text())
+                .contains("INVALID_REQUEST", "characters that cannot be stored")
+                .doesNotContain("insert");
+    }
+
+    @Test
+    void whenArgumentIsTooLong_thenAnswerNamesIt() {
+        ToolAnswer answer = runner.run(tool(new IllegalStateException("never called")), Map.of("name", "too long"));
+
+        assertThat(answer.text()).contains("INVALID_REQUEST", "\"field\":\"name\"");
+    }
+
     private ToolAnswer run(RuntimeException failure) {
-        AgentTool<Arguments> tool = new AgentTool<>("test", null, Arguments.class, (arguments, caller) -> {
+        return runner.run(tool(failure), Map.of("name", "x"));
+    }
+
+    private static AgentTool<Arguments> tool(RuntimeException failure) {
+        return new AgentTool<>("test", null, Arguments.class, (arguments, caller) -> {
             throw failure;
         });
-        return runner.run(tool, Map.of("name", "x"));
     }
 }

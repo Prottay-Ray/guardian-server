@@ -1,18 +1,29 @@
 package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.prottayray.guardian.server.model.AgentGrant;
+import io.github.prottayray.guardian.server.model.AgentRefreshSecret;
+import io.github.prottayray.guardian.server.model.AgentSecret;
+import io.github.prottayray.guardian.server.service.AgentGrantService;
 import io.github.prottayray.guardian.server.support.AgentProgram;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.FlowIntegrationTest;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import tools.jackson.databind.JsonNode;
 
 class AgentRenewalTest extends FlowIntegrationTest {
+
+    @Autowired
+    private AgentGrantService grants;
 
     private AgentProgram program;
 
@@ -70,6 +81,28 @@ class AgentRenewalTest extends FlowIntegrationTest {
                         .query(Long.class)
                         .single())
                 .isEqualTo(1);
+    }
+
+    // As two servers do it at the same time. Inside of one, Spring Security refuses the second request.
+    @Test
+    void whenTwoServersRenewTheSameToken_thenTheSecondEndsIt() {
+        JsonNode first = program.connect(admin, Map.of());
+        AgentGrant grant = grants.findRenewable(
+                        AgentRefreshSecret.parse(first.path("refresh_token").asString())
+                                .orElseThrow())
+                .orElseThrow();
+        renew(grant);
+
+        assertThatThrownBy(() -> renew(grant)).isInstanceOf(OAuth2AuthenticationException.class);
+
+        assertThat(jdbc.sql("select count(*) from agent_token where revoked_at is not null")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
+    private void renew(AgentGrant grant) {
+        grants.renew(grant, AgentSecret.generate(), Instant.now().plusSeconds(60), AgentRefreshSecret.generate());
     }
 
     @Test

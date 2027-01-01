@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.support.AgentProgram;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.BookingFlow;
 import io.github.prottayray.guardian.server.support.IdentityProvider;
+import io.github.prottayray.guardian.server.support.RequestsInOneMoment;
 import io.github.prottayray.guardian.server.support.RunningInstance;
 import io.github.prottayray.guardian.server.support.SdkClient;
 import io.github.prottayray.guardian.server.support.SsoIntegrationTest;
@@ -263,6 +264,26 @@ class SeveralInstancesTest extends SsoIntegrationTest {
                         .query(String.class)
                         .list())
                 .containsExactly("AUDIT_EVENTS_REMOVED");
+    }
+
+    // Both servers find the code unused.
+    @Test
+    void whenBothServersGetTheSameCodeOfAnAgent_thenThereIsOneToken() {
+        ApiClient admin = signIn(EMERGENCY);
+        AgentProgram program = new AgentProgram(anonymous());
+        String code = program.getCode(admin, Map.of());
+
+        List<ApiClient.Response> answers = new RequestsInOneMoment(jdbc, transaction)
+                .send(
+                        "lock table agent_token in exclusive mode",
+                        () -> {},
+                        List.of(() -> program.exchange(code), () -> program.exchange(code)));
+
+        assertThat(answers).extracting(ApiClient.Response::status).containsExactlyInAnyOrder(200, 400);
+        assertThat(jdbc.sql("select count(*) from agent_token")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
     }
 
     @Test

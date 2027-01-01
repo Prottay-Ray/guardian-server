@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IntegrationTest;
 import io.github.prottayray.guardian.server.support.SdkClient;
@@ -190,6 +191,35 @@ class CredentialTest extends IntegrationTest {
         Map<String, String> instance = sdk.sign("GET", null, "", now, SdkClient.newNonce());
         instance.put("X-Instance-Identifier", "instance-2");
         assertThat(sdk.send("GET", null, null, instance).status()).isEqualTo(401);
+    }
+
+    @Test
+    void whenCredentialBelongsToAnotherService_thenRequestIsRejected() {
+        admin.post("/api/v1/services", Map.of("name", "payment"));
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
+
+        Map<String, String> headers = sdk.sign("GET", null, "", System.currentTimeMillis(), SdkClient.newNonce());
+        headers.put("X-Service-Name", "payment");
+
+        assertThat(sdk.send("GET", null, null, headers).code()).isEqualTo("SDK_AUTHENTICATION_FAILED");
+    }
+
+    @Test
+    void whenBodyIsTooLarge_thenItIsRefusedBeforeTheSignatureIsChecked() {
+        SdkClient sdk = sdk(admin.post(credentials, IN_DEVELOPMENT));
+
+        ApiClient.Response response = sdk.report("x".repeat(Limits.SDK_BODY_BYTES + 1));
+
+        assertThat(response.status()).isEqualTo(400);
+        assertThat(response.text()).contains("too large");
+    }
+
+    @Test
+    void whenServiceIsInactiveOrUnknown_thenNoCredentialIsIssued() {
+        admin.patch("/api/v1/services/" + serviceId, Map.of("status", "INACTIVE"));
+
+        assertThat(admin.post(credentials, IN_DEVELOPMENT).status()).isEqualTo(409);
+        assertThat(admin.get("/api/v1/services/999/credentials").status()).isEqualTo(404);
     }
 
     @Test

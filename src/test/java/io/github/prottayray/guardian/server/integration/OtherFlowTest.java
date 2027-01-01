@@ -75,6 +75,17 @@ class OtherFlowTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenEnvironmentDoesNotExist_thenNothingIsSaidAboutIt() {
+        String environment = "/api/v1/flows/" + flowId(planned) + "/environments/999/";
+
+        assertThat(admin.get(environment + "publication-check?versionId="
+                                + planned.json().path("id").asLong())
+                        .status())
+                .isEqualTo(404);
+        assertThat(admin.get(environment + "rollout").status()).isEqualTo(404);
+    }
+
+    @Test
     void whenOtherFlowChecksNothingThere_thenThereIsNoWarning() {
         assertThat(check(admin, "&enforcementMode=MONITOR")).hasSize(1);
         assertThat(check(admin, "&enforcementMode=CONTEXT_ONLY")).isEmpty();

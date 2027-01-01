@@ -100,7 +100,7 @@ public final class BookingFlow {
         return new FlowGraph(graph.contextPropagationEnabled(), graph.sharesRequests(), graph.stages(), connectors);
     }
 
-    public static StageNode withService(StageNode stage, long serviceId) {
+    public static StageNode withService(StageNode stage, Long serviceId) {
         return new StageNode(
                 stage.stageKey(),
                 serviceId,

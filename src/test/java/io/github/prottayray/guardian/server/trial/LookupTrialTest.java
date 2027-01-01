@@ -99,7 +99,11 @@ class LookupTrialTest {
                 "{'payment': [request.body.id]}                  | {\"id\": null}    | UNSUPPORTED_VALUE",
                 "{'payment': [request.body.id]}                  | {\"id\": [1]}     | UNSUPPORTED_VALUE",
                 "{'payment': request.body.id}                    | {\"id\": []}      | EMPTY_GROUP",
-                "has(request.body.id) ? {'p': [request.body.id]} : {} | {}           | NO_GROUPS"
+                "has(request.body.id) ? {'p': [request.body.id]} : {} | {}           | NO_GROUPS",
+                "{'payment': [request.body]}                     | {\"id\": {}}    | UNSUPPORTED_VALUE",
+                "{request.body.id: ['p1']}                       | {\"id\": 1}     | UNSUPPORTED_VALUE",
+                "{'a': ['1'], 'b': ['1'], 'c': ['1'], 'd': ['1'], 'e': ['1'], 'f': ['1'], 'g': ['1'], 'h': ['1'], "
+                        + "'i': ['1'], 'j': ['1'], 'k': ['1']}   | {}              | TOO_MANY_GROUPS"
             })
     void whenValuesCannotBeSearched_thenAnswerSaysWhy(String lookupParams, String body, LookupProblem problem) {
         TriedStep result = last(flow(lookupParams, INDEX), pay("p1"), webhook(body));

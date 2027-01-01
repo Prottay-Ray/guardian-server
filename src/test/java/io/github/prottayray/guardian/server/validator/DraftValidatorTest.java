@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.validator;
 import static io.github.prottayray.guardian.server.support.BookingFlow.CREATE;
 import static io.github.prottayray.guardian.server.support.BookingFlow.withIdentifier;
 import static io.github.prottayray.guardian.server.support.BookingFlow.withName;
+import static io.github.prottayray.guardian.server.support.BookingFlow.withService;
 import static io.github.prottayray.guardian.server.support.BookingFlow.withStage;
 import static io.github.prottayray.guardian.server.support.BookingFlow.withStorage;
 import static io.github.prottayray.guardian.server.support.BookingFlow.withValidator;
@@ -43,6 +44,16 @@ class DraftValidatorTest {
     }
 
     @Test
+    void whenServiceIsMissing_thenDraftIsRejected() {
+        assertRejected(stage -> withService(stage, null), IssueCode.REQUIRED, "serviceId");
+    }
+
+    @Test
+    void whenContextKeyHasNoName_thenDraftIsRejected() {
+        assertRejected(stage -> withContextKeys(stage, List.of("id", " ")), IssueCode.INVALID_VALUE, "contextKeys");
+    }
+
+    @Test
     void whenIdentifierHasNoMatcher_thenDraftIsRejected() {
         IdentifierSpec identifier = new IdentifierSpec(" ", ResolutionPolicy.INITIALIZE, null, null);
 
@@ -79,6 +90,20 @@ class DraftValidatorTest {
         ValidatorSpec validator = new ValidatorSpec(0L, null, repeatMin, repeatMax, null, null);
 
         assertRejected(stage -> withValidator(stage, validator), IssueCode.INVALID_REPETITION, "validator." + field);
+    }
+
+    private static StageNode withContextKeys(StageNode stage, List<String> contextKeys) {
+        return new StageNode(
+                stage.stageKey(),
+                stage.serviceId(),
+                stage.name(),
+                stage.storagePolicy(),
+                stage.ttlMs(),
+                contextKeys,
+                stage.positionX(),
+                stage.positionY(),
+                stage.identifier(),
+                stage.validator());
     }
 
     private static void assertRejected(UnaryOperator<StageNode> change, IssueCode code, String field) {

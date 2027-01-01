@@ -199,6 +199,17 @@ class AuthenticationTest extends IntegrationTest {
                 .isEqualTo(204);
     }
 
+    // Only a new password or a sign-in at the provider ends an invitation, so nobody can be put back into one.
+    @Test
+    void whenAdministratorSetsStatusToInvited_thenItIsRefused() {
+        long userId = createUser("asha@guardian.test", "MEMBER");
+
+        ApiClient.Response response = signedInAs("ADMIN").patch("/api/v1/users/" + userId, Map.of("status", "INVITED"));
+
+        assertThat(response.code()).isEqualTo("INVALID_REQUEST");
+        assertThat(signIn("asha@guardian.test").get("/api/v1/auth/me").status()).isEqualTo(200);
+    }
+
     @Test
     void whenEmailIsDisabled_thenLinkIsCreatedSeparatelyAndNeedsNoCode() {
         ApiClient admin = signedInAs("ADMIN");

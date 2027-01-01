@@ -280,6 +280,18 @@ class AgentToolsTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenTwoStagesHaveTheSameKey_thenAgentReadsWhichOne() {
+        Map<String, Object> stage = Map.of("stageKey", "pay", "serviceId", serviceId, "name", "Pay");
+
+        AgentClient.Answer answer = agent.call(
+                "check_flow",
+                Map.of("projectId", MAIN, "graph", Map.of("stages", List.of(stage, stage), "connectors", List.of())));
+
+        assertThat(answer.failed()).isTrue();
+        assertThat(answer.text()).contains("pay", "is used twice");
+    }
+
+    @Test
     void whenPersonHasOneFlow_thenAgentChecksItWithTheServicesOfItsProject() throws IOException {
         long flowId = saveExample().path("flowId").asLong();
         long ashaId = createUser("asha@guardian.test", "MEMBER");

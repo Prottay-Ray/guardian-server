@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import io.github.prottayray.guardian.server.repository.SsoLogoutRepository;
 import io.github.prottayray.guardian.server.support.AgentProgram;
 import io.github.prottayray.guardian.server.support.ApiClient;
 import io.github.prottayray.guardian.server.support.IdentityProvider;
@@ -17,11 +18,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.testcontainers.Testcontainers;
 import tools.jackson.databind.JsonNode;
 
 class SsoTest extends SsoIntegrationTest {
+
+    @Autowired
+    private SsoLogoutRepository logouts;
 
     private final String email = "asha-" + UUID.randomUUID() + "@guardian.test";
     private final IdentityProvider.Browser browser = new IdentityProvider.Browser();
@@ -383,6 +388,22 @@ class SsoTest extends SsoIntegrationTest {
         await().atMost(Duration.ofSeconds(10))
                 .untilAsserted(
                         () -> assertThat(asha.get("/api/v1/auth/me").status()).isEqualTo(401));
+        assertThat(other.get("/api/v1/auth/me").status()).isEqualTo(200);
+        assertThat(signInWithSso(email).get("/api/v1/auth/me").status()).isEqualTo(200);
+    }
+
+    @Test
+    void whenProviderEndsAllSessionsOfPerson_thenOnlyTheirsEnd() {
+        createUser(email, "MEMBER");
+        createUser("other-" + email, "MEMBER");
+        String person = IdentityProvider.createPerson(email, true);
+        IdentityProvider.createPerson("other-" + email, true);
+        ApiClient asha = signInWithSso(email);
+        ApiClient other = signInWithSso("other-" + email);
+
+        logouts.addSubject(person, System.currentTimeMillis(), Duration.ofHours(1));
+
+        assertThat(asha.get("/api/v1/auth/me").status()).isEqualTo(401);
         assertThat(other.get("/api/v1/auth/me").status()).isEqualTo(200);
         assertThat(signInWithSso(email).get("/api/v1/auth/me").status()).isEqualTo(200);
     }

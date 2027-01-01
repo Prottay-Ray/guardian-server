@@ -78,6 +78,26 @@ class SecretEncryptionServiceTest {
                 .hasMessageContaining("Set GUARDIAN_MASTER_KEY");
         assertThatThrownBy(() -> encryptionWith("k1", Map.of("k1", "c2hvcnQ=")))
                 .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> encryptionWith("k1", Map.of("k1", "not Base64!")))
+                .hasMessageContaining("Master key k1 is not valid Base64")
+                .hasMessageNotContaining("not Base64!");
+    }
+
+    @Test
+    void whenSecretCannotBeRead_thenErrorNamesTheCredentialAndNotTheContent() {
+        SecretEncryptionService encryption = encryptionWith("k1", Map.of("k1", KEY_1));
+        String ofOtherKey = encryptionWith("k2", Map.of("k2", KEY_2)).encrypt(7, 1, SECRET);
+
+        assertUnreadable(encryption, ofOtherKey, "master key");
+        assertUnreadable(encryption, "v3.k1.AAAA", "no readable ciphertext");
+        assertUnreadable(encryption, "v2.k1.AAAA", "too short");
+    }
+
+    private static void assertUnreadable(SecretEncryptionService encryption, String ciphertext, String reason) {
+        assertThatThrownBy(() -> encryption.decrypt(credential(7, 1, ciphertext)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(reason)
+                .hasMessageNotContaining(ciphertext);
     }
 
     // guardian-java-sdk refuses the same ones.
