@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.model.StageLayout;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.StageSequence;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
@@ -36,7 +37,7 @@ public final class FlowFileMapper {
                 version.isSharesRequests(),
                 graph.stages().stream()
                         .sorted(Comparator.comparing(stage -> order.indexOf(stage.stageKey())))
-                        .map(stage -> toStage(stage, serviceNames.get(stage.serviceId())))
+                        .map(stage -> toStage(stage, Lookup.require(serviceNames, stage.requiredServiceId())))
                         .toList(),
                 graph.connectors().stream()
                         .sorted(Comparator.<Connector, Integer>comparing(
@@ -51,20 +52,20 @@ public final class FlowFileMapper {
     private static FlowFile.FileStage toStage(StageNode stage, String serviceName) {
         return new FlowFile.FileStage(
                 stage.stageKey().toString(),
-                stage.name(),
+                stage.requiredName(),
                 serviceName,
                 stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextKeys(),
-                toIdentifier(stage.identifier()),
+                toIdentifier(stage.requiredIdentifier()),
                 // Means the same as none, whichever of them somebody saved.
                 ValidatorSpec.DEFAULT.equals(stage.validator()) ? null : stage.validator());
     }
 
     private static FlowFile.FileIdentifier toIdentifier(IdentifierSpec identifier) {
         return new FlowFile.FileIdentifier(
-                identifier.requestMatcher(),
-                identifier.resolutionPolicy(),
+                identifier.requiredMatcher(),
+                identifier.requiredResolution(),
                 identifier.lookupParams(),
                 identifier.indexParams());
     }
@@ -72,14 +73,15 @@ public final class FlowFileMapper {
     // Stages that the previous graph has too keep their place.
     public static FlowGraph toGraph(FlowFile file, Map<String, Long> serviceIds, FlowGraph previous) {
         List<StageNode> stages = file.stages().stream()
-                .map(stage -> toNode(stage, serviceIds.get(stage.service())))
+                .map(stage -> toNode(stage, Lookup.require(serviceIds, stage.service())))
                 .toList();
         List<Connector> connectors = file.connectors().stream()
                 .map(connector -> new Connector(toKey(connector.fromStageKey()), toKey(connector.toStageKey())))
                 .distinct()
                 .toList();
         return StageLayout.arrange(
-                new FlowGraph(file.contextPropagationEnabled(), file.sharesRequests(), stages, connectors), previous);
+                FlowGraph.withDefaults(file.contextPropagationEnabled(), file.sharesRequests(), stages, connectors),
+                previous);
     }
 
     /*
@@ -101,8 +103,8 @@ public final class FlowFileMapper {
                 stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextKeys(),
-                null,
-                null,
+                0.0,
+                0.0,
                 new IdentifierSpec(
                         identifier.requestMatcher(),
                         identifier.resolutionPolicy(),

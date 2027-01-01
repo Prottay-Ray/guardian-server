@@ -9,6 +9,7 @@ import io.github.prottayray.guardian.server.model.RequestKey;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.responsedto.OtherFlowResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationWarningResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -54,8 +55,8 @@ public class OtherFlowWarningService {
                 .filter(stage -> uses.containsKey(RequestKey.of(stage)))
                 .flatMap(stage -> toWarnings(
                         stage,
-                        serviceNames.get(stage.serviceId()),
-                        uses.get(RequestKey.of(stage)),
+                        Lookup.require(serviceNames, stage.requiredServiceId()),
+                        Lookup.require(uses, RequestKey.of(stage)),
                         visibleServices.contains(stage.serviceId()) ? described : Map.of()))
                 .toList();
     }
@@ -63,17 +64,19 @@ public class OtherFlowWarningService {
     // One warning stands for all flows that the caller must not learn about.
     private static Stream<PublicationWarningResponse> toWarnings(
             StageNode stage, String serviceName, Map<Long, EnforcementMode> modes, Map<Long, OtherFlow> described) {
-        Stream<OtherFlowResponse> unnamed =
-                described.keySet().containsAll(modes.keySet()) ? Stream.empty() : Stream.of((OtherFlowResponse) null);
-        return Stream.concat(toResponses(modes, described), unnamed)
+        Stream<PublicationWarningResponse> named = toResponses(modes, described)
                 .map(other -> PublicationWarningMapper.aboutRequest(stage, serviceName, other));
+        return described.keySet().containsAll(modes.keySet())
+                ? named
+                : Stream.concat(named, Stream.of(PublicationWarningMapper.aboutRequest(stage, serviceName, null)));
     }
 
     private static Stream<OtherFlowResponse> toResponses(
             Map<Long, EnforcementMode> modes, Map<Long, OtherFlow> described) {
         return modes.entrySet().stream()
                 .filter(entry -> described.containsKey(entry.getKey()))
-                .map(entry -> PublicationWarningMapper.toResponse(described.get(entry.getKey()), entry.getValue()))
+                .map(entry -> PublicationWarningMapper.toResponse(
+                        Lookup.require(described, entry.getKey()), entry.getValue()))
                 .sorted(STRICTER_FIRST);
     }
 }

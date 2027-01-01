@@ -8,7 +8,7 @@ final class ServiceStatusRule implements FlowRule {
     @Override
     public void check(FlowValidationContext context, IssueCollector issues) {
         context.stages().stream()
-                .filter(stage -> !context.services().isActive(stage.serviceId()))
+                .filter(stage -> !context.services().isActive(stage.requiredServiceId()))
                 .forEach(stage -> issues.error(
                         IssueCode.INACTIVE_SERVICE,
                         stage,

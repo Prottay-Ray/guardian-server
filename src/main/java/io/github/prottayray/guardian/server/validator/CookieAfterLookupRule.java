@@ -30,6 +30,6 @@ final class CookieAfterLookupRule implements FlowRule {
 
     private static boolean usesLookup(StageNode stage) {
         return stage.identifier() != null
-                && stage.identifier().resolutionPolicy().usesLookup();
+                && stage.identifier().requiredResolution().usesLookup();
     }
 }

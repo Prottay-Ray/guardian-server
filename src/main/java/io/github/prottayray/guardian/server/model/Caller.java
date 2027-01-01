@@ -34,7 +34,7 @@ public record Caller(
         return from(SecurityContextHolder.getContext().getAuthentication());
     }
 
-    public static Optional<Caller> from(Authentication authentication) {
+    public static Optional<Caller> from(@Nullable Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof Caller agent) {
             return Optional.of(agent);
         }

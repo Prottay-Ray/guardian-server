@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 // Replaces the whole setting, so nothing has a default that could switch a flow on by accident.
 public record UpdateSettingRequest(
@@ -17,4 +18,4 @@ public record UpdateSettingRequest(
 
         @NotNull EnforcementMode enforcementMode,
         @NotNull Boolean enabled,
-        @Size(max = Limits.DESCRIPTION_LENGTH) String comment) {}
+        @Size(max = Limits.DESCRIPTION_LENGTH) @Nullable String comment) {}

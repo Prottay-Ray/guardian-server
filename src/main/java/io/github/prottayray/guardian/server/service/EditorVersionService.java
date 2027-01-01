@@ -15,8 +15,10 @@ import io.github.prottayray.guardian.server.repository.AdvisoryLockRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,11 +49,12 @@ public class EditorVersionService {
             flowLocks.lockForSaving(written.getFlowId(), caller);
             return update(written.getFlowId(), written, session, content);
         }
-        if (session.base() == null) {
+        Long flowId = session.flow().id();
+        if (flowId == null) {
             return createFlow(session.flow(), content);
         }
-        flowLocks.lockForSaving(session.flow().id(), caller);
-        return update(session.flow().id(), null, session, content);
+        flowLocks.lockForSaving(flowId, caller);
+        return update(flowId, null, session, content);
     }
 
     private FlowVersion createFlow(FlowTarget target, VersionContent content) {
@@ -61,7 +64,8 @@ public class EditorVersionService {
         return versionWriter.create(flow.getId(), FIRST_VERSION, content);
     }
 
-    private FlowVersion update(long flowId, FlowVersion written, EditorSession session, VersionContent content) {
+    private FlowVersion update(
+            long flowId, @Nullable FlowVersion written, EditorSession session, VersionContent content) {
         FlowVersion latest = versions.findFirstByFlowIdOrderByVersionDesc(flowId)
                 .orElseThrow(() -> new StaleEditException("The flow has no versions"));
         requireNoNewerVersion(latest, written, session.base());
@@ -71,7 +75,9 @@ public class EditorVersionService {
                 : versionWriter.replace(base, content);
     }
 
-    private FlowVersion requireUnchangedBase(long flowId, EditedVersion base) {
+    private FlowVersion requireUnchangedBase(long flowId, @Nullable EditedVersion base) {
+        // A session gets its flow and its base together.
+        Objects.requireNonNull(base);
         FlowVersion version = versions.findByIdAndFlowId(base.id(), flowId)
                 .orElseThrow(() -> new StaleEditException("The version being edited was deleted"));
         if (!version.isFinalized() && version.getRevision() != base.revision()) {
@@ -80,7 +86,8 @@ public class EditorVersionService {
         return version;
     }
 
-    private static void requireNoNewerVersion(FlowVersion latest, FlowVersion written, EditedVersion base) {
+    private static void requireNoNewerVersion(
+            FlowVersion latest, @Nullable FlowVersion written, @Nullable EditedVersion base) {
         boolean isWritten = written != null && latest.getId().equals(written.getId());
         boolean isKnown = base != null && latest.getId() == base.latestVersionId();
         if (!isWritten && !isKnown) {
@@ -89,7 +96,7 @@ public class EditorVersionService {
     }
 
     private static boolean isAlreadyApplied(FlowVersion written, VersionContent content) {
-        boolean sameRevision = written.getSavedEditRevision() == content.editRevision();
+        boolean sameRevision = Long.valueOf(content.editRevision()).equals(written.getSavedEditRevision());
         if (written.isFinalized() && !sameRevision) {
             throw new StaleEditException("This session already finalized its version");
         }

@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.service;
 import io.github.prottayray.guardian.server.enums.MasterKeyStatus;
 import io.github.prottayray.guardian.server.properties.SecretsProperties;
 import io.github.prottayray.guardian.server.util.AesGcm;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
@@ -49,7 +50,7 @@ public class MasterKeyRing {
     }
 
     public SecretKey activeKey() {
-        return keys.get(activeKeyId);
+        return Lookup.require(keys, activeKeyId);
     }
 
     public Set<String> ids() {

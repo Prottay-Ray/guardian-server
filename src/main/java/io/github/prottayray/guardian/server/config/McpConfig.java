@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.mcp.AgentTools;
 import io.github.prottayray.guardian.server.mcp.McpServlet;
 import io.github.prottayray.guardian.server.mcp.ServerDescription;
 import io.github.prottayray.guardian.server.mcp.ToolRunner;
+import java.util.Objects;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.info.BuildProperties;
@@ -24,9 +25,12 @@ public class McpConfig {
     @Bean
     ServletRegistrationBean<McpServlet> mcpServlet(
             AgentTools tools, ToolRunner runner, ObjectProvider<BuildProperties> build) {
-        BuildProperties properties = build.getIfAvailable();
-        ServerDescription server = new ServerDescription(
-                "guardian", properties == null ? "unknown" : properties.getVersion(), INSTRUCTIONS);
+        String version = build.stream()
+                .map(BuildProperties::getVersion)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse("unknown");
+        ServerDescription server = new ServerDescription("guardian", version, INSTRUCTIONS);
         return new ServletRegistrationBean<>(new McpServlet(tools.all(), runner, server), ApiPaths.MCP);
     }
 }

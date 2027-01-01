@@ -70,7 +70,7 @@ public class PublicationWarningService {
     // An audience with a setting of its own keeps it when somebody publishes to the whole environment.
     private static AudienceScope scopeOf(PublicationCheckRequest request, List<FlowSetting> current) {
         return AudienceScope.of(
-                request.audienceIds(),
+                request.audiences(),
                 current.stream()
                         .map(setting -> setting.getState().audienceIds())
                         .toList());

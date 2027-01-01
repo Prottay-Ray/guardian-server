@@ -100,7 +100,7 @@ public class AgentGrantService {
         if (token == null) {
             return Optional.empty();
         }
-        if (!refresh.hash().equals(token.getRenewal().getRefreshHash())) {
+        if (!refresh.hash().equals(token.requireRenewal().getRefreshHash())) {
             endings.endStolen(token.getId());
             return Optional.empty();
         }
@@ -110,7 +110,7 @@ public class AgentGrantService {
     public void renew(AgentGrant grant, AgentSecret access, Instant accessExpiresAt, AgentRefreshSecret refresh) {
         AgentToken token =
                 tokens.findLocked(grant.tokenId()).filter(this::isUsable).orElseThrow(AgentGrantService::invalidGrant);
-        if (!token.getRenewal().getRefreshHash().equals(grant.refreshHash())) {
+        if (!token.requireRenewal().getRefreshHash().equals(grant.refreshHash())) {
             endings.endStolen(token.getId());
             throw invalidGrant();
         }
@@ -138,8 +138,8 @@ public class AgentGrantService {
     private static AgentGrant toGrant(AgentToken token) {
         return new AgentGrant(
                 token.getId(),
-                token.getRenewal().getClientIdHash(),
-                token.getRenewal().getRefreshHash(),
+                token.requireRenewal().getClientIdHash(),
+                token.requireRenewal().getRefreshHash(),
                 token.isReadOnly(),
                 token.getExpiresAt());
     }

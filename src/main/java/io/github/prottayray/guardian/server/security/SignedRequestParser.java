@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.exception.SdkAuthenticationException
 import io.github.prottayray.guardian.server.model.SignedRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 public final class SignedRequestParser {
 
@@ -34,7 +35,7 @@ public final class SignedRequestParser {
         return header(request, HeaderNames.SIGNATURE, HEADER_VALUE);
     }
 
-    private static String audienceId(HttpServletRequest request) {
+    private static @Nullable String audienceId(HttpServletRequest request) {
         return request.getHeader(HeaderNames.AUDIENCE_ID) == null
                 ? null
                 : header(request, HeaderNames.AUDIENCE_ID, AUDIENCE_ID);

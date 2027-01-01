@@ -1,3 +1,5 @@
+import net.ltgt.gradle.errorprone.errorprone
+
 buildscript {
     dependencies {
         constraints {
@@ -17,6 +19,7 @@ plugins {
     id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.12.0"
+    id("net.ltgt.errorprone") version "5.2.0"
 }
 
 group = "io.github.prottay-ray"
@@ -43,6 +46,10 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
+val nullChecker by configurations.creating {
+    extendsFrom(configurations.annotationProcessor.get())
+}
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -67,6 +74,9 @@ dependencies {
 
     compileOnly("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")
+
+    nullChecker("com.google.errorprone:error_prone_core:2.54.0")
+    nullChecker("com.uber.nullaway:nullaway:0.14.4")
 
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-redis-test")
@@ -137,6 +147,50 @@ pmd {
 tasks.withType<JavaCompile>().configureEach {
     // Lombok claims only its own annotations, which the "processing" lint reports for every other one.
     options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing", "-Werror"))
+}
+
+tasks.compileJava {
+    options.errorprone.enabled = false
+}
+
+tasks.compileTestJava {
+    options.errorprone.enabled = false
+}
+
+/*
+ * Compiles the code a second time, only to check it. The checker needs a newer Java than the one that Guardian is built
+ * with, and this way only the checks need it.
+ */
+val checkNullness by tasks.registering(JavaCompile::class) {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "Checks that only what is marked as nullable can be null."
+    source(sourceSets.main.get().java)
+    classpath = sourceSets.main.get().compileClasspath
+    destinationDirectory = temporaryDir
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+    options.release = 17
+    options.annotationProcessorPath = nullChecker
+    options.compilerArgs = listOf("-Xlint:none")
+    options.errorprone {
+        enabled = true
+        disableAllChecks = true
+        error("NullAway", "RequireExplicitNullMarking")
+        option("NullAway:OnlyNullMarked", true)
+        option("NullAway:JSpecifyMode", true)
+        // JPA sets the fields of an entity after its constructor. EntityNullnessTest compares them with the tables.
+        option(
+            "NullAway:ExternalInitAnnotations",
+            "jakarta.persistence.Entity,jakarta.persistence.Embeddable,jakarta.persistence.MappedSuperclass",
+        )
+        option(
+            "NullAway:ExcludedFieldAnnotations",
+            "jakarta.persistence.Id,org.springframework.data.annotation.CreatedDate,org.springframework.data.annotation.LastModifiedDate",
+        )
+    }
+}
+
+tasks.check {
+    dependsOn(checkNullness)
 }
 
 /*

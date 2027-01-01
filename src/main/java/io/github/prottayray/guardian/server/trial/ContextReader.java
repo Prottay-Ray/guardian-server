@@ -15,7 +15,7 @@ final class ContextReader {
 
     private ContextReader() {}
 
-    static Map<String, Object> read(Map<String, Object> values) {
+    static Map<String, Object> read(Map<String, @Nullable Object> values) {
         Map<String, Object> stored = new LinkedHashMap<>();
         values.forEach((key, value) -> stored.put(key, convert(key, value, 0)));
         return stored;

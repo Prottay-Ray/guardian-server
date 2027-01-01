@@ -14,6 +14,7 @@ import io.github.prottayray.guardian.server.model.VersionContent;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.StageConnectorRepository;
 import io.github.prottayray.guardian.server.repository.StageRepository;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -86,7 +87,9 @@ public class FlowVersionWriter {
                 stages.saveAllAndFlush(rows).stream().collect(Collectors.toMap(Stage::getStageKey, Stage::getId));
         connectors.saveAllAndFlush(graph.connectors().stream()
                 .map(connector -> new StageConnector(
-                        ids.get(connector.fromStageKey()), ids.get(connector.toStageKey()), versionId))
+                        Lookup.require(ids, connector.fromStageKey()),
+                        Lookup.require(ids, connector.toStageKey()),
+                        versionId))
                 .toList());
     }
 

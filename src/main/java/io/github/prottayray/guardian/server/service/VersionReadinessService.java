@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.model.VersionCheck;
 import io.github.prottayray.guardian.server.repository.InstanceReportRepository;
 import io.github.prottayray.guardian.server.repository.ListeningRepository;
 import io.github.prottayray.guardian.server.repository.SdkInstanceRepository;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
@@ -54,7 +55,7 @@ public class VersionReadinessService {
                 .filter(setting -> versions.containsKey(setting.getFlowVersionId()))
                 .toList();
         Set<ServiceEnvironment> services = found.stream()
-                .flatMap(setting -> services(setting, versions.get(setting.getFlowVersionId())))
+                .flatMap(setting -> services(setting, Lookup.require(versions, setting.getFlowVersionId())))
                 .collect(Collectors.toSet());
         Instant now = clock.instant();
         log.debug("Checking who has the versions of {} settings", found.size());
@@ -66,7 +67,7 @@ public class VersionReadinessService {
             return found.stream().collect(Collectors.toMap(FlowSetting::getId, setting -> {
                 VersionCheck check = new VersionCheck(
                         setting.getFlowId(),
-                        versions.get(setting.getFlowVersionId()),
+                        Lookup.require(versions, setting.getFlowVersionId()),
                         told,
                         snapshots,
                         setting.getStart().waitingSince(),

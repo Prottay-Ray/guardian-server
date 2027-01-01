@@ -33,8 +33,13 @@ record Decision(
         return new Decision(stage, before, rule, cannotBeTried, requestCheck, usedLookup);
     }
 
+    // Null when the application does not get the request, or gets it although it is no stage.
+    @Nullable StageNode allowedStage() {
+        return rule == null ? stage : null;
+    }
+
     boolean isAllowed() {
-        return stage != null && rule == null;
+        return allowedStage() != null;
     }
 
     // Whether the lookup found the run, and not the cookie. A new run has none before.

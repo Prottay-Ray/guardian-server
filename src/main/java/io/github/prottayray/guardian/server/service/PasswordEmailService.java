@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.enums.PasswordAction;
 import io.github.prottayray.guardian.server.model.EmailMessage;
 import io.github.prottayray.guardian.server.model.PasswordLink;
 import io.github.prottayray.guardian.server.properties.GuardianProperties;
+import io.github.prottayray.guardian.server.util.Lookup;
 import io.github.prottayray.guardian.server.util.Texts;
 import java.util.Locale;
 import java.util.Map;
@@ -28,7 +29,7 @@ public class PasswordEmailService {
     private final GuardianProperties properties;
 
     public boolean send(AppUser recipient, PasswordLink link) {
-        String subject = SUBJECTS.get(link.action());
+        String subject = Lookup.require(SUBJECTS, link.action());
         Context context = new Context(
                 Locale.ENGLISH,
                 Map.of(

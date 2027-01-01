@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -27,7 +28,7 @@ class ReportedStateRepository {
         List<Map.Entry<ServiceEnvironment, List<SdkInstance>>> asked = connected.entrySet().stream()
                 .filter(entry -> !entry.getValue().isEmpty())
                 .toList();
-        List<List<String>> answers = RedisPipelines.ask(
+        List<@Nullable List<@Nullable String>> answers = RedisPipelines.ask(
                 redis,
                 commands -> asked.forEach(entry -> commands.stringCommands()
                         .mGet(entry.getValue().stream()
@@ -37,16 +38,19 @@ class ReportedStateRepository {
         log.debug("Read what the instances of {} services reported", asked.size());
         // Most instances say the same, so each text is read once.
         Map<String, InstanceState> known = new HashMap<>();
-        Iterator<List<String>> next = answers.iterator();
+        Iterator<@Nullable List<@Nullable String>> next = answers.iterator();
         return asked.stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, entry -> toStates(entry.getValue(), next.next(), known)));
     }
 
     // The answers are in the order of the instances, and null for one that did not report.
     private Map<String, InstanceState> toStates(
-            List<SdkInstance> instances, List<String> answers, Map<String, InstanceState> known) {
+            List<SdkInstance> instances, @Nullable List<@Nullable String> answers, Map<String, InstanceState> known) {
         Map<String, InstanceState> states = new HashMap<>();
-        Iterator<String> next = answers.iterator();
+        if (answers == null) {
+            return states;
+        }
+        Iterator<@Nullable String> next = answers.iterator();
         for (SdkInstance instance : instances) {
             String json = next.next();
             if (json != null) {

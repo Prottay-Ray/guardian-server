@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.responsedto.FlowConfigurationRespons
 import io.github.prottayray.guardian.server.responsedto.FlowVersionConfigurationResponse;
 import io.github.prottayray.guardian.server.responsedto.SdkEnvironmentResponse;
 import io.github.prottayray.guardian.server.responsedto.StageConfigurationResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,12 +42,13 @@ public final class ConfigurationMapper {
                 stages.stream()
                         .map(stage -> toResponse(
                                 stage,
-                                serviceNames.get(stage.getServiceId()),
+                                Lookup.require(serviceNames, stage.getServiceId()),
                                 stage.getServiceId() == callingServiceId))
                         .toList(),
                 connectors.stream()
                         .map(connector -> new ConnectorConfigurationResponse(
-                                stageKeys.get(connector.getFromStageId()), stageKeys.get(connector.getToStageId())))
+                                Lookup.require(stageKeys, connector.getFromStageId()),
+                                Lookup.require(stageKeys, connector.getToStageId())))
                         .toList());
     }
 
@@ -68,11 +70,11 @@ public final class ConfigurationMapper {
         return new StageConfigurationResponse(
                 node.stageKey(),
                 serviceName,
-                node.name(),
+                node.requiredName(),
                 node.storagePolicy(),
                 node.ttlMs(),
                 node.contextKeys(),
-                isOwn ? node.identifier() : node.identifier().withoutRequests(),
+                isOwn ? node.requiredIdentifier() : node.requiredIdentifier().withoutRequests(),
                 isOwn ? node.validatorOrDefault() : node.validatorOrDefault().withoutExpressions());
     }
 }

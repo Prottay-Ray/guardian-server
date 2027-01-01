@@ -6,6 +6,7 @@ import io.github.prottayray.guardian.server.entity.StageValidator;
 import io.github.prottayray.guardian.server.model.IdentifierSpec;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
+import org.jspecify.annotations.Nullable;
 
 public final class StageMapper {
 
@@ -15,8 +16,8 @@ public final class StageMapper {
         Stage stage = Stage.builder()
                 .stageKey(node.stageKey())
                 .flowVersionId(flowVersionId)
-                .serviceId(node.serviceId())
-                .name(node.name())
+                .serviceId(node.requiredServiceId())
+                .name(node.requiredName())
                 .storagePolicy(node.storagePolicy())
                 .ttlMs(node.ttlMs())
                 .contextKeys(node.contextKeys())
@@ -49,8 +50,8 @@ public final class StageMapper {
     private static StageIdentifier toEntity(IdentifierSpec identifier, Stage stage) {
         return StageIdentifier.builder()
                 .stage(stage)
-                .requestMatcher(identifier.requestMatcher())
-                .resolutionPolicy(identifier.resolutionPolicy())
+                .requestMatcher(identifier.requiredMatcher())
+                .resolutionPolicy(identifier.requiredResolution())
                 .lookupParams(identifier.lookupParams())
                 .indexParams(identifier.indexParams())
                 .build();
@@ -68,7 +69,7 @@ public final class StageMapper {
                 .build();
     }
 
-    private static IdentifierSpec toSpec(StageIdentifier identifier) {
+    private static @Nullable IdentifierSpec toSpec(@Nullable StageIdentifier identifier) {
         if (identifier == null) {
             return null;
         }
@@ -79,7 +80,7 @@ public final class StageMapper {
                 identifier.getIndexParams());
     }
 
-    private static ValidatorSpec toSpec(StageValidator validator) {
+    private static @Nullable ValidatorSpec toSpec(@Nullable StageValidator validator) {
         if (validator == null) {
             return null;
         }

@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.model.NewRuns;
 import io.github.prottayray.guardian.server.model.SettingPlan;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.repository.VersionDeliveryRepository;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
@@ -45,10 +46,9 @@ public class RolloutService {
         // A version that everybody already starts new runs with has nothing to wait for.
         boolean waits =
                 newRuns.values().stream().anyMatch(runs -> !next.flowVersionId().equals(runs.versionId()));
-        boolean goesOn = kept != null && kept.isWaiting() == waits && (!waits || hasAll(kept, newRuns.keySet()));
         handOver(current, changed, next);
         log.debug("Version {} of flow {} has to wait: {}", next.flowVersionId(), flowId, waits);
-        return goesOn
+        return kept != null && kept.isWaiting() == waits && (!waits || hasAll(kept, newRuns.keySet()))
                 ? new SettingPlan(
                         newRuns, kept.getStart().waitingSince(), kept.getStart().startedAt())
                 : new SettingPlan(newRuns, now, waits ? null : now);
@@ -65,7 +65,7 @@ public class RolloutService {
         Map<String, NewRuns> newRuns = findRuns(current, changed, null, before);
         long versionId = before.flowVersionId();
         boolean waits = audienceIdsOf(before).stream()
-                .anyMatch(audienceId -> !isRunning(newRuns.get(audienceId), versionId)
+                .anyMatch(audienceId -> !isRunning(Lookup.require(newRuns, audienceId), versionId)
                         && !deliveries.isKept(flowId, environmentId, audienceId, versionId, now));
         handOver(current, changed, before);
         log.debug("Going back to version {} of flow {}, which has to wait: {}", versionId, flowId, waits);
@@ -75,8 +75,8 @@ public class RolloutService {
         Map<String, NewRuns> returned = audienceIdsOf(before).stream()
                 .collect(Collectors.toMap(
                         Function.identity(),
-                        audienceId -> isRunning(newRuns.get(audienceId), versionId)
-                                ? newRuns.get(audienceId)
+                        audienceId -> isRunning(Lookup.require(newRuns, audienceId), versionId)
+                                ? Lookup.require(newRuns, audienceId)
                                 : NewRuns.NONE));
         return new SettingPlan(returned, now, now);
     }
@@ -114,7 +114,8 @@ public class RolloutService {
         Map<String, NewRuns> newRuns = new HashMap<>();
         audienceIdsOf(next).forEach(audienceId -> newRuns.put(audienceId, findRuns(current, kept, audienceId)));
         if (changed != null && next.coversWholeEnvironment()) {
-            Long ofEverybody = newRuns.get(SettingAudience.WHOLE_ENVIRONMENT).versionId();
+            Long ofEverybody =
+                    Lookup.require(newRuns, SettingAudience.WHOLE_ENVIRONMENT).versionId();
             for (SettingAudience audience : changed.getAudiences()) {
                 NewRuns runs = findRuns(current, kept, audience.audienceId());
                 if (runs.versionId() != null && !runs.versionId().equals(ofEverybody)) {

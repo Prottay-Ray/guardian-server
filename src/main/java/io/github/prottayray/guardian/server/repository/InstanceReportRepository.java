@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -37,7 +38,7 @@ public class InstanceReportRepository {
                 .distinct()
                 .collect(Collectors.groupingBy(WatchedStage::flow))
                 .values();
-        List<Object> answers = RedisPipelines.ask(redis, commands -> {
+        List<@Nullable Object> answers = RedisPipelines.ask(redis, commands -> {
             services.forEach(
                     service -> commands.hashCommands().hVals(RedisPipelines.bytes(SdkInstanceRepository.key(service))));
             byFlow.forEach(ofFlow -> commands.stringCommands()
@@ -45,7 +46,7 @@ public class InstanceReportRepository {
                             .map(stage -> RedisPipelines.bytes(InstanceStateRepository.key(stage)))
                             .toArray(byte[][]::new)));
         });
-        Iterator<Object> next = answers.iterator();
+        Iterator<@Nullable Object> next = answers.iterator();
         Map<ServiceEnvironment, List<SdkInstance>> connected = new HashMap<>();
         Map<ServiceEnvironment, List<SdkInstance>> gone = new HashMap<>();
         for (ServiceEnvironment service : services) {

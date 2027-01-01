@@ -19,6 +19,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 // Two settings can have the same stage or service, which counts once.
 public final class FlowHealthMapper {
@@ -99,8 +100,9 @@ public final class FlowHealthMapper {
         return count(reports.stream().filter(isMeant).toList(), ServiceReport::serviceId, ServiceReport::serviceName);
     }
 
-    private static <T> CountedNamesResponse count(Collection<T> found, Function<T, ?> id, Function<T, String> name) {
-        Map<Object, T> distinct = new LinkedHashMap<>();
+    private static <T> CountedNamesResponse count(
+            Collection<T> found, Function<T, ? extends @Nullable Object> id, Function<T, @Nullable String> name) {
+        Map<@Nullable Object, T> distinct = new LinkedHashMap<>();
         found.forEach(item -> distinct.putIfAbsent(id.apply(item), item));
         return new CountedNamesResponse(
                 distinct.size(),

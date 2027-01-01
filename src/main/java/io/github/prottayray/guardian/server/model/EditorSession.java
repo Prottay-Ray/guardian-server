@@ -11,7 +11,7 @@ public record EditorSession(
         UUID id,
         long ownerId,
         FlowTarget flow,
-        EditedVersion base,
+        @Nullable EditedVersion base,
         long editRevision,
         Long savedRevision,
         FlowGraph graph,

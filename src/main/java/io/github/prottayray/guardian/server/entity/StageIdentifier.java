@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Getter
@@ -38,6 +39,6 @@ public class StageIdentifier {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private ResolutionPolicy resolutionPolicy;
 
-    private String lookupParams;
-    private String indexParams;
+    private @Nullable String lookupParams;
+    private @Nullable String indexParams;
 }

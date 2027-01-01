@@ -29,14 +29,12 @@ public class SsoLogoutService {
             throw new ResourceNotFoundException("Single sign-on");
         }
         SsoLogout logout = read(available, token);
-        if (logout.sessionId() == null) {
-            logouts.addSubject(logout.subject(), clock.millis(), properties.sessionAbsoluteTimeout());
+        if (logout.isOneSession()) {
+            logouts.addSession(logout.id(), clock.millis(), properties.sessionAbsoluteTimeout());
         } else {
-            logouts.addSession(logout.sessionId(), clock.millis(), properties.sessionAbsoluteTimeout());
+            logouts.addSubject(logout.id(), clock.millis(), properties.sessionAbsoluteTimeout());
         }
-        log.info(
-                "The identity provider ended {}",
-                logout.sessionId() == null ? "all sessions of a person" : "a session");
+        log.info("The identity provider ended {}", logout.isOneSession() ? "a session" : "all sessions of a person");
     }
 
     private static SsoLogout read(LogoutTokenReader reader, String token) {

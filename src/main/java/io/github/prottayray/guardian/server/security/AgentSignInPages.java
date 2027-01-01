@@ -6,10 +6,12 @@ import io.github.prottayray.guardian.server.properties.GuardianProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationCode;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationToken;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -31,9 +33,10 @@ public class AgentSignInPages implements AuthenticationSuccessHandler, Authentic
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException {
-        String id = ((OAuth2AuthorizationCodeRequestAuthenticationToken) authentication)
-                .getAuthorizationCode()
-                .getTokenValue();
+        OAuth2AuthorizationCode code =
+                ((OAuth2AuthorizationCodeRequestAuthenticationToken) authentication).getAuthorizationCode();
+        // Without a code, this would not have been a success.
+        String id = Objects.requireNonNull(code).getTokenValue();
         response.sendRedirect(guardian.consoleUrl() + PAGE + "?request=" + id);
     }
 

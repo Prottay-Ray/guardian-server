@@ -17,10 +17,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -42,11 +42,7 @@ public class AffectedInstanceService {
 
     public List<SdkInstance> select(List<SdkInstance> connected, List<FlowSetting> settings, FlowSetting setting) {
         return connected.stream()
-                // By the ID, because both can come from different queries.
-                .filter(instance -> Optional.ofNullable(findSetting(settings, instance))
-                        .map(FlowSetting::getId)
-                        .filter(setting.getId()::equals)
-                        .isPresent())
+                .filter(instance -> uses(instance, setting, settings))
                 .toList();
     }
 
@@ -90,17 +86,19 @@ public class AffectedInstanceService {
     }
 
     // An audience without its own setting has the one of the whole environment.
-    private static FlowSetting findSetting(List<FlowSetting> settings, SdkInstance instance) {
+    private static boolean uses(SdkInstance instance, FlowSetting setting, List<FlowSetting> settings) {
         String audienceId = Objects.requireNonNullElse(instance.audienceId(), SettingAudience.WHOLE_ENVIRONMENT);
-        return findSetting(settings, audienceId, findSetting(settings, SettingAudience.WHOLE_ENVIRONMENT, null));
+        return Stream.of(audienceId, SettingAudience.WHOLE_ENVIRONMENT)
+                .flatMap(id -> settings.stream().filter(candidate -> isFor(candidate, id)))
+                .findFirst()
+                // By the ID, because both can come from different queries.
+                .filter(used -> used.getId().equals(setting.getId()))
+                .isPresent();
     }
 
-    private static FlowSetting findSetting(List<FlowSetting> settings, String audienceId, FlowSetting otherwise) {
-        return settings.stream()
-                .filter(setting -> setting.getAudiences().stream()
-                        .anyMatch(audience -> audience.audienceId().equals(audienceId)))
-                .findFirst()
-                .orElse(otherwise);
+    private static boolean isFor(FlowSetting setting, String audienceId) {
+        return setting.getAudiences().stream()
+                .anyMatch(audience -> audience.audienceId().equals(audienceId));
     }
 
     public int countUpdated(FlowSetting setting, FlowVersion version, List<SdkInstance> affected) {

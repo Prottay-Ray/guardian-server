@@ -27,7 +27,7 @@ public final class StageActivityMapper {
                         settingId,
                         stage.stageKey(),
                         stage.name(),
-                        stage.serviceId(),
+                        stage.requiredServiceId(),
                         lastRequests.get(WatchedStage.of(place, stage))))
                 .toList();
     }

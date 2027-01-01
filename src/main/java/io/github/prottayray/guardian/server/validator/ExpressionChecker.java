@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.validator;
 
 import dev.cel.common.CelAbstractSyntaxTree;
+import dev.cel.common.CelException;
 import dev.cel.common.CelValidationException;
 import dev.cel.common.types.CelType;
 import dev.cel.common.types.ListType;
@@ -15,10 +16,12 @@ import dev.cel.runtime.CelRuntime;
 import dev.cel.runtime.CelRuntimeFactory;
 import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.enums.ExpressionKind;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -37,7 +40,7 @@ public final class ExpressionChecker {
 
     // Without the rules of Guardian, for an expression that has passed them.
     public static CelAbstractSyntaxTree compile(ExpressionKind kind, String source) throws CelValidationException {
-        return COMPILERS.get(kind).compile(source).getAst();
+        return Lookup.require(COMPILERS, kind).compile(source).getAst();
     }
 
     public static boolean isValid(ExpressionKind kind, String source) {
@@ -49,7 +52,8 @@ public final class ExpressionChecker {
             return ExpressionResult.invalid("The expression has more than " + Limits.EXPRESSION_LENGTH + " characters");
         }
         try {
-            CelAbstractSyntaxTree ast = COMPILERS.get(kind).compile(source).getAst();
+            CelAbstractSyntaxTree ast =
+                    Lookup.require(COMPILERS, kind).compile(source).getAst();
             List<String> tooLarge = PatternSizeDetector.detect(ast);
             if (!tooLarge.isEmpty()) {
                 return ExpressionResult.invalid(tooLarge);
@@ -58,12 +62,16 @@ public final class ExpressionChecker {
             RUNTIME.createProgram(ast);
             return check(kind, ast);
         } catch (CelValidationException exception) {
-            return ExpressionResult.invalid(
-                    exception.getMessage() + TypeMixHint.of(exception.getMessage()) + "\nThis expression can read "
-                            + kind.getVariables().stream().sorted().collect(Collectors.joining(", ")));
+            String message = messageOf(exception);
+            return ExpressionResult.invalid(message + TypeMixHint.of(message) + "\nThis expression can read "
+                    + kind.getVariables().stream().sorted().collect(Collectors.joining(", ")));
         } catch (CelEvaluationException exception) {
-            return ExpressionResult.invalid(exception.getMessage());
+            return ExpressionResult.invalid(messageOf(exception));
         }
+    }
+
+    private static String messageOf(CelException exception) {
+        return Objects.requireNonNullElse(exception.getMessage(), "The expression is not valid");
     }
 
     private static ExpressionResult check(ExpressionKind kind, CelAbstractSyntaxTree ast) {

@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.ProjectStatistics;
 import io.github.prottayray.guardian.server.repository.ProjectRepository;
 import io.github.prottayray.guardian.server.responsedto.ProjectResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -34,8 +35,8 @@ public class ProjectResponseAssembler {
                 .collect(Collectors.toMap(ProjectStatistics::projectId, Function.identity()));
         log.debug("Loaded what belongs to {} projects", rows.size());
         return rows.stream()
-                .map(project ->
-                        ProjectMapper.toResponse(project, levels.get(project.getId()), statistics.get(project.getId())))
+                .map(project -> ProjectMapper.toResponse(
+                        project, Lookup.require(levels, project.getId()), Lookup.require(statistics, project.getId())))
                 .toList();
     }
 }

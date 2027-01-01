@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.ProjectServiceAssignmentRepository;
 import io.github.prottayray.guardian.server.responsedto.ProjectServiceListResponse;
 import io.github.prottayray.guardian.server.responsedto.ProjectServiceResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +54,7 @@ public class ProjectAssignmentService {
                         .collect(Collectors.toMap(ManagedService::getId, Function.identity()));
         ActorNames names = actorNames.find(rows, row -> Stream.of(row.getCreatedBy()));
         return new ProjectServiceListResponse(rows.stream()
-                .map(row -> ProjectMapper.toResponse(row, servicesById.get(row.getServiceId()), names))
+                .map(row -> ProjectMapper.toResponse(row, Lookup.require(servicesById, row.getServiceId()), names))
                 .sorted(Comparator.comparing(ProjectServiceResponse::name))
                 .toList());
     }

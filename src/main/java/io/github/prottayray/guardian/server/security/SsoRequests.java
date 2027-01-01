@@ -4,6 +4,8 @@ import io.github.prottayray.guardian.server.enums.SsoProblem;
 import io.github.prottayray.guardian.server.exception.SsoException;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.converter.FormHttpMessageConverter;
@@ -24,18 +26,19 @@ public final class SsoRequests {
 
     private SsoRequests() {}
 
-    static Map<String, Object> describeProvider(String address) {
+    static @Nullable Map<String, Object> describeProvider(String address) {
         return client().build().get().uri(address).retrieve().body(new ParameterizedTypeReference<>() {});
     }
 
     static OAuth2User describePerson(OAuth2UserRequest request) {
+        // Spring Security only asks for a person when the provider has an address for it.
         String address = request.getClientRegistration()
                 .getProviderDetails()
                 .getUserInfoEndpoint()
                 .getUri();
         Map<String, Object> answer = client().build()
                 .get()
-                .uri(address)
+                .uri(Objects.requireNonNull(address))
                 .headers(headers ->
                         headers.setBearerAuth(request.getAccessToken().getTokenValue()))
                 .retrieve()

@@ -12,6 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Getter
@@ -26,13 +27,13 @@ public class Flow extends AuditableEntity {
 
     private String name;
 
-    private String description;
+    private @Nullable String description;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private FlowStatus status;
 
-    public Flow(long projectId, String name, String description) {
+    public Flow(long projectId, String name, @Nullable String description) {
         super();
         this.projectId = projectId;
         this.name = name;

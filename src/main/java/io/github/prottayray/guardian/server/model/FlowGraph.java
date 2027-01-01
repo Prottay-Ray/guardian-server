@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /*
  * The editable content of a flow version, addressed by stage key rather than row ID.
@@ -27,15 +28,30 @@ public record FlowGraph(
         @Size(max = Limits.STAGES_PER_FLOW) List<@NotNull @Valid StageNode> stages,
         @Size(max = Limits.CONNECTORS_PER_FLOW) List<@NotNull @Valid Connector> connectors) {
 
+    private static final boolean KEEPS_CONTEXT = true;
+    private static final boolean SHARES_REQUESTS = false;
+
     public FlowGraph {
-        contextPropagationEnabled = Objects.requireNonNullElse(contextPropagationEnabled, true);
-        sharesRequests = Objects.requireNonNullElse(sharesRequests, false);
+        contextPropagationEnabled = Objects.requireNonNullElse(contextPropagationEnabled, KEEPS_CONTEXT);
+        sharesRequests = Objects.requireNonNullElse(sharesRequests, SHARES_REQUESTS);
         connectors = Objects.requireNonNullElse(connectors, List.of());
         stages = resolveRepetitions(Objects.requireNonNullElse(stages, List.of()), connectors);
     }
 
     public static FlowGraph empty() {
-        return new FlowGraph(null, null, null, null);
+        return new FlowGraph(KEEPS_CONTEXT, SHARES_REQUESTS, List.of(), List.of());
+    }
+
+    public static FlowGraph withDefaults(
+            @Nullable Boolean contextPropagationEnabled,
+            @Nullable Boolean sharesRequests,
+            List<StageNode> stages,
+            List<Connector> connectors) {
+        return new FlowGraph(
+                Objects.requireNonNullElse(contextPropagationEnabled, KEEPS_CONTEXT),
+                Objects.requireNonNullElse(sharesRequests, SHARES_REQUESTS),
+                stages,
+                connectors);
     }
 
     public Set<UUID> stageKeys() {

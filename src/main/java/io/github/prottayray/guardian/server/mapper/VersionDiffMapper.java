@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.responsedto.StageChangeResponse;
 import io.github.prottayray.guardian.server.responsedto.VersionDiffResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -56,7 +57,7 @@ public final class VersionDiffMapper {
     private static List<StageChangeResponse> changedStages(List<StageNode> stages, Map<UUID, StageNode> after) {
         return stages.stream()
                 .filter(stage -> after.containsKey(stage.stageKey()))
-                .map(stage -> compare(stage, after.get(stage.stageKey())))
+                .map(stage -> compare(stage, Lookup.require(after, stage.stageKey())))
                 .filter(change -> !change.changedFields().isEmpty())
                 .toList();
     }

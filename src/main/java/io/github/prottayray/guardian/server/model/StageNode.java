@@ -13,7 +13,7 @@ public record StageNode(
         @Nullable String name,
         @Nullable StoragePolicy storagePolicy,
         @Nullable Long ttlMs,
-        @Nullable List<String> contextKeys,
+        @Nullable List<@NotNull String> contextKeys,
         Double positionX,
         Double positionY,
         @Nullable IdentifierSpec identifier,
@@ -48,6 +48,31 @@ public record StageNode(
 
     public ValidatorSpec validatorOrDefault() {
         return Objects.requireNonNullElse(validator, ValidatorSpec.DEFAULT);
+    }
+
+    /*
+     * A draft can lack what the methods below return, so they are only for stages that were checked before:
+     * DraftValidator requires a name and a service, the rules for finalizing require the others, and RunProgress asks for
+     * the storage.
+     */
+    public long requiredServiceId() {
+        return Objects.requireNonNull(serviceId);
+    }
+
+    public String requiredName() {
+        return Objects.requireNonNull(name);
+    }
+
+    public IdentifierSpec requiredIdentifier() {
+        return Objects.requireNonNull(identifier);
+    }
+
+    public StoragePolicy requiredStoragePolicy() {
+        return Objects.requireNonNull(storagePolicy);
+    }
+
+    public long requiredTtlMs() {
+        return Objects.requireNonNull(ttlMs);
     }
 
     public boolean keepsRunOnServer() {

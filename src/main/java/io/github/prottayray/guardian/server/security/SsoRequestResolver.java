@@ -42,12 +42,12 @@ public class SsoRequestResolver implements OAuth2AuthorizationRequestResolver {
     }
 
     @Override
-    public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String registrationId) {
+    public @Nullable OAuth2AuthorizationRequest resolve(HttpServletRequest request, String registrationId) {
         limit(request.getRemoteAddr());
         SsoAttempts.start(request, clock.instant());
         OAuth2AuthorizationRequest authorization = requests.resolve(request, registrationId);
         log.debug("Sending somebody to the identity provider");
-        return SsoAttempts.isConfirmation(request)
+        return authorization != null && SsoAttempts.isConfirmation(request)
                 ? OAuth2AuthorizationRequest.from(authorization)
                         .additionalParameters(parameters -> parameters.putAll(ASK_AGAIN))
                         .build()

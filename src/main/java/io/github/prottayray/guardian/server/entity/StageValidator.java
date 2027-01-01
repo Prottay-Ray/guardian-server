@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Getter
@@ -28,9 +29,9 @@ public class StageValidator {
     private Stage stage;
 
     private long delayMinMs;
-    private Long delayMaxMs;
+    private @Nullable Long delayMaxMs;
     private int repeatMin;
-    private Integer repeatMax;
-    private String requestValidator;
-    private String responseValidator;
+    private @Nullable Integer repeatMax;
+    private @Nullable String requestValidator;
+    private @Nullable String responseValidator;
 }

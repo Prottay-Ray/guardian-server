@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -40,13 +41,13 @@ public class ServiceCredential {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private CredentialStatus status;
 
-    private Instant expiresAt;
-    private Instant revokedAt;
+    private @Nullable Instant expiresAt;
+    private @Nullable Instant revokedAt;
 
     @CreatedBy
-    private Long createdBy;
+    private @Nullable Long createdBy;
 
-    private Long revokedBy;
+    private @Nullable Long revokedBy;
     private Instant createdAt;
 
     public static ServiceCredential issue(long serviceId, long environmentId, String secretCiphertext, Instant now) {

@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.util;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -13,8 +14,8 @@ public final class RedisPipelines {
     private RedisPipelines() {}
 
     @SuppressWarnings("unchecked")
-    public static <T> List<T> ask(StringRedisTemplate redis, Consumer<RedisConnection> commands) {
-        return (List<T>) redis.executePipelined((RedisCallback<Void>) connection -> {
+    public static <T> List<@Nullable T> ask(StringRedisTemplate redis, Consumer<RedisConnection> commands) {
+        return (List<@Nullable T>) redis.executePipelined((RedisCallback<@Nullable Object>) connection -> {
             commands.accept(connection);
             return null;
         });

@@ -13,6 +13,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,7 +69,7 @@ public class EditorAccessService {
         return editable;
     }
 
-    private static boolean isEditor(AccessLevel level) {
+    private static boolean isEditor(@Nullable AccessLevel level) {
         return level != null && level.includes(AccessLevel.EDITOR);
     }
 }

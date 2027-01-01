@@ -20,7 +20,7 @@ final class UniqueNameRule implements FlowRule {
     static void check(List<StageNode> stages, IssueCollector issues) {
         Map<String, List<StageNode>> stagesByName = stages.stream()
                 .collect(Collectors.groupingBy(
-                        stage -> Texts.toComparable(stage.name()), LinkedHashMap::new, Collectors.toList()));
+                        stage -> Texts.toComparable(stage.requiredName()), LinkedHashMap::new, Collectors.toList()));
         stagesByName.values().stream()
                 .filter(sameName -> sameName.size() > 1)
                 .flatMap(List::stream)
@@ -28,7 +28,8 @@ final class UniqueNameRule implements FlowRule {
                         IssueCode.DUPLICATE_NAME,
                         stage,
                         StageFields.NAME,
-                        "Another stage is also called \"" + stage.name().strip() + "\". Give each stage a name of its "
+                        "Another stage is also called \"" + stage.requiredName().strip()
+                                + "\". Give each stage a name of its "
                                 + "own, because logs, metrics and tests use it. Upper and lower case make no "
                                 + "difference"));
     }

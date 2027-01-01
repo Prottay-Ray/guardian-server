@@ -9,6 +9,7 @@ import io.github.prottayray.guardian.server.model.ServiceEnvironment;
 import io.github.prottayray.guardian.server.model.ServiceReport;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.responsedto.FlowHealthResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,14 +57,14 @@ public class FlowHealthService {
     private Optional<InstanceReports> ask(
             Map<FlowEnvironment, List<FlowSetting>> byPlace, Map<Long, RunningVersion> versions) {
         Set<ServiceEnvironment> services = enabled(byPlace)
-                .flatMap(setting -> versions.get(setting.getFlowVersionId()).graph().serviceIds().stream()
+                .flatMap(setting -> Lookup.require(versions, setting.getFlowVersionId()).graph().serviceIds().stream()
                         .map(serviceId -> new ServiceEnvironment(serviceId, setting.getEnvironmentId())))
                 .collect(Collectors.toSet());
         return reports.find(
                 services,
                 enabled(byPlace)
-                        .flatMap(setting ->
-                                versions.get(setting.getFlowVersionId()).stages(placeOf(setting)))
+                        .flatMap(setting -> Lookup.require(versions, setting.getFlowVersionId())
+                                .stages(placeOf(setting)))
                         .collect(Collectors.toSet()));
     }
 
@@ -73,12 +74,13 @@ public class FlowHealthService {
             Map<Long, RunningVersion> versions,
             InstanceReports known) {
         List<ServiceReport> services = enabled(current)
-                .flatMap(setting -> report(current, setting, versions.get(setting.getFlowVersionId()), known))
+                .flatMap(setting ->
+                        report(current, setting, Lookup.require(versions, setting.getFlowVersionId()), known))
                 .toList();
         Map<Long, RunningVersion> running = enabled(current)
                 .collect(Collectors.toMap(
                         FlowSetting::getId,
-                        setting -> versions.get(setting.getFlowVersionId()),
+                        setting -> Lookup.require(versions, setting.getFlowVersionId()),
                         (first, second) -> first,
                         LinkedHashMap::new));
         return FlowHealthMapper.toResponse(place, services, running, known.lastRequests());

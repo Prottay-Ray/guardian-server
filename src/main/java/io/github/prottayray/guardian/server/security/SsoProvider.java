@@ -21,7 +21,7 @@ import org.springframework.util.function.SingletonSupplier;
 public class SsoProvider {
 
     private static final String ID = "guardian";
-    private static final String ISSUER = "issuer";
+    private static final String ISSUER_FIELD = "issuer";
 
     private final SsoProperties sso;
     private final GuardianProperties guardian;
@@ -32,6 +32,10 @@ public class SsoProvider {
         this.guardian = guardian;
     }
 
+    public String issuer() {
+        return sso.issuer();
+    }
+
     public ClientRegistration registration() {
         return discovered.obtain();
     }
@@ -39,7 +43,7 @@ public class SsoProvider {
     private ClientRegistration discover() {
         String address = sso.issuer().replaceAll("/$", "") + "/.well-known/openid-configuration";
         Map<String, Object> answer = SsoRequests.describeProvider(address);
-        if (answer == null || !sso.issuer().equals(answer.get(ISSUER))) {
+        if (answer == null || !sso.issuer().equals(answer.get(ISSUER_FIELD))) {
             throw new IllegalStateException("The provider at GUARDIAN_SSO_ISSUER calls itself something else");
         }
         log.info("Found the identity provider {}", sso.issuer());

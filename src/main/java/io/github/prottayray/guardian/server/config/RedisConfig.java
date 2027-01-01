@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.config;
 
 import io.github.prottayray.guardian.server.properties.RedisProperties;
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -110,7 +111,9 @@ public class RedisConfig {
 
         private static DataRedisConnectionDetails.Node toNode(String address) {
             RedisNode node = RedisNode.fromString(address.trim(), SENTINEL_PORT);
-            return new DataRedisConnectionDetails.Node(node.getHost(), node.getPort());
+            // fromString refuses an address without a host, and fills in the port.
+            return new DataRedisConnectionDetails.Node(
+                    Objects.requireNonNull(node.getHost()), Objects.requireNonNull(node.getPort()));
         }
     }
 }

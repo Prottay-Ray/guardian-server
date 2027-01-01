@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.model.NewRuns;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import java.util.Objects;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
@@ -26,6 +27,11 @@ public record SettingAudience(
         @Nullable Long fallbackVersionId) {
 
     public static final String WHOLE_ENVIRONMENT = "";
+
+    // While the setting waits, whoever has a previous version also has its mode.
+    EnforcementMode requiredPreviousMode() {
+        return Objects.requireNonNull(previousEnforcementMode);
+    }
 
     boolean isWholeEnvironment() {
         return WHOLE_ENVIRONMENT.equals(audienceId);

@@ -17,8 +17,11 @@ import io.github.prottayray.guardian.server.model.UserAccess;
 import io.github.prottayray.guardian.server.properties.SsoProperties;
 import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import io.github.prottayray.guardian.server.repository.LinkedUserRepository;
+import io.github.prottayray.guardian.server.util.Texts;
 import java.time.Clock;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -61,19 +64,18 @@ public class SsoAccountService {
     }
 
     private AppUser link(SsoIdentity identity) {
-        if (!hasTrustedEmail(identity)) {
-            throw new SsoException(SsoProblem.EMAIL_NOT_VERIFIED);
-        }
+        String email = findTrustedEmail(identity).orElseThrow(() -> new SsoException(SsoProblem.EMAIL_NOT_VERIFIED));
         return linkedUsers
-                .findByEmailForUpdate(identity.email())
+                .findByEmailForUpdate(email)
                 .map(user -> linkExisting(user, identity))
-                .orElseGet(() -> create(identity));
+                .orElseGet(() -> create(identity, email));
     }
 
-    private boolean hasTrustedEmail(SsoIdentity identity) {
-        return StringUtils.hasText(identity.email())
-                && identity.email().length() <= Limits.EMAIL_LENGTH
-                && (identity.emailVerified() || sso.trustEmails());
+    private Optional<String> findTrustedEmail(SsoIdentity identity) {
+        return Optional.ofNullable(identity.email())
+                .filter(StringUtils::hasText)
+                .filter(email -> email.length() <= Limits.EMAIL_LENGTH)
+                .filter(email -> identity.emailVerified() || sso.trustEmails());
     }
 
     private AppUser linkExisting(AppUser user, SsoIdentity identity) {
@@ -101,16 +103,18 @@ public class SsoAccountService {
 
     // A link to a provider that is no longer in use does not count.
     private static boolean belongsToSomebodyElse(AppUser user, SsoIdentity identity) {
-        return user.isLinked() && identity.issuer().equals(user.getLink().getIssuer());
+        ProviderLink link = user.getLink();
+        return link != null && identity.issuer().equals(link.getIssuer());
     }
 
-    private AppUser create(SsoIdentity identity) {
+    private AppUser create(SsoIdentity identity, String email) {
         if (!sso.createAccounts()) {
             throw new SsoException(SsoProblem.ACCOUNT_UNKNOWN);
         }
-        String name = StringUtils.hasText(identity.name()) ? identity.name().trim() : identity.email();
+        String name = Objects.requireNonNullElse(Texts.blankToNull(identity.name()), email)
+                .trim();
         AppUser user = users.save(AppUser.linked(
-                identity.email(),
+                email,
                 name.substring(0, Math.min(name.length(), Limits.NAME_LENGTH)),
                 new ProviderLink(identity.issuer(), identity.subject())));
         audit.recordBySystem(
@@ -143,16 +147,17 @@ public class SsoAccountService {
 
     // Frees the old address, so that the next person who gets it can have an account.
     private void followEmail(AppUser user, SsoIdentity identity) {
-        if (hasTrustedEmail(identity)
-                && !identity.email().equalsIgnoreCase(user.getEmail())
-                && users.findByEmail(identity.email()).isEmpty()) {
-            linkedUsers.changeEmail(user.getId(), identity.email());
+        String email = findTrustedEmail(identity).orElse(null);
+        if (email != null
+                && !email.equalsIgnoreCase(user.getEmail())
+                && users.findByEmail(email).isEmpty()) {
+            linkedUsers.changeEmail(user.getId(), email);
             audit.recordBySystem(
                     SystemPart.IDENTITY_PROVIDER,
                     AuditAction.USER_UPDATED,
                     user.getId(),
                     Map.of(AuditChange.EMAIL, user.getEmail()),
-                    Map.of(AuditChange.EMAIL, identity.email()));
+                    Map.of(AuditChange.EMAIL, email));
             log.info("The identity provider changed the email address of user {}", user.getId());
         }
     }

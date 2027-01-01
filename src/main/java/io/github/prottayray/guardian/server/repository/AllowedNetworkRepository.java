@@ -3,6 +3,7 @@ package io.github.prottayray.guardian.server.repository;
 import io.github.prottayray.guardian.server.model.AllowedNetwork;
 import io.github.prottayray.guardian.server.model.NetworkRange;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import java.util.Arrays;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,12 +48,12 @@ public class AllowedNetworkRepository {
                         values (?, ?, ?::cidr, ?, ?)
                         on conflict (service_id, environment_id, network) do update set description = excluded.description
                         """)
-                .params(
+                .params(Arrays.asList(
                         target.serviceId(),
                         target.environmentId(),
                         network.range().toString(),
                         network.description(),
-                        actorId)
+                        actorId))
                 .update());
         log.debug("Stored {} allowed networks of {}", networks.size(), target);
     }

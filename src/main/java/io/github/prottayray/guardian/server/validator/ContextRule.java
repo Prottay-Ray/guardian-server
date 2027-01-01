@@ -17,7 +17,8 @@ final class ContextRule implements FlowRule {
     }
 
     private static void checkStage(StageNode stage, ExpressionAnalysis expressions, IssueCollector issues) {
-        if (stage.identifier() != null && stage.identifier().resolutionPolicy().usesLookup()) {
+        if (stage.identifier() != null
+                && stage.identifier().requiredResolution().usesLookup()) {
             issues.error(
                     IssueCode.CONTEXT_NOT_PROPAGATED,
                     stage,

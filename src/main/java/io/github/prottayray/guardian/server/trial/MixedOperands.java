@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /*
  * The places where an expression compares or joins two values, each of which is a field or a constant. CEL never
@@ -44,7 +45,7 @@ record MixedOperands(List<Pair> pairs) {
         ExpressionTree.childrenOf(expression).forEach(child -> collect(child, pairs));
     }
 
-    private static Object valueOf(Object operand, Map<String, ?> variables) {
+    private static @Nullable Object valueOf(Object operand, Map<String, ?> variables) {
         return operand instanceof FieldPath path ? ValueReader.valueOf(path, variables) : operand;
     }
 

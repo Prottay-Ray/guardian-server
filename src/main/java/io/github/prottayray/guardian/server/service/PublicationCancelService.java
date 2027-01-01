@@ -14,6 +14,7 @@ import io.github.prottayray.guardian.server.repository.FlowPublicationRepository
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
 import io.github.prottayray.guardian.server.requestdto.CancelPublicationRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -62,8 +63,9 @@ public class PublicationCancelService {
     }
 
     private @Nullable PublicationState findStateBefore(FlowSetting setting) {
-        FlowPublication began =
-                publications.findById(setting.getStart().waitingPublicationId()).orElseThrow();
+        FlowPublication began = Optional.ofNullable(setting.getStart().waitingPublicationId())
+                .flatMap(publications::findById)
+                .orElseThrow();
         return began.findStateToRestore(setting.getState());
     }
 }

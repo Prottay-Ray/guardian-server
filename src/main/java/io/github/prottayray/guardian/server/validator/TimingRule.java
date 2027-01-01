@@ -16,9 +16,7 @@ final class TimingRule implements FlowRule {
                 requireNoDelay(stage, issues);
             } else {
                 requireDelayWithinRun(stage, issues);
-                context.predecessorsOf(stage).stream()
-                        .filter(source -> source.ttlMs() != null)
-                        .forEach(source -> compareWithTtl(stage, source, issues));
+                context.predecessorsOf(stage).forEach(source -> compareWithTtl(stage, source, issues));
                 context.predecessorsOf(stage).stream()
                         .filter(source -> source.storagePolicy() == StoragePolicy.CLIENT)
                         .forEach(source -> warnAboutMinimumWithoutEffect(stage, source, issues));
@@ -66,14 +64,18 @@ final class TimingRule implements FlowRule {
 
     private static void compareWithTtl(StageNode stage, StageNode source, IssueCollector issues) {
         ValidatorSpec validator = stage.validatorOrDefault();
-        if (validator.delayMinMs() >= source.ttlMs()) {
+        Long ttl = source.ttlMs();
+        if (ttl == null) {
+            return;
+        }
+        if (validator.delayMinMs() >= ttl) {
             issues.error(
                     IssueCode.INVALID_TIMING,
                     stage,
                     StageFields.DELAY_MIN_MS,
                     "\"" + source.name() + "\" does not keep the run until the earliest time of this stage, so no "
                             + "request can ever come in time. Lower the earliest time, or keep the run longer there");
-        } else if (validator.delayMaxMs() != null && validator.delayMaxMs() > source.ttlMs()) {
+        } else if (validator.delayMaxMs() != null && validator.delayMaxMs() > ttl) {
             issues.warn(
                     IssueCode.INVALID_TIMING,
                     stage,

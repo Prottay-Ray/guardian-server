@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "service")
@@ -28,7 +29,7 @@ public class ManagedService extends AuditableEntity {
     @Column(updatable = false)
     private String name;
 
-    private String description;
+    private @Nullable String description;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -36,7 +37,7 @@ public class ManagedService extends AuditableEntity {
 
     private long credentialRotationGracePeriodMs;
 
-    public ManagedService(String name, String description, long credentialRotationGracePeriodMs) {
+    public ManagedService(String name, @Nullable String description, long credentialRotationGracePeriodMs) {
         super();
         this.name = name;
         this.description = description;

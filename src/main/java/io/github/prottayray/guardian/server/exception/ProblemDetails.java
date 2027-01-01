@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.enums.ErrorCode;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
@@ -33,7 +34,7 @@ public final class ProblemDetails {
     }
 
     // Empty when the JSON could not be read for another reason.
-    public static List<Map<String, String>> unknownFields(Throwable failure) {
+    public static List<Map<String, String>> unknownFields(@Nullable Throwable failure) {
         return failure instanceof UnrecognizedPropertyException unknown
                 ? List.of(Map.of("field", pathOf(unknown), "message", "is not a known field"))
                 : List.of();

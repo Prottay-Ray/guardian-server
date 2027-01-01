@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 public record AgentClientMetadata(
         @JsonProperty("client_id") @Nullable String clientId,
         @JsonProperty("client_name") @Nullable String clientName,
-        @JsonProperty("redirect_uris") @Nullable List<String> redirectUris,
+        @JsonProperty("redirect_uris") @Nullable List<? extends @Nullable String> redirectUris,
 
         @JsonProperty("token_endpoint_auth_method") @Nullable String authenticationMethod,
 

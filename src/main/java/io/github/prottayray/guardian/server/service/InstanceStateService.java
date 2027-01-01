@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.repository.StageRepository;
 import io.github.prottayray.guardian.server.repository.VersionDeliveryRepository;
 import io.github.prottayray.guardian.server.requestdto.InstanceStateRequest;
 import io.github.prottayray.guardian.server.requestdto.VersionStateRequest;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,7 @@ public class InstanceStateService {
                         DeliveredStage::versionId, Collectors.mapping(DeliveredStage::stageKey, Collectors.toSet())));
         List<VersionState> known = report.versions().stream()
                 .filter(version -> keysByVersion.containsKey(version.flowVersionId()))
-                .map(version -> toState(version, keysByVersion.get(version.flowVersionId())))
+                .map(version -> toState(version, Lookup.require(keysByVersion, version.flowVersionId())))
                 .toList();
         states.record(service, caller.instanceId(), new InstanceState(report.serverSideStorage(), known));
         recordRequests(caller, report, own);
@@ -74,7 +75,7 @@ public class InstanceStateService {
                         version -> Set.copyOf(version.matchedStageKeys()),
                         (first, second) -> second));
         Set<WatchedStage> requested = own.stream()
-                .filter(stage -> matched.get(stage.versionId()).contains(stage.stageKey()))
+                .filter(stage -> Lookup.require(matched, stage.versionId()).contains(stage.stageKey()))
                 .map(stage -> WatchedStage.of(caller.environmentId(), stage))
                 .collect(Collectors.toSet());
         states.recordRequests(requested, clock.instant());
@@ -85,7 +86,7 @@ public class InstanceStateService {
                 version.flowVersionId(),
                 version.problem(),
                 version.problem() == null ? null : version.usesOlderVersion(),
-                version.monitoredByService(),
+                Boolean.TRUE.equals(version.monitoredByService()),
                 version.unhandledStageKeys().stream()
                         .filter(ownStages::contains)
                         .distinct()

@@ -4,8 +4,9 @@ import io.github.prottayray.guardian.server.constant.Limits;
 import io.github.prottayray.guardian.server.constant.ValidationPatterns;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 public record UpdateProjectRequest(
-        @Pattern(regexp = ValidationPatterns.NOT_BLANK) @Size(max = Limits.NAME_LENGTH) String name,
+        @Pattern(regexp = ValidationPatterns.NOT_BLANK) @Size(max = Limits.NAME_LENGTH) @Nullable String name,
 
-        @Size(max = Limits.DESCRIPTION_LENGTH) String description) {}
+        @Size(max = Limits.DESCRIPTION_LENGTH) @Nullable String description) {}

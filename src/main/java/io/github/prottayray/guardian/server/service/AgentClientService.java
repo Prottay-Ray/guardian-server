@@ -10,8 +10,10 @@ import io.github.prottayray.guardian.server.util.Base64Url;
 import io.github.prottayray.guardian.server.util.Texts;
 import java.net.URI;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -96,10 +98,12 @@ public class AgentClientService {
     }
 
     // Addresses that are not allowed are left out, as RFC 7591 permits. Many programs register several.
-    private AgentClient describe(AgentClientMetadata metadata, String host) {
-        List<String> addresses = metadata.redirectUris() == null ? List.of() : metadata.redirectUris();
+    private AgentClient describe(AgentClientMetadata metadata, @Nullable String host) {
+        List<? extends @Nullable String> addresses =
+                metadata.redirectUris() == null ? List.of() : metadata.redirectUris();
         List<String> allowed = addresses.stream()
-                .filter(address -> address != null && address.length() <= Limits.AGENT_ADDRESS_LENGTH)
+                .<String>flatMap(Stream::ofNullable)
+                .filter(address -> address.length() <= Limits.AGENT_ADDRESS_LENGTH)
                 .filter(this::canReturnTo)
                 .distinct()
                 .toList();

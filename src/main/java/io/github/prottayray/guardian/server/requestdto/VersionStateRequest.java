@@ -42,7 +42,6 @@ public record VersionStateRequest(
         @Size(max = Limits.STAGES_PER_FLOW) List<@NotNull UUID> matchedStageKeys) {
 
     public VersionStateRequest {
-        monitoredByService = Objects.requireNonNullElse(monitoredByService, false);
         unhandledStageKeys = Objects.requireNonNullElse(unhandledStageKeys, List.of());
         matchedStageKeys = Objects.requireNonNullElse(matchedStageKeys, List.of());
     }

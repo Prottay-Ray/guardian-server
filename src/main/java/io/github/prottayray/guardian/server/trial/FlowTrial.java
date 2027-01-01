@@ -86,8 +86,9 @@ public final class FlowTrial {
             Decision decision = new RequestDecider(rules, evaluator, runs, variables, now)
                     .decide(matches.ofOneService(), step.sendsCookie());
             describe(decision, result);
-            if (decision.isAllowed()) {
-                answer(decision, step, variables, result);
+            StageNode allowed = decision.allowedStage();
+            if (allowed != null) {
+                answer(decision, allowed, step, variables, result);
             }
         }
         return result.runAfter(runs.ofBrowser()
@@ -116,8 +117,11 @@ public final class FlowTrial {
     }
 
     private void answer(
-            Decision decision, TrialStep step, Map<String, Object> request, TriedStep.TriedStepBuilder result) {
-        StageNode stage = decision.stage();
+            Decision decision,
+            StageNode stage,
+            TrialStep step,
+            Map<String, Object> request,
+            TriedStep.TriedStepBuilder result) {
         SeenResponse response = RequestReader.read(step.response());
         Map<String, Object> before =
                 decision.before() == null ? Map.of() : decision.before().context();
@@ -160,7 +164,7 @@ public final class FlowTrial {
         return evaluation != null && evaluation.is(EvaluationResult.TRUE) ? null : TrialRule.RESPONSE_CHECK;
     }
 
-    private Map<String, Object> merge(Map<String, Object> context, Map<String, Object> stores) {
+    private Map<String, Object> merge(Map<String, Object> context, Map<String, @Nullable Object> stores) {
         Map<String, Object> stored = ContextReader.read(stores);
         if (!graph.contextPropagationEnabled()) {
             return Map.of();

@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.requestdto.UpdateSettingRequest;
 import io.github.prottayray.guardian.server.responsedto.FlowSettingResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationResponse;
 import io.github.prottayray.guardian.server.responsedto.PublicationStateResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,7 @@ public final class PublicationMapper {
                 setting.getEnvironmentId(),
                 state.audienceIds(),
                 state.flowVersionId(),
-                versionNumbers.get(state.flowVersionId()),
+                Lookup.require(versionNumbers, state.flowVersionId()),
                 state.enforcementMode(),
                 state.enabled(),
                 setting.getRevision(),
@@ -60,7 +61,7 @@ public final class PublicationMapper {
                 toResponse(publication.getNewState(), versionNumbers),
                 publication.getComment(),
                 publication.getPublishedBy(),
-                names.of(publication.getPublishedBy()),
+                Lookup.require(names.namesById(), publication.getPublishedBy()),
                 AgentMapper.toResponse(publication.getPublishedByAgentId(), names),
                 publication.getPublishedAt());
     }
@@ -73,7 +74,7 @@ public final class PublicationMapper {
         return new PublicationStateResponse(
                 state.audienceIds(),
                 state.flowVersionId(),
-                versionNumbers.get(state.flowVersionId()),
+                Lookup.require(versionNumbers, state.flowVersionId()),
                 state.enforcementMode(),
                 state.enabled());
     }

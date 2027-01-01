@@ -30,7 +30,7 @@ public final class OpenApiSchemas {
                 .map(OpenApiSchemas::referencedName)
                 .filter(schemas::containsKey)
                 .filter(names::add)
-                .forEach(name -> collectNames(schemas.get(name), schemas, names));
+                .forEach(name -> collectNames(Lookup.require(schemas, name), schemas, names));
     }
 
     public static Stream<Schema<?>> withNested(Schema<?> schema) {

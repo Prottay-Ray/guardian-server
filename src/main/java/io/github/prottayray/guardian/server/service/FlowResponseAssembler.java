@@ -12,6 +12,7 @@ import io.github.prottayray.guardian.server.repository.ProjectRepository;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowSettingResponse;
 import io.github.prottayray.guardian.server.responsedto.ProjectSummaryResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,9 +48,9 @@ public class FlowResponseAssembler {
         log.debug("Loaded the versions and settings of {} flows", rows.size());
         return flow -> FlowMapper.toResponse(
                 flow,
-                projectsById.get(flow.getProjectId()),
-                levels.get(flow.getId()),
-                newest.get(flow.getId()),
+                Lookup.require(projectsById, flow.getProjectId()),
+                Lookup.require(levels, flow.getId()),
+                Lookup.require(newest, flow.getId()),
                 settingsByFlow.getOrDefault(flow.getId(), List.of()));
     }
 }

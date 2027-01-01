@@ -21,6 +21,9 @@ final class GroupReader {
     // The result is null when the expression failed.
     static LookupValues read(@Nullable Object result, List<ExpressionRead> reads) {
         try {
+            if (result == null) {
+                return new LookupValues(List.of(), LookupProblem.EXPRESSION_FAILED, reads);
+            }
             LookupProblem problem = findProblem(result);
             List<ValueGroup> groups = problem == null ? groupsOf((Map<?, ?>) result) : List.of();
             return new LookupValues(groups, problem, reads);
@@ -29,10 +32,7 @@ final class GroupReader {
         }
     }
 
-    private static @Nullable LookupProblem findProblem(@Nullable Object result) {
-        if (result == null) {
-            return LookupProblem.EXPRESSION_FAILED;
-        }
+    private static @Nullable LookupProblem findProblem(Object result) {
         if (!(result instanceof Map<?, ?> groups) || groups.isEmpty()) {
             return LookupProblem.NO_GROUPS;
         }

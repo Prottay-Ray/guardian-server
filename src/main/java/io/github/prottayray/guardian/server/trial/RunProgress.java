@@ -51,15 +51,15 @@ final class RunProgress {
         Map<String, Object> kept = new LinkedHashMap<>(context);
         removedFrom(context, stage).forEach(kept::remove);
         long startedAt = before == null ? now : before.startedAt();
-        boolean isRepeated = before != null && before.stageKey().equals(stage.stageKey());
+        long earlier = before != null && before.stageKey().equals(stage.stageKey()) ? before.stageCount() : 0;
         return new RunState(
                 before == null ? RunState.NEW : before.id(),
                 stage.stageKey(),
-                isRepeated ? before.stageCount() + 1 : 1,
-                stage.storagePolicy(),
+                earlier + 1,
+                stage.requiredStoragePolicy(),
                 startedAt,
                 now,
-                Math.min(now + stage.ttlMs(), startedAt + Limits.RUN_MS),
+                Math.min(now + stage.requiredTtlMs(), startedAt + Limits.RUN_MS),
                 stage.keepsRunOnServer() ? null : cookieStayEndsAt(before, stage, now),
                 kept,
                 false);

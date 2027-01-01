@@ -70,7 +70,7 @@ public class EarlierVersionRepository {
                         """)
                 .param("flowId", flowId)
                 .param("projectId", projectId)
-                .query(String.class)
+                .query((row, number) -> row.getString("name"))
                 .list();
         log.debug("Project {} lacks {} services of earlier versions of flow {}", projectId, names.size(), flowId);
         return names;

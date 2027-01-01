@@ -38,7 +38,7 @@ final class ExpressionEvaluator {
         };
     }
 
-    // Empty when the expression has a mistake.
+    // Empty when the expression is missing or has a mistake.
     Optional<Evaluation> evaluate(StageNode stage, ExpressionKind kind, Map<String, ?> variables) {
         List<Condition> conditions = conditionsOf(stage, kind);
         return conditions.isEmpty() ? Optional.empty() : Optional.of(evaluate(stage, conditions, variables));
@@ -110,7 +110,11 @@ final class ExpressionEvaluator {
     }
 
     private List<Condition> conditionsOf(StageNode stage, ExpressionKind kind) {
-        return compiled.computeIfAbsent(new Key(kind, sourceOf(stage, kind)), key -> {
+        String source = sourceOf(stage, kind);
+        if (source == null) {
+            return List.of();
+        }
+        return compiled.computeIfAbsent(new Key(kind, source), key -> {
             List<Condition> conditions = ExpressionCompiler.compile(key.kind(), key.source());
             budget.keepPatterns(
                     conditions.stream()

@@ -10,40 +10,32 @@ import io.github.prottayray.guardian.server.util.Texts;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Sort;
 
 public record FlowSearchRequest(
-        @Schema(description = "Part of the flow name, ignoring case") @Size(max = Limits.NAME_LENGTH) String name,
+        @Schema(description = "Part of the flow name, ignoring case") @Size(max = Limits.NAME_LENGTH) @Nullable String name,
 
-        FlowStatus status,
+        @Nullable FlowStatus status,
 
-        @Schema(description = "Whether the flow is switched on in an environment, or in the given one")
-        Boolean published,
+        @Schema(description = "Whether the flow is switched on in an environment, or in the given one") @Nullable Boolean published,
 
-        @Schema(description = "Used together with published, which is true unless given")
-        Long environmentId,
+        @Schema(description = "Used together with published, which is true unless given") @Nullable Long environmentId,
 
-        FlowVersionStatus newestVersionStatus,
+        @Nullable FlowVersionStatus newestVersionStatus,
 
-        @Schema(description = "A service with a stage in the newest or a published version")
-        Long serviceId,
+        @Schema(description = "A service with a stage in the newest or a published version") @Nullable Long serviceId,
 
-        Long projectId,
+        @Nullable Long projectId,
 
-        @Schema(description = "Whether the caller has access to the flow, but not to its project")
-        Boolean sharedWithMe,
+        @Schema(description = "Whether the caller has access to the flow, but not to its project") @Nullable Boolean sharedWithMe,
 
         @Schema(
                 description = "Flows without the sorted value come last in both directions",
                 defaultValue = "CREATED_AT")
-        FlowSort sort,
+        @Nullable FlowSort sort,
 
-        @Schema(defaultValue = "ASC") Sort.Direction direction) {
-
-    public FlowSearchRequest {
-        sort = Objects.requireNonNullElse(sort, FlowSort.CREATED_AT);
-        direction = Objects.requireNonNullElse(direction, Sort.Direction.ASC);
-    }
+        @Schema(defaultValue = "ASC") Sort.@Nullable Direction direction) {
 
     public FlowFilter filter() {
         String namePart = Texts.blankToNull(name);
@@ -59,6 +51,8 @@ public record FlowSearchRequest(
     }
 
     public FlowOrder order() {
-        return new FlowOrder(sort, direction);
+        return new FlowOrder(
+                Objects.requireNonNullElse(sort, FlowSort.CREATED_AT),
+                Objects.requireNonNullElse(direction, Sort.Direction.ASC));
     }
 }

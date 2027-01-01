@@ -11,6 +11,9 @@ import io.github.prottayray.guardian.server.service.AgentConnectionService;
 import io.github.prottayray.guardian.server.service.AgentGrantEndingService;
 import io.github.prottayray.guardian.server.service.AgentGrantService;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -46,12 +49,13 @@ public class AgentAuthorizations implements OAuth2AuthorizationService {
         if (access != null && access.isInvalidated()) {
             finish(authorization, code);
         } else if (code == null) {
-            renew(authorization, access.getToken());
+            // An authorization without a code always has an access token.
+            renew(authorization, Objects.requireNonNull(access).getToken());
         } else if (access != null) {
             grants.issue(
                     code.getToken().getTokenValue(),
                     new AgentSecret(access.getToken().getTokenValue()),
-                    access.getToken().getExpiresAt(),
+                    expiryOf(access.getToken()),
                     refreshSecretOf(authorization));
         } else if (code.isInvalidated()) {
             grants.refuse(code.getToken().getTokenValue());
@@ -93,15 +97,20 @@ public class AgentAuthorizations implements OAuth2AuthorizationService {
     }
 
     private void ask(OAuth2Authorization authorization, String id) {
-        OAuth2AuthorizationRequest request = authorization.getAttribute(OAuth2AuthorizationRequest.class.getName());
+        OAuth2AuthorizationRequest request =
+                AgentAuthorizationFactory.require(authorization, OAuth2AuthorizationRequest.class.getName());
+        // Spring Security refuses a request without a challenge, and AgentRequestValidator one without an address.
+        String redirectUri = Objects.requireNonNull(request.getRedirectUri());
+        Object challenge =
+                Objects.requireNonNull(request.getAdditionalParameters().get(PkceParameterNames.CODE_CHALLENGE));
         connections.ask(
                 id,
                 new AgentSignIn(
                         clients.parse(authorization.getRegisteredClientId()),
                         request.getClientId(),
-                        request.getRedirectUri(),
+                        redirectUri,
                         request.getState(),
-                        (String) request.getAdditionalParameters().get(PkceParameterNames.CODE_CHALLENGE),
+                        (String) challenge,
                         Set.of(AgentScopes.READ).equals(request.getScopes())));
     }
 
@@ -111,9 +120,9 @@ public class AgentAuthorizations implements OAuth2AuthorizationService {
             throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_SCOPE);
         }
         grants.renew(
-                authorization.getAttribute(AgentAuthorizationFactory.GRANT),
+                AgentAuthorizationFactory.require(authorization, AgentAuthorizationFactory.GRANT),
                 new AgentSecret(access.getTokenValue()),
-                access.getExpiresAt(),
+                expiryOf(access),
                 refreshSecretOf(authorization));
     }
 
@@ -126,7 +135,7 @@ public class AgentAuthorizations implements OAuth2AuthorizationService {
                     .ifPresent(endings::endStolen);
             return;
         }
-        AgentGrant grant = authorization.getAttribute(AgentAuthorizationFactory.GRANT);
+        AgentGrant grant = AgentAuthorizationFactory.require(authorization, AgentAuthorizationFactory.GRANT);
         if (authorization.getAttribute(AgentAuthorizationFactory.ENDED_BY_PROGRAM) == null) {
             endings.endStolen(grant.tokenId());
         } else {
@@ -134,9 +143,15 @@ public class AgentAuthorizations implements OAuth2AuthorizationService {
         }
     }
 
+    // AgentTokenGenerator gives every access token an end.
+    private static Instant expiryOf(OAuth2AccessToken access) {
+        return Objects.requireNonNull(access.getExpiresAt());
+    }
+
     private static AgentRefreshSecret refreshSecretOf(OAuth2Authorization authorization) {
-        return AgentRefreshSecret.parse(
-                        authorization.getRefreshToken().getToken().getTokenValue())
+        return Optional.ofNullable(authorization.getRefreshToken())
+                .map(refresh -> refresh.getToken().getTokenValue())
+                .flatMap(AgentRefreshSecret::parse)
                 .orElseThrow(() -> new OAuth2AuthenticationException(OAuth2ErrorCodes.SERVER_ERROR));
     }
 }

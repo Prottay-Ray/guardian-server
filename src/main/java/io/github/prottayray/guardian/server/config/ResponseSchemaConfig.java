@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.config;
 
 import io.github.prottayray.guardian.server.util.OpenApiSchemas;
+import io.github.prottayray.guardian.server.util.OptionalFields;
 import io.swagger.v3.core.util.AnnotationsUtils;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -38,7 +39,10 @@ public class ResponseSchemaConfig {
         return document -> {
             Map<String, Schema> schemas = document.getComponents().getSchemas();
             Set<String> responseNames = OpenApiSchemas.reachableNames(responseSchemas(document), schemas);
+            Set<String> requestNames = OpenApiSchemas.reachableNames(requestSchemas(document), schemas);
             separateRequests(requestSchemas(document), responseNames, schemas);
+            requestNames.removeAll(responseNames);
+            OptionalFields.describe(document, requestNames);
             responseNames.stream()
                     .map(schemas::get)
                     .filter(schema -> schema.getProperties() != null)

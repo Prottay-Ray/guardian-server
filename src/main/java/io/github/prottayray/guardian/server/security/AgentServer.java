@@ -14,11 +14,12 @@ import org.springframework.security.oauth2.server.authorization.settings.Authori
 @RequiredArgsConstructor
 public class AgentServer implements AuthorizationServerContext {
 
+    private final String address;
     private final AuthorizationServerSettings settings;
 
     public static AgentServer at(String address) {
         return new AgentServer(
-                AuthorizationServerSettings.builder().issuer(address).build());
+                address, AuthorizationServerSettings.builder().issuer(address).build());
     }
 
     public void enter() {
@@ -34,7 +35,7 @@ public class AgentServer implements AuthorizationServerContext {
 
     @Override
     public String getIssuer() {
-        return settings.getIssuer();
+        return address;
     }
 
     @Override

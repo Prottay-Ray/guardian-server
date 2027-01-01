@@ -13,6 +13,7 @@ import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.ProjectRepository;
 import io.github.prottayray.guardian.server.responsedto.AgentTokenResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -50,7 +51,7 @@ public class AgentTokenResponseAssembler {
         log.debug("Loaded what belongs to {} agent tokens", rows.size());
         Instant now = clock.instant();
         return token -> {
-            AppUser owner = owners.get(token.getUserId());
+            AppUser owner = Lookup.require(owners, token.getUserId());
             return AgentTokenMapper.toResponse(token, owner, statusOf(token, owner, now), names);
         };
     }
@@ -80,7 +81,9 @@ public class AgentTokenResponseAssembler {
                         .collect(Collectors.toMap(
                                 Flow::getId,
                                 flow -> new FlowName(
-                                        flow.getName(), flow.getProjectId(), projectNames.get(flow.getProjectId())))));
+                                        flow.getName(),
+                                        flow.getProjectId(),
+                                        Lookup.require(projectNames, flow.getProjectId())))));
     }
 
     private AgentTokenStatus statusOf(AgentToken token, AppUser owner, Instant now) {

@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.http.HttpHeaders;
@@ -37,7 +38,7 @@ public class MetricsEndpointService implements SmartLifecycle {
     private final SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("metrics-");
     private final AtomicBoolean running = new AtomicBoolean();
 
-    private HttpServer server;
+    private @Nullable HttpServer server;
 
     @Override
     public void start() {
@@ -46,22 +47,28 @@ public class MetricsEndpointService implements SmartLifecycle {
             return;
         }
         try {
-            server = HttpServer.create(new InetSocketAddress(properties.port()), 0);
+            server = serve(HttpServer.create(new InetSocketAddress(properties.port()), 0));
         } catch (IOException exception) {
             throw new UncheckedIOException(
                     "Port %d for metrics is not available".formatted(properties.port()), exception);
         }
-        executor.setConcurrencyLimit(CONCURRENT_REQUESTS);
-        server.setExecutor(executor);
-        server.createContext("/", this::answer);
-        server.start();
         running.set(true);
         log.info("Metrics are at port {}, path {}", properties.port(), PATH);
     }
 
+    private HttpServer serve(HttpServer created) {
+        executor.setConcurrencyLimit(CONCURRENT_REQUESTS);
+        created.setExecutor(executor);
+        created.createContext("/", this::answer);
+        created.start();
+        return created;
+    }
+
     @Override
     public void stop() {
-        server.stop(0);
+        if (server != null) {
+            server.stop(0);
+        }
         executor.close();
         running.set(false);
         log.info("Stopped serving metrics");

@@ -15,6 +15,7 @@ import io.github.prottayray.guardian.server.repository.ProjectMemberRepository;
 import io.github.prottayray.guardian.server.responsedto.AccessListResponse;
 import io.github.prottayray.guardian.server.responsedto.GrantedAccessResponse;
 import io.github.prottayray.guardian.server.responsedto.PersonAccessResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -57,7 +58,7 @@ public class AccessListService {
                 .filter(user -> user.getStatus() != UserStatus.INACTIVE)
                 .sorted(Comparator.comparing(AppUser::getDisplayName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(AppUser::getId))
-                .map(user -> MemberMapper.toAccess(user, grants.get(user.getId())))
+                .map(user -> MemberMapper.toAccess(user, Lookup.require(grants, user.getId())))
                 .toList();
         log.debug("Listed {} people with access", people.size());
         return new AccessListResponse(people);

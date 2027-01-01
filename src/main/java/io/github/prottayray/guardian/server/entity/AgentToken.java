@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -45,16 +46,16 @@ public class AgentToken {
 
     private Instant createdAt;
     private Instant expiresAt;
-    private Instant revokedAt;
-    private Long revokedBy;
-    private Instant lastUsedAt;
+    private @Nullable Instant revokedAt;
+    private @Nullable Long revokedBy;
+    private @Nullable Instant lastUsedAt;
 
     @JdbcTypeCode(SqlTypes.INET)
-    private InetAddress lastUsedAddress;
+    private @Nullable InetAddress lastUsedAddress;
 
     // Null for a token that the person created in the console. Otherwise the token hash is renewed every hour.
     @Embedded
-    private AgentRenewal renewal;
+    private @Nullable AgentRenewal renewal;
 
     public AgentToken(AppUser user, String name, String tokenHash, Instant createdAt, Duration lifetime) {
         this.userId = user.getId();
@@ -84,7 +85,12 @@ public class AgentToken {
 
     public void renew(AgentSecret access, Instant accessExpiresAt, AgentRefreshSecret refresh) {
         tokenHash = access.hash();
-        renewal = renewal.next(accessExpiresAt, refresh);
+        renewal = requireRenewal().next(accessExpiresAt, refresh);
+    }
+
+    // For a token that was found by what only a renewable one has.
+    public AgentRenewal requireRenewal() {
+        return Objects.requireNonNull(renewal);
     }
 
     public boolean isRenewable() {

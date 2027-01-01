@@ -26,6 +26,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 /*
  * What a flow does in an environment. Publishing means choosing the version; the mode, audiences and switch can change
@@ -64,12 +65,12 @@ public class FlowSetting {
     private long revision;
 
     private Long publishedBy;
-    private Long publishedByAgentId;
+    private @Nullable Long publishedByAgentId;
 
     private Instant publishedAt;
 
     private Long modifiedBy;
-    private Long modifiedByAgentId;
+    private @Nullable Long modifiedByAgentId;
 
     private Instant modifiedAt;
 
@@ -77,11 +78,23 @@ public class FlowSetting {
             long flowId, long environmentId, PublicationState state, SettingPlan plan, PublicationNote note) {
         this.flowId = flowId;
         this.environmentId = environmentId;
+        start = new SettingStart(plan.startedAt(), plan.waitingSince(), null);
+        flowVersionId = state.flowVersionId();
+        publishedBy = note.actorId();
+        publishedByAgentId = note.agentTokenId();
+        publishedAt = note.at();
         apply(state, plan, note);
     }
 
     public void change(PublicationState newState, SettingPlan plan, PublicationNote note) {
         revision++;
+        start = start.plannedAnew(plan.startedAt(), plan.waitingSince());
+        if (!newState.flowVersionId().equals(flowVersionId)) {
+            flowVersionId = newState.flowVersionId();
+            publishedBy = note.actorId();
+            publishedByAgentId = note.agentTokenId();
+            publishedAt = note.at();
+        }
         apply(newState, plan, note);
     }
 
@@ -127,7 +140,7 @@ public class FlowSetting {
                     ? NewRuns.NONE
                     : new NewRuns(
                             audience.previousVersionId(),
-                            enforcementMode.orLessStrict(audience.previousEnforcementMode()),
+                            enforcementMode.orLessStrict(audience.requiredPreviousMode()),
                             audience.fallbackVersionId());
         });
     }
@@ -155,17 +168,8 @@ public class FlowSetting {
     }
 
     private void apply(PublicationState state, SettingPlan plan, PublicationNote note) {
-        if (!state.flowVersionId().equals(flowVersionId)) {
-            publishedBy = note.actorId();
-            publishedByAgentId = note.agentTokenId();
-            publishedAt = note.at();
-        }
-        flowVersionId = state.flowVersionId();
         enforcementMode = state.enforcementMode();
         enabled = state.enabled();
-        start = start == null
-                ? new SettingStart(plan.startedAt(), plan.waitingSince(), null)
-                : start.plannedAnew(plan.startedAt(), plan.waitingSince());
         replaceAudiences(plan.newRuns().entrySet().stream()
                 .map(entry -> SettingAudience.planned(this, entry.getKey(), entry.getValue()))
                 .collect(Collectors.toSet()));

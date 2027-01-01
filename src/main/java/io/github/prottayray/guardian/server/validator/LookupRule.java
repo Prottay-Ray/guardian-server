@@ -31,7 +31,8 @@ final class LookupRule implements FlowRule {
         List<StageNode> unresolvable = sources.stream()
                 .filter(source -> !canResolve(lookup, source, context.expressions()))
                 .toList();
-        boolean hasCookieFallback = stage.identifier().resolutionPolicy() == ResolutionPolicy.COOKIE_OR_IDENTIFIER;
+        boolean hasCookieFallback =
+                stage.requiredIdentifier().requiredResolution() == ResolutionPolicy.COOKIE_OR_IDENTIFIER;
         boolean valid = hasCookieFallback ? unresolvable.size() < sources.size() : unresolvable.isEmpty();
         if (!valid) {
             String names = unresolvable.stream().map(StageNode::name).collect(Collectors.joining("\", \"", "\"", "\""));

@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.service.SignInAuditService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
@@ -19,7 +20,7 @@ public class SignOutHandler implements LogoutSuccessHandler {
 
     @Override
     public void onLogoutSuccess(
-            HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+            HttpServletRequest request, HttpServletResponse response, @Nullable Authentication authentication) {
         Caller.from(authentication).ifPresent(signInAudit::recordSignOut);
         response.setStatus(HttpStatus.NO_CONTENT.value());
     }

@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.trial.FlowTrial;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 // Not in a transaction, so that expressions which take long do not keep a database connection.
@@ -43,7 +44,7 @@ public class FlowTryService {
     }
 
     // The steps can contain personal data, so only their number is logged.
-    private static TriedFlowResponse tryOut(FlowGraph graph, Long editRevision, TryFlowRequest request) {
+    private static TriedFlowResponse tryOut(FlowGraph graph, @Nullable Long editRevision, TryFlowRequest request) {
         log.debug("Trying {} steps", request.steps().size());
         return new TriedFlowResponse(editRevision, FlowTrial.play(graph, request.startAfter(), request.steps()));
     }

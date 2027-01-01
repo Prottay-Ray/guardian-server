@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Getter
@@ -47,14 +48,14 @@ public class FlowVersion extends AuditableEntity {
     private FlowVersionStatus status;
 
     // Null for a draft.
-    private Long longestRunMs;
+    private @Nullable Long longestRunMs;
 
     // The editing session that wrote this version last. Together with its edit revision, a repeated save is recognised.
-    private UUID savedBySessionId;
-    private Long savedEditRevision;
+    private @Nullable UUID savedBySessionId;
+    private @Nullable Long savedEditRevision;
 
     // Null when a person saved it last.
-    private Long modifiedByAgentId;
+    private @Nullable Long modifiedByAgentId;
 
     public FlowVersion(long flowId, int version, VersionContent content) {
         super();

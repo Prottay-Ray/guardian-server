@@ -6,6 +6,7 @@ import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.RunningVersion;
 import io.github.prottayray.guardian.server.repository.FlowVersionRepository;
 import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +39,7 @@ public class RunningVersionService {
         return rows.stream()
                 .collect(Collectors.toMap(
                         FlowVersion::getId,
-                        version ->
-                                new RunningVersion(version.getRandomId(), graphs.get(version.getId()), serviceNames)));
+                        version -> new RunningVersion(
+                                version.getRandomId(), Lookup.require(graphs, version.getId()), serviceNames)));
     }
 }

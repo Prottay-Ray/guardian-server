@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -96,11 +97,11 @@ public class SdkInstanceRepository {
     public Map<String, List<KnownFlow>> findSnapshots(Collection<String> snapshotIds) {
         Map<String, List<KnownFlow>> snapshots = new HashMap<>();
         // One command for each, because in a cluster each snapshot can be on another node.
-        List<String> found = RedisPipelines.ask(
+        List<@Nullable String> found = RedisPipelines.ask(
                 redis,
                 commands -> snapshotIds.forEach(snapshotId ->
                         commands.stringCommands().get(RedisPipelines.bytes(RedisKeys.SDK_SNAPSHOT + snapshotId))));
-        Iterator<String> next = found.iterator();
+        Iterator<@Nullable String> next = found.iterator();
         for (String snapshotId : snapshotIds) {
             String json = next.next();
             if (json != null) {

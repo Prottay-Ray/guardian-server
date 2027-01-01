@@ -28,7 +28,7 @@ public final class PublicationWarningMapper {
                 subject + " already checks the request of \"" + stage.name() + "\". Each flow checks the request for "
                         + "itself, so an enforced flow blocks users who have no run of it, also when they have one of "
                         + "the other flow",
-                stage.serviceId(),
+                stage.requiredServiceId(),
                 serviceName,
                 0,
                 stage.stageKey(),

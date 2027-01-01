@@ -9,6 +9,7 @@ import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
@@ -36,6 +37,11 @@ final class AgentAuthorizationFactory {
     private static final String UNKNOWN = "unknown";
 
     private AgentAuthorizationFactory() {}
+
+    // For an attribute that the methods below always set.
+    static <T> T require(OAuth2Authorization authorization, String attribute) {
+        return Objects.requireNonNull(authorization.<T>getAttribute(attribute));
+    }
 
     static OAuth2Authorization ofCode(String value, AgentCode code, Instant now) {
         AgentConsent consent = code.consent();

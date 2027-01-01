@@ -84,20 +84,19 @@ public class AuditEventRepository {
                         values (?, ?::audit_actor, ?, ?, ?, ?::inet, ?, ?, ?, ?, ?, ?::jsonb, ?)
                         returning id, at
                         """)
-                .params(
-                        entry.action().name(),
-                        origin.actor().name(),
-                        nameOf(origin.systemPart()),
-                        origin.actorId(),
-                        origin.agentTokenId(),
-                        origin.address(),
-                        origin.requestId(),
-                        entry.action().getObject().name(),
-                        entry.objectId(),
-                        entry.affectedUserId(),
-                        entry.environmentId(),
-                        jsonMapper.writeValueAsString(entry.changes()),
-                        entry.publicationId())
+                .param(entry.action().name())
+                .param(origin.actor().name())
+                .param(nameOf(origin.systemPart()))
+                .param(origin.actorId())
+                .param(origin.agentTokenId())
+                .param(origin.address())
+                .param(origin.requestId())
+                .param(entry.action().getObject().name())
+                .param(entry.objectId())
+                .param(entry.affectedUserId())
+                .param(entry.environmentId())
+                .param(jsonMapper.writeValueAsString(entry.changes()))
+                .param(entry.publicationId())
                 .query((row, number) -> new AuditEntry.Stored(
                         row.getLong("id"), row.getTimestamp("at").toInstant()))
                 .single();

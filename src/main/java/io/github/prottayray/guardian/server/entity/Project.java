@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Getter
@@ -19,9 +20,9 @@ public class Project extends AuditableEntity {
 
     private String name;
 
-    private String description;
+    private @Nullable String description;
 
-    public Project(String name, String description) {
+    public Project(String name, @Nullable String description) {
         super();
         this.name = name;
         this.description = description;

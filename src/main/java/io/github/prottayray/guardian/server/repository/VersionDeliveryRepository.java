@@ -98,7 +98,7 @@ public class VersionDeliveryRepository {
                         where v.random_id in (:requestedIds)
                         """)
                 .param("requestedIds", requestedIds)
-                .query(Long.class)
+                .query((row, number) -> row.getLong("id"))
                 .list();
         log.debug("{} may load {} of {} versions", caller, versionIds.size(), requestedIds.size());
         return versionIds;
@@ -172,8 +172,7 @@ public class VersionDeliveryRepository {
      * belongs to the settings of its audience. When that has none any more, it belongs to all of them.
      */
     public List<Long> findSettingIdsWithService(long serviceId) {
-        List<Long> settingIds =
-                jdbc.sql("""
+        List<Long> settingIds = jdbc.sql("""
                         select distinct s.id
                         from flow_setting s
                           join flow_version_delivery d on d.flow_id = s.flow_id and d.environment_id = s.environment_id
@@ -190,7 +189,10 @@ public class VersionDeliveryRepository {
                             where a.flow_id = d.flow_id and a.environment_id = d.environment_id
                               and a.audience_id = d.audience_id), true)
                         order by s.id
-                        """).param("serviceId", serviceId).query(Long.class).list();
+                        """)
+                .param("serviceId", serviceId)
+                .query((row, number) -> row.getLong("id"))
+                .list();
         log.debug("Service {} is in {} settings that are switched on", serviceId, settingIds.size());
         return settingIds;
     }

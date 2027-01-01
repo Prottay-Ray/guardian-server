@@ -8,7 +8,7 @@ final class ProjectServiceRule implements FlowRule {
     @Override
     public void check(FlowValidationContext context, IssueCollector issues) {
         context.stages().stream()
-                .filter(stage -> !context.services().isAssigned(stage.serviceId()))
+                .filter(stage -> !context.services().isAssigned(stage.requiredServiceId()))
                 .forEach(stage -> issues.error(
                         IssueCode.SERVICE_NOT_IN_PROJECT,
                         stage,

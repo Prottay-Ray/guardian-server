@@ -17,6 +17,7 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.conditions.ArchConditions;
 import io.github.prottayray.guardian.server.GuardianServerApplication;
@@ -70,6 +71,7 @@ class ArchitectureTest {
     };
     // Only the folder with this class, which has no tests, whatever the build folder is called.
     private static final JavaClasses PRODUCTION_CODE = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_PACKAGE_INFOS)
             .importUrl(GuardianServerApplication.class
                     .getProtectionDomain()
                     .getCodeSource()

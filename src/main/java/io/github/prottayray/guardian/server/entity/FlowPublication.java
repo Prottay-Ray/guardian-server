@@ -37,20 +37,23 @@ public class FlowPublication {
             column = @Column(name = "previous_audience_ids", columnDefinition = "varchar(128)[]"))
     @AttributeOverride(name = "enforcementMode", column = @Column(name = "previous_enforcement_mode"))
     @AttributeOverride(name = "enabled", column = @Column(name = "previous_enabled"))
-    private PublicationState previousState;
+    private @Nullable PublicationState previousState;
 
     @Embedded
-    private PublicationState newState;
+    private @Nullable PublicationState newState;
 
-    private String comment;
+    private @Nullable String comment;
 
     private Long publishedBy;
-    private Long publishedByAgentId;
+    private @Nullable Long publishedByAgentId;
 
     private Instant publishedAt;
 
     public FlowPublication(
-            FlowSetting setting, PublicationState previousState, PublicationState newState, PublicationNote note) {
+            FlowSetting setting,
+            @Nullable PublicationState previousState,
+            @Nullable PublicationState newState,
+            PublicationNote note) {
         flowId = setting.getFlowId();
         environmentId = setting.getEnvironmentId();
         settingId = setting.getId();

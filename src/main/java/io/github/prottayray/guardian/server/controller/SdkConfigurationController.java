@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -41,7 +42,7 @@ public class SdkConfigurationController {
             operationId = "pullFlows",
             summary = "Pull the settings of the flows that involve the calling service",
             description = ApiDocumentation.PULL_FLOWS)
-    SdkConfigurationResponse getFlows(
+    @Nullable SdkConfigurationResponse getFlows(
             @AuthenticationPrincipal SdkIdentity identity, HttpServletRequest httpRequest, WebRequest request) {
         SdkConfigurationResponse configuration = configurationService.getConfiguration(identity);
         sdkInstanceService.recordRequest(identity, httpRequest, configuration);

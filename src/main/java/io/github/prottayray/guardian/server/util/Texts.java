@@ -21,11 +21,11 @@ public final class Texts {
 
     private Texts() {}
 
-    public static String blankToNull(String value) {
+    public static @Nullable String blankToNull(@Nullable String value) {
         return value == null || value.isBlank() ? null : value;
     }
 
-    public static String withoutEmails(String value) {
+    public static String withoutEmails(@Nullable String value) {
         return value == null ? "" : EMAIL.matcher(value).replaceAll("<email>");
     }
 

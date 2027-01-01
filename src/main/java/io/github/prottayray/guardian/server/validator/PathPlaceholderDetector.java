@@ -5,6 +5,7 @@ import dev.cel.common.ast.CelExpr;
 import dev.cel.common.ast.CelExpr.CelCall;
 import dev.cel.common.ast.CelExpr.ExprKind.Kind;
 import io.github.prottayray.guardian.server.constant.CelVariables;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -76,7 +77,7 @@ final class PathPlaceholderDetector {
         }
         boolean isAboutPath = METHODS.containsKey(call.function())
                 && call.target().filter(PathPlaceholderDetector::isPath).isPresent();
-        return isAboutPath ? explain(call.args().stream(), METHODS.get(call.function())) : Stream.empty();
+        return isAboutPath ? explain(call.args().stream(), Lookup.require(METHODS, call.function())) : Stream.empty();
     }
 
     private static Stream<String> explain(Stream<CelExpr> values, Comparison comparison) {

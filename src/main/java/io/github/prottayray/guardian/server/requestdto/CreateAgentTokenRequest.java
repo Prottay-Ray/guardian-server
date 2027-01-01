@@ -23,10 +23,10 @@ public record CreateAgentTokenRequest(
                 description =
                         "Projects that the agent reaches, with all of their flows. Without projectIds and flowIds, "
                                 + "it reaches everything that the person can see, also later")
-        @Size(min = 1, max = Limits.PROJECTS_PER_AGENT_TOKEN) Set<@NotNull Long> projectIds,
+        @Size(min = 1, max = Limits.PROJECTS_PER_AGENT_TOKEN) @Nullable Set<@NotNull Long> projectIds,
 
         @Schema(description = "Single flows that the agent reaches, also when they move to another project")
-        @Size(min = 1, max = Limits.FLOWS_PER_AGENT_TOKEN) Set<@NotNull Long> flowIds,
+        @Size(min = 1, max = Limits.FLOWS_PER_AGENT_TOKEN) @Nullable Set<@NotNull Long> flowIds,
 
         @Schema(description = "The agent can explain and check flows, but not save or publish anything")
         Boolean readOnly,

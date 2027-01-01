@@ -6,6 +6,7 @@ import io.github.prottayray.guardian.server.model.FlowEnvironment;
 import io.github.prottayray.guardian.server.model.InstanceReports;
 import io.github.prottayray.guardian.server.model.SdkInstance;
 import io.github.prottayray.guardian.server.model.ServiceEnvironment;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -57,7 +58,7 @@ public class MonitoredSettingService {
                     FlowEnvironment place = placeOf(setting);
                     List<SdkInstance> instances = monitoring.getOrDefault(place, List.of());
                     return !affectedInstances
-                            .select(instances, current.get(place), setting)
+                            .select(instances, Lookup.require(current, place), setting)
                             .isEmpty();
                 })
                 .map(FlowSetting::getId)

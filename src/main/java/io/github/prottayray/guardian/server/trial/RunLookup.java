@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.enums.StoragePolicy;
 import io.github.prottayray.guardian.server.model.LookupValues;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.TriedLookup;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,7 @@ record RunLookup(Map<StageNode, LookupValues> searches, Map<RunState, LookupValu
 
     List<StageNode> stagesFor(RunState run) {
         return searches.entrySet().stream()
-                .filter(search -> isAnswer(search.getValue(), runs.get(run)))
+                .filter(search -> isAnswer(search.getValue(), Lookup.require(runs, run)))
                 .map(Map.Entry::getKey)
                 .toList();
     }

@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.KeyedGraph;
 import io.github.prottayray.guardian.server.model.StageLayout;
 import io.github.prottayray.guardian.server.model.StageNode;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,12 +58,12 @@ public final class AgentGraphMapper {
                 .distinct()
                 .toList();
         List<StageNode> stages = graph.stages().stream()
-                .map(stage -> toNode(stage, keys.get(stage.stageKey())))
+                .map(stage -> toNode(stage, Lookup.require(keys, stage.stageKey())))
                 .toList();
         Map<UUID, String> agentKeys =
                 keys.entrySet().stream().collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
         FlowGraph unplaced =
-                new FlowGraph(graph.contextPropagationEnabled(), graph.sharesRequests(), stages, connectors);
+                FlowGraph.withDefaults(graph.contextPropagationEnabled(), graph.sharesRequests(), stages, connectors);
         return new KeyedGraph(StageLayout.arrange(unplaced, previous), agentKeys);
     }
 
@@ -74,8 +75,8 @@ public final class AgentGraphMapper {
                 stage.storagePolicy(),
                 stage.ttlMs(),
                 stage.contextKeys(),
-                null,
-                null,
+                0.0,
+                0.0,
                 stage.identifier(),
                 stage.validator());
     }

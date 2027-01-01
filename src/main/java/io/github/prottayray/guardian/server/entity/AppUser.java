@@ -29,7 +29,7 @@ public class AppUser extends AuditableEntity {
 
     private String email;
     private String displayName;
-    private String passwordHash;
+    private @Nullable String passwordHash;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -40,10 +40,10 @@ public class AppUser extends AuditableEntity {
     private UserStatus status;
 
     private long authenticationVersion;
-    private Instant lastLoginAt;
+    private @Nullable Instant lastLoginAt;
 
     @Embedded
-    private ProviderLink link;
+    private @Nullable ProviderLink link;
 
     private boolean emergency;
 

@@ -9,6 +9,7 @@ import io.github.prottayray.guardian.server.model.MasterKeyUse;
 import io.github.prottayray.guardian.server.repository.ServiceCredentialRepository;
 import io.github.prottayray.guardian.server.responsedto.MasterKeyListResponse;
 import io.github.prottayray.guardian.server.responsedto.MasterKeyResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 // Secrets of credentials are all that is encrypted with a master key. Whatever is added belongs in here as well.
@@ -36,12 +38,12 @@ public class MasterKeyService implements ApplicationRunner {
 
     // A key that was removed too early stops the start. Otherwise services would be refused later, one after another.
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public void run(ApplicationArguments args) {
         Map<String, Long> uses = countUses();
         credentials.findOneUsableForEachMasterKey(clock.instant()).forEach(credential -> {
             String keyId = secretEncryption.keyIdOf(credential);
-            requireReadable(credential, keyId, uses.get(keyId));
+            requireReadable(credential, keyId, Lookup.require(uses, keyId));
         });
     }
 

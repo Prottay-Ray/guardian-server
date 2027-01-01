@@ -38,7 +38,7 @@ public record FlowCursor(
         return order.sort() + SEPARATOR + order.direction();
     }
 
-    private static Object parse(String value, FlowSort sort) {
+    private static @Nullable Object parse(String value, FlowSort sort) {
         if (value.isEmpty()) {
             return null;
         }

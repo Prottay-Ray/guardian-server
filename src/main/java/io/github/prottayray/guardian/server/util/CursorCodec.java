@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.util;
 
 import io.github.prottayray.guardian.server.exception.InvalidCursorException;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.Nullable;
 
 public final class CursorCodec {
 
@@ -11,7 +12,7 @@ public final class CursorCodec {
         return encode(Long.toString(id));
     }
 
-    public static long decodeId(String cursor, long whenAbsent) {
+    public static long decodeId(@Nullable String cursor, long whenAbsent) {
         if (cursor == null || cursor.isBlank()) {
             return whenAbsent;
         }

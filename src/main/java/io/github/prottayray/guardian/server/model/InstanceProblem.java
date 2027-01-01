@@ -64,7 +64,7 @@ public record InstanceProblem(
 
     // One without an older version is worse than one that did not say. Null also when there are no answers.
     public static @Nullable Boolean worstOf(Stream<@Nullable Boolean> usesOlderVersion) {
-        List<Boolean> answers = usesOlderVersion.toList();
+        List<@Nullable Boolean> answers = usesOlderVersion.toList();
         if (answers.contains(Boolean.FALSE)) {
             return Boolean.FALSE;
         }
@@ -105,7 +105,7 @@ public record InstanceProblem(
     }
 
     private static InstanceProblem ofVersion(String code, List<InstanceState.VersionState> versions) {
-        Stream<Boolean> answers = versions.stream().map(InstanceState.VersionState::usesOlderVersion);
+        Stream<@Nullable Boolean> answers = versions.stream().map(InstanceState.VersionState::usesOlderVersion);
         return new InstanceProblem(code, null, null, versions.size(), worstOf(answers));
     }
 

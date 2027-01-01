@@ -66,7 +66,7 @@ public class InstanceWarningService {
     private List<InstanceState> findStates(
             ManagedService service, long environmentId, List<FlowSetting> current, PublicationCheckRequest request) {
         ServiceEnvironment place = new ServiceEnvironment(service.getId(), environmentId);
-        return instances.findStates(place, instances.findPlanned(place, current, request.audienceIds()));
+        return instances.findStates(place, instances.findPlanned(place, current, request.audiences()));
     }
 
     private static Optional<PublicationWarningResponse> warnAboutStorage(

@@ -9,6 +9,7 @@ import io.github.prottayray.guardian.server.responsedto.ServiceFlowResponse;
 import io.github.prottayray.guardian.server.responsedto.ServiceFlowSettingResponse;
 import io.github.prottayray.guardian.server.responsedto.ServiceProjectResponse;
 import io.github.prottayray.guardian.server.responsedto.ServiceUsageResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -73,7 +74,7 @@ public class ServiceOverviewService {
                                 flow -> toResponse(
                                         flow,
                                         visibleIds.contains(flow.getId()),
-                                        settingsByFlow.get(flow.getId()),
+                                        Lookup.require(settingsByFlow, flow.getId()),
                                         managerNames.getOrDefault(flow.getProjectId(), List.of())),
                                 Collectors.toList())));
     }

@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.requestdto.CursorPageRequest;
 import io.github.prottayray.guardian.server.requestdto.FlowSearchRequest;
 import io.github.prottayray.guardian.server.responsedto.CursorPageResponse;
 import io.github.prottayray.guardian.server.responsedto.FlowResponse;
+import io.github.prottayray.guardian.server.util.Texts;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,8 @@ public class FlowSearchService {
 
     public CursorPageResponse<FlowResponse> search(FlowSearchRequest search, CursorPageRequest page, Caller caller) {
         FlowOrder order = search.order();
-        FlowCursor after = page.hasCursor() ? FlowCursor.decode(page.cursor(), order) : null;
+        String cursor = Texts.blankToNull(page.cursor());
+        FlowCursor after = cursor == null ? null : FlowCursor.decode(cursor, order);
         List<Flow> rows = flows.find(search.filter(), caller, order, after, page.fetchLimit());
         log.debug("Found {} flows sorted by {} {}", rows.size(), order.sort(), order.direction());
         List<FlowResponse> items =

@@ -4,6 +4,7 @@ import io.github.prottayray.guardian.server.enums.ExpressionKind;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -20,7 +21,7 @@ final class ExpressionAnalysis {
     }
 
     Map<ExpressionKind, ExpressionResult> resultsOf(StageNode stage) {
-        return results.get(stage.stageKey());
+        return Lookup.require(results, stage.stageKey());
     }
 
     Optional<ExpressionResult> resultOf(StageNode stage, ExpressionKind kind) {

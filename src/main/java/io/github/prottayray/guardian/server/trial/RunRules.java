@@ -7,6 +7,7 @@ import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.model.FlowTopology;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -72,7 +73,7 @@ final class RunRules {
             return maximum != null && run.stageCount() >= maximum;
         }
         return run.stageCount()
-                < stages.get(run.stageKey()).validatorOrDefault().repeatMin();
+                < Lookup.require(stages, run.stageKey()).validatorOrDefault().repeatMin();
     }
 
     private static Optional<TrialRule> findTimingProblem(RunState run, StageNode next, long now) {

@@ -29,7 +29,7 @@ final class ParameterReader {
     static Map<String, String> read(String method, String query, @Nullable MediaType type, String body) {
         ParameterReader reader = new ParameterReader();
         // Tomcat has the parts of a multipart body before the query, and the fields of a form after it.
-        if (isMultipart(type)) {
+        if (type != null && isMultipart(type)) {
             reader.addParts(type.getParameter("boundary"), body);
         }
         reader.addEncoded(query);
@@ -45,8 +45,8 @@ final class ParameterReader {
         return MediaType.APPLICATION_FORM_URLENCODED.equalsTypeAndSubtype(type);
     }
 
-    private static boolean isMultipart(@Nullable MediaType type) {
-        return type != null && "multipart".equalsIgnoreCase(type.getType());
+    private static boolean isMultipart(MediaType type) {
+        return "multipart".equalsIgnoreCase(type.getType());
     }
 
     private void addEncoded(String parameters) {

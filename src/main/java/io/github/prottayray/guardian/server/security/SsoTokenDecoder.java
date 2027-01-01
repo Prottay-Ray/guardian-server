@@ -48,10 +48,8 @@ public class SsoTokenDecoder implements LogoutTokenReader {
         this.clock = clock;
         idTokenDecoder = SingletonSupplier.of(
                 () -> decoder(provider.registration(), new OidcIdTokenValidator(provider.registration())));
-        logoutTokenDecoder = SingletonSupplier.of(() -> decoder(
-                provider.registration(),
-                new JwtIssuerValidator(
-                        provider.registration().getProviderDetails().getIssuerUri())));
+        logoutTokenDecoder =
+                SingletonSupplier.of(() -> decoder(provider.registration(), new JwtIssuerValidator(provider.issuer())));
     }
 
     // They keep the keys of the provider, so there is one for all sign-ins.
@@ -68,12 +66,15 @@ public class SsoTokenDecoder implements LogoutTokenReader {
             throw new IllegalArgumentException("The provider did not sign this", exception);
         }
         requireLogout(jwt);
-        SsoLogout logout = new SsoLogout(jwt.getClaimAsString("sid"), jwt.getSubject());
-        if (logout.sessionId() == null && logout.subject() == null) {
+        log.debug("Read a logout token");
+        String sessionId = jwt.getClaimAsString("sid");
+        if (sessionId != null) {
+            return new SsoLogout(true, sessionId);
+        }
+        if (jwt.getSubject() == null) {
             throw new IllegalArgumentException("Nobody is named");
         }
-        log.debug("Read a logout token");
-        return logout;
+        return new SsoLogout(false, jwt.getSubject());
     }
 
     // An ID token of the same provider must not work here. It has a nonce and no event.

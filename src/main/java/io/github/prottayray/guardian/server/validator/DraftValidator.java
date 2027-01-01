@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.model.ServiceAvailability;
 import io.github.prottayray.guardian.server.model.StageNode;
 import io.github.prottayray.guardian.server.model.ValidationReport;
 import io.github.prottayray.guardian.server.model.ValidatorSpec;
+import org.jspecify.annotations.Nullable;
 
 // Checks only what the database needs to store a draft. Incomplete graphs are allowed until finalization.
 public final class DraftValidator {
@@ -23,11 +24,11 @@ public final class DraftValidator {
             checkService(stage, services, issues);
             checkContext(stage, issues);
             if (stage.identifier() != null) {
-                checkIdentifier(stage, issues);
+                checkIdentifier(stage, stage.identifier(), issues);
             }
             if (stage.validator() != null) {
-                checkDelays(stage, issues);
-                checkRepetitions(stage, issues);
+                checkDelays(stage, stage.validator(), issues);
+                checkRepetitions(stage, stage.validator(), issues);
             }
         }
         return issues.toReport();
@@ -75,8 +76,7 @@ public final class DraftValidator {
         }
     }
 
-    private static void checkIdentifier(StageNode stage, IssueCollector issues) {
-        IdentifierSpec identifier = stage.identifier();
+    private static void checkIdentifier(StageNode stage, IdentifierSpec identifier, IssueCollector issues) {
         ResolutionPolicy policy = identifier.resolutionPolicy();
         if (identifier.requestMatcher() == null) {
             issues.error(
@@ -103,8 +103,7 @@ public final class DraftValidator {
         }
     }
 
-    private static void checkDelays(StageNode stage, IssueCollector issues) {
-        ValidatorSpec validator = stage.validator();
+    private static void checkDelays(StageNode stage, ValidatorSpec validator, IssueCollector issues) {
         if (validator.delayMinMs() < 0) {
             issues.error(
                     IssueCode.INVALID_TIMING, stage, StageFields.DELAY_MIN_MS, "The earliest time cannot be negative");
@@ -118,8 +117,7 @@ public final class DraftValidator {
         }
     }
 
-    private static void checkRepetitions(StageNode stage, IssueCollector issues) {
-        ValidatorSpec validator = stage.validator();
+    private static void checkRepetitions(StageNode stage, ValidatorSpec validator, IssueCollector issues) {
         if (validator.repeatMin() < 1) {
             issues.error(
                     IssueCode.INVALID_REPETITION, stage, StageFields.REPEAT_MIN, "\"At least\" has to be 1 or more");
@@ -133,7 +131,7 @@ public final class DraftValidator {
         }
     }
 
-    private static boolean isBlank(String value) {
+    private static boolean isBlank(@Nullable String value) {
         return value == null || value.isBlank();
     }
 }

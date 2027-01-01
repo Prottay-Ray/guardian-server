@@ -8,6 +8,7 @@ import io.github.prottayray.guardian.server.model.Connector;
 import io.github.prottayray.guardian.server.model.FlowGraph;
 import io.github.prottayray.guardian.server.repository.StageConnectorRepository;
 import io.github.prottayray.guardian.server.repository.StageRepository;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +27,7 @@ public class FlowGraphReader {
     private final StageConnectorRepository connectors;
 
     public FlowGraph read(FlowVersion version) {
-        return readAll(List.of(version)).get(version.getId());
+        return Lookup.require(readAll(List.of(version)), version.getId());
     }
 
     public Map<Long, FlowGraph> readAll(Collection<FlowVersion> versions) {
@@ -56,7 +57,8 @@ public class FlowGraphReader {
     private static List<Connector> toConnectors(List<StageConnector> connectors, List<Stage> stages) {
         Map<Long, UUID> keys = stages.stream().collect(Collectors.toMap(Stage::getId, Stage::getStageKey));
         return connectors.stream()
-                .map(row -> new Connector(keys.get(row.getFromStageId()), keys.get(row.getToStageId())))
+                .map(row -> new Connector(
+                        Lookup.require(keys, row.getFromStageId()), Lookup.require(keys, row.getToStageId())))
                 .toList();
     }
 }

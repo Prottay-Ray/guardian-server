@@ -2,6 +2,7 @@ package io.github.prottayray.guardian.server.service;
 
 import io.github.prottayray.guardian.server.enums.SdkRejection;
 import io.github.prottayray.guardian.server.enums.SignInResult;
+import io.github.prottayray.guardian.server.util.Lookup;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -56,11 +57,11 @@ public class MeterService {
     }
 
     public void countSignIn(SignInResult result) {
-        signIns.get(result).increment();
+        Lookup.require(signIns, result).increment();
     }
 
     public void countSdkRejection(SdkRejection reason) {
-        sdkRejections.get(reason).increment();
+        Lookup.require(sdkRejections, reason).increment();
     }
 
     public void countOverload() {
@@ -72,11 +73,11 @@ public class MeterService {
     }
 
     public void countEmail(boolean sent) {
-        emails.get(sent).increment();
+        Lookup.require(emails, sent).increment();
     }
 
     public void countAgentCall(boolean succeeded) {
-        agentCalls.get(succeeded).increment();
+        Lookup.require(agentCalls, succeeded).increment();
     }
 
     // Every server says the same number, because all of them look at all settings.

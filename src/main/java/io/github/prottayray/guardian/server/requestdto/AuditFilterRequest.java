@@ -9,29 +9,27 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 public record AuditFilterRequest(
-        List<@NotNull AuditAction> action,
-        AuditActor actorType,
+        @Nullable List<@NotNull AuditAction> action,
+        @Nullable AuditActor actorType,
 
-        @Schema(description = "Who did it") Long actorId,
+        @Schema(description = "Who did it") @Nullable Long actorId,
 
-        @Schema(description = "What the agent with this token did")
-        Long agentTokenId,
+        @Schema(description = "What the agent with this token did") @Nullable Long agentTokenId,
 
-        @Schema(description = "Whose account or access changed")
-        Long affectedUserId,
+        @Schema(description = "Whose account or access changed") @Nullable Long affectedUserId,
 
-        AuditObject objectType,
+        @Nullable AuditObject objectType,
 
-        @Schema(description = "Use it together with objectType")
-        Long objectId,
+        @Schema(description = "Use it together with objectType") @Nullable Long objectId,
 
-        Long environmentId,
+        @Nullable Long environmentId,
 
-        @Schema(description = "From this time on") Instant from,
+        @Schema(description = "From this time on") @Nullable Instant from,
 
-        @Schema(description = "Before this time") Instant to) {
+        @Schema(description = "Before this time") @Nullable Instant to) {
 
     public AuditFilter toFilter() {
         return new AuditFilter(

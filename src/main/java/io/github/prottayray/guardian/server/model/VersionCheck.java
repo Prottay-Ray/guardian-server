@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.model;
 
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,7 @@ public record VersionCheck(
         boolean needsStorage = needStorage.contains(place.serviceId());
         return new ServiceReadiness(
                 place.serviceId(),
-                version.serviceNames().get(place.serviceId()),
+                Lookup.require(version.serviceNames(), place.serviceId()),
                 connected.size(),
                 connected.stream()
                         .flatMap(instance -> findMissing(instance, needsStorage, states.get(instance.id())).stream())

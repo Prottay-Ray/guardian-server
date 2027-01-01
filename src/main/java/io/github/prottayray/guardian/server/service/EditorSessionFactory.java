@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +39,8 @@ public class EditorSessionFactory {
     @Transactional(readOnly = true)
     public EditorSession create(OpenSessionRequest request, Caller caller) {
         log.debug("Preparing an editing session for flow {}", request.flowId());
-        return request.flowId() == null ? forNewFlow(request, caller) : forExistingFlow(request, caller);
+        Long flowId = request.flowId();
+        return flowId == null ? forNewFlow(request, caller) : forExistingFlow(flowId, request, caller);
     }
 
     public Instant nextExpiry() {
@@ -55,8 +57,8 @@ public class EditorSessionFactory {
         return newSession(caller.userId(), target, null, FlowGraph.empty());
     }
 
-    private EditorSession forExistingFlow(OpenSessionRequest request, Caller caller) {
-        Flow flow = access.requireFlow(request.flowId(), AccessLevel.EDITOR, caller);
+    private EditorSession forExistingFlow(long flowId, OpenSessionRequest request, Caller caller) {
+        Flow flow = access.requireFlow(flowId, AccessLevel.EDITOR, caller);
         FlowVersion latest = versions.findFirstByFlowIdOrderByVersionDesc(flow.getId())
                 .orElseThrow(() -> new ResourceNotFoundException(VERSION_RESOURCE));
         FlowVersion base = request.baseVersionId() == null
@@ -68,7 +70,7 @@ public class EditorSessionFactory {
         return newSession(caller.userId(), target, editedVersion, graphReader.read(base));
     }
 
-    private EditorSession newSession(long userId, FlowTarget target, EditedVersion base, FlowGraph graph) {
+    private EditorSession newSession(long userId, FlowTarget target, @Nullable EditedVersion base, FlowGraph graph) {
         return new EditorSession(UUID.randomUUID(), userId, target, base, 0, 0L, graph, clock.instant(), nextExpiry());
     }
 }

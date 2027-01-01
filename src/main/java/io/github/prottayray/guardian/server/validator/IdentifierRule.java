@@ -24,7 +24,7 @@ final class IdentifierRule implements FlowRule {
     }
 
     private static void checkInitialization(StageNode stage, boolean isStart, IssueCollector issues) {
-        boolean initializes = stage.identifier().resolutionPolicy() == ResolutionPolicy.INITIALIZE;
+        boolean initializes = stage.requiredIdentifier().requiredResolution() == ResolutionPolicy.INITIALIZE;
         if (initializes != isStart) {
             issues.error(
                     IssueCode.INVALID_RESOLUTION,
@@ -38,8 +38,8 @@ final class IdentifierRule implements FlowRule {
     }
 
     private static void checkLookupPresence(StageNode stage, IssueCollector issues) {
-        ResolutionPolicy policy = stage.identifier().resolutionPolicy();
-        if (policy.usesLookup() && stage.identifier().lookupParams() == null) {
+        ResolutionPolicy policy = stage.requiredIdentifier().requiredResolution();
+        if (policy.usesLookup() && stage.requiredIdentifier().lookupParams() == null) {
             issues.error(
                     IssueCode.REQUIRED,
                     stage,

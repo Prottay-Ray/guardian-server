@@ -1,5 +1,6 @@
 package io.github.prottayray.guardian.server.model;
 
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -40,7 +41,7 @@ public final class StageLayout {
                 .map(stage -> {
                     StageNode before = known.get(stage.stageKey());
                     return before == null
-                            ? placed.get(stage.stageKey())
+                            ? Lookup.require(placed, stage.stageKey())
                             : stage.at(before.positionX(), before.positionY());
                 })
                 .toList();
@@ -57,7 +58,7 @@ public final class StageLayout {
             // Those that come later in the sequence lead back to this stage.
             int depth = topology.predecessorsOf(key).stream()
                     .filter(depths::containsKey)
-                    .mapToInt(before -> depths.get(before) + 1)
+                    .mapToInt(before -> Lookup.require(depths, before) + 1)
                     .max()
                     .orElse(0);
             depths.put(key, depth);
@@ -65,7 +66,7 @@ public final class StageLayout {
                 rows.add(new ArrayList<>());
             }
             if (!known.containsKey(key)) {
-                rows.get(depth).add(stages.get(key));
+                rows.get(depth).add(Lookup.require(stages, key));
             }
         }
         return rows.stream().filter(row -> !row.isEmpty()).toList();

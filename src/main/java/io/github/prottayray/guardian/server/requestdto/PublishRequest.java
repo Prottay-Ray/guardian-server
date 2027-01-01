@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 public record PublishRequest(
         @NotNull Long versionId,
@@ -18,7 +19,7 @@ public record PublishRequest(
 
         @Schema(defaultValue = "MONITOR") EnforcementMode enforcementMode,
         @Schema(defaultValue = "true") Boolean enabled,
-        @Size(max = Limits.DESCRIPTION_LENGTH) String comment) {
+        @Size(max = Limits.DESCRIPTION_LENGTH) @Nullable String comment) {
 
     public PublishRequest {
         audienceIds = Objects.requireNonNullElse(audienceIds, List.of());

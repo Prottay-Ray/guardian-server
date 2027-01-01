@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Getter
@@ -26,7 +27,7 @@ public class Environment extends AuditableEntity {
 
     private String name;
 
-    private String description;
+    private @Nullable String description;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -41,7 +42,7 @@ public class Environment extends AuditableEntity {
     @Column(name = "protected")
     private boolean markedAsProtected;
 
-    protected Environment(String name, String description, EnvironmentType type) {
+    protected Environment(String name, @Nullable String description, EnvironmentType type) {
         super();
         this.name = name;
         this.description = description;
@@ -49,7 +50,7 @@ public class Environment extends AuditableEntity {
         status = EntityStatus.ACTIVE;
     }
 
-    public static Environment staging(String name, String description, boolean isProtected) {
+    public static Environment staging(String name, @Nullable String description, boolean isProtected) {
         Environment environment = new Environment(name, description, EnvironmentType.STAGING);
         environment.protect(isProtected);
         return environment;

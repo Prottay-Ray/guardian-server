@@ -8,8 +8,4 @@ public record ActorNames(Map<Long, String> namesById, Map<Long, String> agentNam
     public @Nullable String of(@Nullable Long userId) {
         return userId == null ? null : namesById.get(userId);
     }
-
-    public @Nullable String ofAgent(@Nullable Long tokenId) {
-        return tokenId == null ? null : agentNamesById.get(tokenId);
-    }
 }

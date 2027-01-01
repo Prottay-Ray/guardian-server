@@ -7,7 +7,7 @@ import io.github.prottayray.guardian.server.exception.ApiException;
 import io.github.prottayray.guardian.server.model.EditorSession;
 import io.github.prottayray.guardian.server.model.EditorSessionSummary;
 import io.github.prottayray.guardian.server.properties.EditorProperties;
-import java.nio.charset.StandardCharsets;
+import io.github.prottayray.guardian.server.util.RedisPipelines;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisCallback;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -75,18 +75,16 @@ public class EditorSessionRepository {
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
-        byte[] field = SUMMARY_FIELD.getBytes(StandardCharsets.UTF_8);
-        List<Object> summaries = redis.executePipelined((RedisCallback<Object>) connection -> {
-            ids.forEach(id -> connection
-                    .hashCommands()
-                    .hGet((RedisKeys.EDITOR_SESSION + id).getBytes(StandardCharsets.UTF_8), field));
-            return null;
-        });
+        byte[] field = RedisPipelines.bytes(SUMMARY_FIELD);
+        List<@Nullable String> summaries = RedisPipelines.ask(
+                redis,
+                commands -> ids.forEach(id ->
+                        commands.hashCommands().hGet(RedisPipelines.bytes(RedisKeys.EDITOR_SESSION + id), field)));
         log.debug("Found {} indexed editing sessions of user {}", ids.size(), ownerId);
         // A session that expired since the last write is still indexed, but has no summary.
         return summaries.stream()
                 .filter(Objects::nonNull)
-                .map(json -> jsonMapper.readValue((String) json, EditorSessionSummary.class))
+                .map(json -> jsonMapper.readValue(json, EditorSessionSummary.class))
                 .toList();
     }
 

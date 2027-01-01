@@ -10,6 +10,7 @@ import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -29,7 +30,7 @@ public class ProjectServiceAssignment {
     private Long serviceId;
 
     @CreatedBy
-    private Long createdBy;
+    private @Nullable Long createdBy;
 
     @CreatedDate
     private Instant createdAt;

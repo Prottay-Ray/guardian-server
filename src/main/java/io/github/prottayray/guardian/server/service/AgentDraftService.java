@@ -97,7 +97,9 @@ public class AgentDraftService {
     // The agent must have seen the newest version, and in its current revision.
     private static EditorSession withKnownBase(EditorSession session, SaveDraftRequest request) {
         EditedVersion base = session.base();
-        if (base != null && (base.id() != base.latestVersionId() || base.revision() != request.revision())) {
+        if (base != null
+                && (base.id() != base.latestVersionId()
+                        || !Long.valueOf(base.revision()).equals(request.revision()))) {
             throw new ApiException(
                     ErrorCode.STALE_EDIT, "The flow was changed since you read it. Read it again with explain_flow");
         }

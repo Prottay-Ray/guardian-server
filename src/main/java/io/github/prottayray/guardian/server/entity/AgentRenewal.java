@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AgentRenewal {
 
-    private String clientName;
+    private @Nullable String clientName;
 
     @Column(columnDefinition = "bpchar(64)")
     private String clientIdHash;

@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.model.AgentSecret;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
@@ -27,7 +28,9 @@ public class AgentTokenGenerator implements OAuth2TokenGenerator<OAuth2Token> {
     public @Nullable OAuth2Token generate(OAuth2TokenContext context) {
         Instant now = clock.instant();
         if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
-            Instant end = context.getAuthorization().getAttribute(AgentAuthorizationFactory.END);
+            // Spring Security makes an access token only for an authorization that it found.
+            Instant end = AgentAuthorizationFactory.require(
+                    Objects.requireNonNull(context.getAuthorization()), AgentAuthorizationFactory.END);
             Instant expiresAt = now.plus(LIFETIME);
             return new OAuth2AccessToken(
                     OAuth2AccessToken.TokenType.BEARER,

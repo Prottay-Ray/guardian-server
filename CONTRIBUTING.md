@@ -43,6 +43,7 @@ The build fails when any of these reports a problem:
 | PMD | Code smells and likely bugs | `config/pmd/ruleset.xml` |
 | ArchUnit | Package contents, dependencies and test names | `ArchitectureTest`, `TestNamingTest` |
 | `javac` | Compiler warnings | `-Xlint:all -Werror` |
+| NullAway | What can be null | `checkNullness` in `build.gradle.kts` |
 
 Fix findings rather than suppressing them. A suppression needs a comment with its reason.
 
@@ -57,6 +58,16 @@ Then pass the file to Gradle:
 ```bash
 ./gradlew --init-script /tmp/guardian.init.gradle build
 ```
+
+## Null
+
+Every package is `@NullMarked`, so nothing is null unless it says `@Nullable`. NullAway checks this in the build, for the production code. It needs Java 25, which Gradle downloads when the computer does not have it. Guardian itself is compiled with Java 17 as before.
+
+- When something can really be null, the type says so and the code handles it. Write a test that fails without that.
+- When something cannot be null and the checker does not see why, first try to write the code so that it does. `requireNonNull` is for what other code or a library guarantees, and a comment names it. There are no suppressions.
+- The checker believes what comes from outside: requests, files and the database. So `RequestNullnessTest` and `EntityNullnessTest` check that each of these fields is `@Nullable`, validated or has a default.
+- JPA fills the fields of an entity after its constructor, so the checker does not ask who sets them.
+- Two queries of one transaction can see different states. When the second has to find what the first one found, the transaction is `REPEATABLE_READ`. Then `Lookup.require` says that an entry of a map exists.
 
 ## Comments
 
@@ -236,6 +247,7 @@ The console generates its types from the OpenAPI document at `/v3/api-docs`, so 
 - Every endpoint has an `@Operation` with an ID and a summary. The ID is part of the API: it says what the endpoint does, is unique, and does not change.
 - Every field of a response is required, and a field that can be null is nullable. Mark such fields with `@Nullable` in the record; nothing else is needed.
 - Types used in both directions, such as `FlowGraph`, have a separate request schema with the suffix `Input`, where fields can be left out.
+- A field of a request that can be left out is `@Nullable` too. `OptionalFields` keeps null out of its description, because leaving it out is enough.
 - `@ApiErrors` names the errors that are particular to an endpoint. Those that follow from its parameters and access rules are added by `ErrorResponseConfig`. When an error has additional fields, describe them in `ProblemSchemas`.
 
 Every API test compares the errors it receives with the document, and fails when one is missing.

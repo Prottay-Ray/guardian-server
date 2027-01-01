@@ -13,6 +13,7 @@ import io.github.prottayray.guardian.server.repository.AppUserRepository;
 import io.github.prottayray.guardian.server.responsedto.MemberCandidateListResponse;
 import io.github.prottayray.guardian.server.responsedto.MemberListResponse;
 import io.github.prottayray.guardian.server.responsedto.MemberResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,7 @@ public class MemberDirectoryService {
                 .collect(Collectors.toMap(AppUser::getId, Function.identity()));
         ActorNames names = actorNames.find(rows, row -> Stream.of(row.getModifiedBy()));
         return new MemberListResponse(rows.stream()
-                .map(row -> MemberMapper.toResponse(row, usersById.get(row.getUserId()), names))
+                .map(row -> MemberMapper.toResponse(row, Lookup.require(usersById, row.getUserId()), names))
                 .sorted(Comparator.comparing(MemberResponse::displayName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(MemberResponse::userId))
                 .toList());

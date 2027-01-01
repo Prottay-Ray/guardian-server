@@ -49,7 +49,8 @@ public class SsoUserService implements OAuth2UserService<OidcUserRequest, OidcUs
     public OidcUser loadUser(OidcUserRequest request) {
         try {
             OidcUser user = claims.loadUser(request);
-            return new SsoUser(user, signIn(user));
+            SsoAttempt attempt = attempt();
+            return new SsoUser(user, signIn(user, attempt), attempt);
         } catch (RestClientException exception) {
             throw refusal(SsoProblem.PROVIDER_FAILED, exception);
         } catch (SsoException exception) {
@@ -61,9 +62,8 @@ public class SsoUserService implements OAuth2UserService<OidcUserRequest, OidcUs
         return new OAuth2AuthenticationException(new OAuth2Error(problem.name()), cause);
     }
 
-    private Caller signIn(OidcUser user) {
+    private Caller signIn(OidcUser user, SsoAttempt attempt) {
         Long confirmedUserId = null;
-        SsoAttempt attempt = attempt();
         if (attempt.isConfirmation()) {
             requireFresh(user.getIdToken().getAuthenticatedAt(), attempt.startedAt());
             confirmedUserId = Caller.current().map(Caller::userId).orElse(null);
@@ -92,7 +92,7 @@ public class SsoUserService implements OAuth2UserService<OidcUserRequest, OidcUs
     private SsoIdentity toIdentity(OidcUser user) {
         return new SsoIdentity(
                 sso.issuer(),
-                user.getSubject(),
+                SsoUser.subjectOf(user),
                 user.getEmail(),
                 Boolean.TRUE.equals(user.getEmailVerified()),
                 user.getFullName(),

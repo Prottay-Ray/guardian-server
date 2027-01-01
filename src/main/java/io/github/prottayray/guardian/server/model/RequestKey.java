@@ -1,7 +1,5 @@
 package io.github.prottayray.guardian.server.model;
 
-import java.util.Objects;
-
 // Two stages with the same key get the same requests. Spaces around a matcher make no difference.
 public record RequestKey(long serviceId, String matcher) {
 
@@ -12,8 +10,7 @@ public record RequestKey(long serviceId, String matcher) {
     // The stage needs a service and a matcher, which a draft can lack.
     public static RequestKey of(StageNode stage) {
         return new RequestKey(
-                Objects.requireNonNull(stage.serviceId()),
-                Objects.requireNonNull(stage.identifier()).requestMatcher());
+                stage.requiredServiceId(), stage.requiredIdentifier().requiredMatcher());
     }
 
     public static RequestKey of(RequestUse use) {

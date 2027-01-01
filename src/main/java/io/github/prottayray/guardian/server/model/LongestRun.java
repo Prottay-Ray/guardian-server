@@ -1,6 +1,7 @@
 package io.github.prottayray.guardian.server.model;
 
 import io.github.prottayray.guardian.server.constant.Limits;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -37,7 +38,7 @@ public final class LongestRun {
                 .mapToLong(this::from)
                 .max()
                 .orElse(0);
-        long longest = Math.min(Limits.RUN_MS, stayAt(stages.get(stageKey)) + next);
+        long longest = Math.min(Limits.RUN_MS, stayAt(Lookup.require(stages, stageKey)) + next);
         longestFrom.put(stageKey, longest);
         return longest;
     }

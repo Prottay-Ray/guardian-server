@@ -10,6 +10,7 @@ import io.github.prottayray.guardian.server.repository.ManagedServiceRepository;
 import io.github.prottayray.guardian.server.repository.StageConnectorRepository;
 import io.github.prottayray.guardian.server.repository.StageRepository;
 import io.github.prottayray.guardian.server.responsedto.FlowVersionConfigurationResponse;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,7 @@ public class ConfigurationAssembler {
                 .sorted(Comparator.comparing(FlowVersion::getId))
                 .map(version -> ConfigurationMapper.toResponse(
                         version,
-                        stagesByVersion.get(version.getId()),
+                        Lookup.require(stagesByVersion, version.getId()),
                         connectorsByVersion.getOrDefault(version.getId(), List.of()),
                         serviceNames,
                         callingServiceId))

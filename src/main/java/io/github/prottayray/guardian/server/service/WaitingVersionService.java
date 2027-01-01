@@ -5,6 +5,7 @@ import io.github.prottayray.guardian.server.exception.DataFailures;
 import io.github.prottayray.guardian.server.model.SettingReadiness;
 import io.github.prottayray.guardian.server.model.SettingReference;
 import io.github.prottayray.guardian.server.repository.FlowSettingRepository;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
@@ -49,8 +50,10 @@ public class WaitingVersionService {
             Map<Boolean, List<FlowSetting>> byLate = waiting.stream()
                     .collect(Collectors.partitioningBy(
                             setting -> setting.getStart().isLate(now)));
-            meters.setWaiting(byLate.get(false).size(), byLate.get(true).size());
-            startReady(rounds.getAndIncrement() % ROUNDS_FOR_LATE == 0 ? waiting : byLate.get(false));
+            meters.setWaiting(
+                    Lookup.require(byLate, false).size(),
+                    Lookup.require(byLate, true).size());
+            startReady(rounds.getAndIncrement() % ROUNDS_FOR_LATE == 0 ? waiting : Lookup.require(byLate, false));
         } catch (DataAccessException | TransactionException exception) {
             log.warn("Could not look for versions to start: {}", DataFailures.describe(exception));
         }

@@ -21,8 +21,8 @@ public record PublicationCheckRequest(
                         + "REQUEST_IN_OTHER_FLOW for CONTEXT_ONLY. Without a mode, both are there")
         @Nullable EnforcementMode enforcementMode) {
 
-    public PublicationCheckRequest {
-        audienceIds = Objects.requireNonNullElse(audienceIds, List.of());
+    public List<String> audiences() {
+        return Objects.requireNonNullElse(audienceIds, List.of());
     }
 
     public boolean checksRequests() {

@@ -6,12 +6,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken;
-import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 
 // For programs that renew or end a token. The token belongs to one program, which Spring Security compares.
 public class AgentClientProvider implements AuthenticationProvider {
 
-    private final RegisteredClientRepository clients = new AgentClients.Known();
+    private final AgentClients.Known clients = new AgentClients.Known();
 
     @Override
     public @Nullable Authentication authenticate(Authentication authentication) {

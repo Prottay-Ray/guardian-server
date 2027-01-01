@@ -60,7 +60,7 @@ final class RequestDecider {
                 : stages.stream().filter(rules::canUseCookie).toList();
         // The SDK sees at once that a run in the cookie has expired, but has to ask Redis for any other.
         boolean isUnreadable = run != null && run.storage() == StoragePolicy.CLIENT && run.isExpired(now);
-        if (!candidates.isEmpty() && !isUnreadable) {
+        if (run != null && !candidates.isEmpty() && !isUnreadable) {
             return run.isAlive(now) ? decideWithRun(stages, candidates, run) : decideWithoutRun(stages);
         }
         List<StageNode> searching = stages.stream()

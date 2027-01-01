@@ -11,6 +11,7 @@ import io.github.prottayray.guardian.server.service.SessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -39,8 +40,9 @@ public class SsoSuccessHandler implements AuthenticationSuccessHandler {
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException {
-        SsoUser user = (SsoUser) authentication.getPrincipal();
-        SsoAttempt attempt = SsoAttempts.current(request);
+        // SsoUserService gives this to everybody who signs in here.
+        SsoUser user = (SsoUser) Objects.requireNonNull(authentication.getPrincipal());
+        SsoAttempt attempt = user.getAttempt();
         if (attempt.isConfirmation()) {
             SsoAttempts.end(request);
         } else {
@@ -51,7 +53,7 @@ public class SsoSuccessHandler implements AuthenticationSuccessHandler {
         sessions.startSso(
                 request.getSession(),
                 new SsoSession(
-                        user.getSubject(),
+                        SsoUser.subjectOf(user),
                         user.getIdToken().getClaimAsString("sid"),
                         user.getIdToken().getAuthenticatedAt()));
         meters.countSignIn(SignInResult.SUCCEEDED);

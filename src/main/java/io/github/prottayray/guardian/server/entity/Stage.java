@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Getter
@@ -38,13 +39,13 @@ public class Stage {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private StoragePolicy storagePolicy;
+    private @Nullable StoragePolicy storagePolicy;
 
-    private Long ttlMs;
+    private @Nullable Long ttlMs;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(columnDefinition = "text[]")
-    private List<String> contextKeys;
+    private @Nullable List<String> contextKeys;
 
     @Column(name = "position_x")
     private double positionX;

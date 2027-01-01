@@ -6,6 +6,7 @@ import io.github.prottayray.guardian.server.model.Caller;
 import io.github.prottayray.guardian.server.model.OtherFlow;
 import io.github.prottayray.guardian.server.repository.FlowRepository;
 import io.github.prottayray.guardian.server.repository.ProjectRepository;
+import io.github.prottayray.guardian.server.util.Lookup;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,7 +44,7 @@ public class OtherFlowService {
                     flow.getId(),
                     flow.getName(),
                     flow.getProjectId(),
-                    projectNames.get(flow.getProjectId()),
+                    Lookup.require(projectNames, flow.getProjectId()),
                     isVisible,
                     isVisible ? List.of() : managerNames.getOrDefault(flow.getProjectId(), List.of()));
         }));
