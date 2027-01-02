@@ -3,7 +3,8 @@
 #   release-image.sh v1.2.3 ghcr.io/prottay-ray/<name>
 # pushes 1.2.3 and 1.2, and v1.2.3-rc.1 pushes only 1.2.3-rc.1. There is no "latest", because nobody should update by
 # accident. A version that exists already is refused, because it never changes.
-# BUILDX_BUILDER can name a builder to use instead of a new one.
+# BUILDX_BUILDER can name a builder to use instead of a new one. In GitHub Actions, the output "digest" names what was
+# pushed.
 # guardian-server and guardian-console have the same file. test-release-image.sh tests it.
 set -euo pipefail
 
@@ -86,6 +87,7 @@ docker buildx build \
 
 digest="$(jq --raw-output '."containerimage.digest"' "$work/metadata.json")"
 [[ "$digest" == sha256:* ]] || fail "The image was pushed, but its digest is unknown"
+echo "digest=$digest" >>"${GITHUB_OUTPUT:-/dev/null}"
 tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" <<END
 ### $image:$version
 

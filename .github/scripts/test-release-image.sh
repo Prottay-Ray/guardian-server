@@ -20,7 +20,7 @@ fail() {
 }
 
 # The errors look the same everywhere, and the summary of a run in CI shows nothing of this test.
-unset GITHUB_ACTIONS GITHUB_STEP_SUMMARY
+unset GITHUB_ACTIONS GITHUB_OUTPUT GITHUB_STEP_SUMMARY
 export BUILDX_BUILDER="$name"
 
 # The registry and the builder share a network, so "localhost" is the registry for both, and for this computer.
@@ -79,10 +79,13 @@ refuse v1.0.0 "Usage" ""
 
 accept v1.2.0-rc.1 "It is a release candidate"
 expect_missing 1.2
+export GITHUB_OUTPUT="$work/github-output"
 accept v1.2.0 "Also as \`$image:1.2\`"
 expect_same 1.2 1.2.0
 first="$(digest_of 1.2.0)"
 refuse v1.2.0 "exists already"
+[[ "$(<"$GITHUB_OUTPUT")" == "digest=${first//\"/}" ]] || fail "The output is not the digest of 1.2.0"
+unset GITHUB_OUTPUT
 refuse v1.2.0-rc.1 "exists already"
 
 # 10 is more than 9, although it comes before it in the alphabet.
