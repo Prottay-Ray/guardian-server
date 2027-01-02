@@ -187,6 +187,22 @@ class MembershipTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenLevelInFlowChanges_thenItCountsAtOnce() {
+        ApiClient asha = signedInAs("MEMBER");
+        grantFlow(idOf(asha), "MANAGER");
+        assertThat(publishAs(asha, PRODUCTION)).isEqualTo(201);
+
+        grantFlow(idOf(asha), "VIEWER");
+
+        assertThat(publishAs(asha, PRODUCTION)).isEqualTo(403);
+        assertThat(asha.get(flow).json().path("accessLevel").asString()).isEqualTo("VIEWER");
+        assertThat(jdbc.sql("select count(*) from audit_event where action = 'FLOW_MEMBER_SET'")
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(2);
+    }
+
+    @Test
     void whenPeopleAreSearched_thenOnlyUsableAccountsAreFound() {
         long asha = createUser("asha@guardian.test", "MEMBER");
         createUser("ashok@guardian.test", "MEMBER");

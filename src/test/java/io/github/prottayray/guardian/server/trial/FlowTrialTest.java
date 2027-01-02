@@ -331,6 +331,26 @@ class FlowTrialTest {
                 });
     }
 
+    // The list grows with every round. Counting all of it each time would be too much work.
+    @Test
+    void whenLoopCollectsValues_thenOnlyNewOnesCount() {
+        String body = "{\"items\": [" + "1,".repeat(4_999) + "1]}";
+
+        TriedStep result = payAfterBooking("request.body.items.map(item, item + 1).size() == 5000", body, Map.of());
+
+        assertThat(result.requestCheck().result()).isEqualTo(EvaluationResult.TRUE);
+    }
+
+    @Test
+    void whenLoopNeedsTooMuchWork_thenItEndsWithError() {
+        String body = "{\"text\": \"" + "a".repeat(10_000) + "\", \"items\": [" + "1,".repeat(999) + "1]}";
+
+        TriedStep result = payAfterBooking("request.body.items.all(item, request.body.text != 'b')", body, Map.of());
+
+        assertThat(result.outcome()).isEqualTo(TrialOutcome.BLOCKED);
+        assertThat(result.requestCheck().result()).isEqualTo(EvaluationResult.ERROR);
+    }
+
     // Each program stays in memory until the call ends, even when nothing is evaluated.
     @Test
     void whenPatternsOfAllStagesAreLarge_thenCallIsRefused() {

@@ -14,14 +14,20 @@ public final class TestCertificates {
     // One that signed nothing.
     public static final String OTHER_AUTHORITY_FILE;
 
+    // For the server, and for a client that has to show who it is.
+    public static final String CERTIFICATE_FILE;
+    public static final String PRIVATE_KEY_FILE;
+
     private static final X509Bundle SERVER;
 
     static {
         try {
             X509Bundle authority = createAuthority();
-            AUTHORITY_FILE = writeAuthority(authority);
-            OTHER_AUTHORITY_FILE = writeAuthority(createAuthority());
+            AUTHORITY_FILE = write(authority.getCertificatePEM());
+            OTHER_AUTHORITY_FILE = write(createAuthority().getCertificatePEM());
             SERVER = createServer(authority);
+            CERTIFICATE_FILE = write(SERVER.getCertificatePEM());
+            PRIVATE_KEY_FILE = write(SERVER.getPrivateKeyPEM());
         } catch (IOException exception) {
             throw new ExceptionInInitializerError(exception);
         }
@@ -62,9 +68,9 @@ public final class TestCertificates {
         }
     }
 
-    private static String writeAuthority(X509Bundle authority) throws IOException {
-        Path file = Files.createTempFile("guardian-authority", ".pem");
+    private static String write(String content) throws IOException {
+        Path file = Files.createTempFile("guardian-test", ".pem");
         file.toFile().deleteOnExit();
-        return Files.writeString(file, authority.getCertificatePEM()).toString();
+        return Files.writeString(file, content).toString();
     }
 }

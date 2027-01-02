@@ -22,6 +22,7 @@ import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.images.builder.Transferable;
+import org.testcontainers.utility.MountableFile;
 
 class RedisConfigTest {
 
@@ -112,6 +113,33 @@ class RedisConfigTest {
         // Those that Java trusts do not include the one of this test.
         atRedis.withPropertyValues("GUARDIAN_REDIS_SSL_CERTIFICATE_AUTHORITY=", "GUARDIAN_REDIS_SSL_ENABLED=true")
                 .run(context -> assertThatThrownBy(() -> ping(context)).hasStackTraceContaining("PKIX path"));
+    }
+
+    @Test
+    void whenRedisAsksForCertificate_thenGuardianShowsItsOwn() {
+        String settings = TLS.replace("tls-auth-clients no", "tls-auth-clients yes")
+                + "tls-ca-cert-file /certificates/authority.crt\ntls-port " + REDIS_PORT + "\n";
+        try (GenericContainer<?> redis = new GenericContainer<>("redis:7-alpine")) {
+            redis.withExposedPorts(REDIS_PORT)
+                    .withCopyToContainer(TestCertificates.certificate(), "/certificates/server.crt")
+                    .withCopyToContainer(TestCertificates.privateKey(), "/certificates/server.key")
+                    .withCopyFileToContainer(
+                            MountableFile.forHostPath(TestCertificates.AUTHORITY_FILE, 0644),
+                            "/certificates/authority.crt")
+                    .withCopyToContainer(Transferable.of(settings), "/tmp/redis.conf")
+                    .withCommand("redis-server", "/tmp/redis.conf")
+                    .start();
+            ApplicationContextRunner atRedis = application.withPropertyValues(
+                    "GUARDIAN_REDIS_HOST=" + redis.getHost(),
+                    "GUARDIAN_REDIS_PORT=" + redis.getMappedPort(REDIS_PORT),
+                    "GUARDIAN_REDIS_PASSWORD=");
+
+            atRedis.withPropertyValues(
+                            "GUARDIAN_REDIS_SSL_CERTIFICATE=" + TestCertificates.CERTIFICATE_FILE,
+                            "GUARDIAN_REDIS_SSL_PRIVATE_KEY=" + TestCertificates.PRIVATE_KEY_FILE)
+                    .run(context -> assertThat(ping(context)).isEqualTo("PONG"));
+            atRedis.run(context -> assertThatThrownBy(() -> ping(context)).isNotNull());
+        }
     }
 
     @Test

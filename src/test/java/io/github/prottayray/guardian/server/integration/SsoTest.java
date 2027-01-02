@@ -317,6 +317,17 @@ class SsoTest extends SsoIntegrationTest {
     }
 
     @Test
+    void whenThereIsAnotherEmergencyAccount_thenOneCanBeGivenUp() {
+        long id = createUser(email, "ADMIN");
+        jdbc.sql("update app_user set emergency = true where id = ?").param(id).update();
+
+        assertThat(signIn("emergency@guardian.test")
+                        .patch("/api/v1/users/" + id, Map.of("emergency", false))
+                        .status())
+                .isEqualTo(200);
+    }
+
+    @Test
     void whenAccountIsLinked_thenItCannotBeForEmergencies() {
         long id = createUser(email, "ADMIN");
         IdentityProvider.createPerson(email, true);

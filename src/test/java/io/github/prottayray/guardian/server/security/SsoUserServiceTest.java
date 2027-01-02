@@ -78,9 +78,28 @@ class SsoUserServiceTest {
         verifyNoInteractions(signIns);
     }
 
+    @Test
+    void whenProviderDoesNotSayWhoItIs_thenNobodySignsIn() {
+        SsoAttempts.start(browser, NOW);
+        OidcUserRequest known = signedInAt(NOW);
+        // Nothing answers at this address.
+        ClientRegistration provider = ClientRegistration.withClientRegistration(known.getClientRegistration())
+                .userInfoUri("http://127.0.0.1:1/userinfo")
+                .userNameAttributeName("sub")
+                .build();
+
+        assertSignInRefused(
+                new OidcUserRequest(provider, known.getAccessToken(), known.getIdToken()), SsoProblem.PROVIDER_FAILED);
+        verifyNoInteractions(signIns);
+    }
+
     private void assertRefused(@Nullable Instant authenticatedAt, SsoProblem problem) {
+        assertSignInRefused(signedInAt(authenticatedAt), problem);
+    }
+
+    private void assertSignInRefused(OidcUserRequest request, SsoProblem problem) {
         assertThatExceptionOfType(OAuth2AuthenticationException.class)
-                .isThrownBy(() -> users.loadUser(signedInAt(authenticatedAt)))
+                .isThrownBy(() -> users.loadUser(request))
                 .satisfies(
                         refusal -> assertThat(refusal.getError().getErrorCode()).isEqualTo(problem.name()));
     }

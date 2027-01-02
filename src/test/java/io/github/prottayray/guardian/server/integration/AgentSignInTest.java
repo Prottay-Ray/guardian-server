@@ -262,6 +262,19 @@ class AgentSignInTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenRequestIsAnsweredManyTimesAtOnce_thenOneAnswerCounts() {
+        String address = AgentProgram.CONNECTIONS + program.askForRequest(Map.of()) + "/approve";
+
+        List<Integer> statuses = Stream.generate(() -> address)
+                .limit(8)
+                .parallel()
+                .map(same -> admin.post(same, Map.of("name", "Laptop")).status())
+                .toList();
+
+        assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 404);
+    }
+
+    @Test
     void whenPersonDidNotSignInRecently_thenTheyConfirmTheirPassword() {
         String request = program.askForRequest(Map.of());
         forgetPasswordConfirmations();
