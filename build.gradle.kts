@@ -204,13 +204,13 @@ val testParts =
             "*.integration.*MigrationTest",
             "*.integration.OutageTest",
             "*.integration.SeveralInstancesTest",
+            "*.integration.Sso*Test",
         ),
         listOf(
             "*.integration.Agent*Test",
             "*.integration.PasswordEmailTest",
             "*.integration.RolloutTest",
             "*.integration.Service*Test",
-            "*.integration.Sso*Test",
             "*.integration.Version*Test",
         ),
     )
