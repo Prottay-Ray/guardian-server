@@ -1,6 +1,7 @@
 name: Vulnerabilities
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -32,7 +33,7 @@ jobs:
 
   # CI scans the image of every push. This finds what became known since then.
   image:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -44,6 +45,37 @@ jobs:
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: guardian-server
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
+
+  # It gets older than main, and people run it.
+  released-image:
+    name: released image
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # For the exceptions in .grype.yaml.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for the newest release
+        id: newest
+        run: |
+          tag="$(gh release list --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest).tagName')"
+          if [[ -z "$tag" ]]; then
+            echo "There is no release yet, so there is no released image to scan." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "image=ghcr.io/prottay-ray/guardian-server:${tag#v}" | tee -a "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Look for known vulnerabilities in it, as far as there is a fix
+        if: steps.newest.outputs.image
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ steps.newest.outputs.image }}
           only-fixed: true
           severity-cutoff: high
           output-format: table

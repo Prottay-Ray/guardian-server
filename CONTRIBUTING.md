@@ -133,7 +133,7 @@ Write a comment only where it says what the code cannot: a reason, a danger, a r
 | When | What | Publishes |
 |---|---|---|
 | Pull request, and push to `main` | All checks above, the links between documents, the scripts, the workflows and the image. The previous release on the new schema, when a migration changed | Nothing |
-| Every Monday | Known vulnerabilities, and code scanning | Nothing |
+| Every Monday | Known vulnerabilities in `main` and in the newest released image, and code scanning | Nothing |
 | Tag such as `v1.2.3` or `v1.2.3-rc.1` | All checks, then the release | Yes |
 
 - **A new job** in [ci.yml](.github/workflows/ci.yml) also goes into the `needs` of `all checks`, because the rules for `main` ask only for that one.
