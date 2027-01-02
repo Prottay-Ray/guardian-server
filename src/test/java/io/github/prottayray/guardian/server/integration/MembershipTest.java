@@ -187,6 +187,28 @@ class MembershipTest extends FlowIntegrationTest {
     }
 
     @Test
+    void whenMemberIsRemovedWhileLevelChanges_thenChangeIsRefused() {
+        long userId = createUser("asha@guardian.test", "MEMBER");
+        addToProject(MAIN, userId, "VIEWER");
+
+        // The request reads the member, and has to wait before it can write.
+        ApiClient.Response refused = inOneMoment()
+                .send(
+                        "lock table project_member in exclusive mode",
+                        () -> jdbc.sql("delete from project_member where user_id = ?")
+                                .param(userId)
+                                .update(),
+                        List.of(() -> admin.put(MAIN_MEMBERS + "/" + userId, Map.of("accessLevel", "EDITOR"))))
+                .get(0);
+
+        assertThat(refused.status()).as(refused.text()).isEqualTo(409);
+        assertThat(refused.code()).isEqualTo("CONFLICT");
+        assertThat(refused.json().path("detail").asString()).isEqualTo("The resource was changed concurrently, retry");
+        assertThat(count("project_member where user_id = " + userId)).isZero();
+        assertThat(count("audit_event where action = 'PROJECT_MEMBER_SET'")).isZero();
+    }
+
+    @Test
     void whenLevelInFlowChanges_thenItCountsAtOnce() {
         ApiClient asha = signedInAs("MEMBER");
         grantFlow(idOf(asha), "MANAGER");
