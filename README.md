@@ -14,7 +14,7 @@
 
 **guardian-server is where your team keeps the rules of Guardian: it stores them, decides who may change them, and gives them to the services that enforce them.**
 
-Guardian checks each request to your backend services against what really happened before it, for example that a booking was made, and that the amount paid is its price.
+Guardian checks each request to your backend services against what really happened before it, for example that a booking was made, and that the amount paid is its price. It also [carries context](https://github.com/Prottay-Ray/guardian/blob/main/docs/concepts/context.md): a value that one request stores, such as a price, reaches later ones, also in another service.
 
 ```mermaid
 flowchart LR
