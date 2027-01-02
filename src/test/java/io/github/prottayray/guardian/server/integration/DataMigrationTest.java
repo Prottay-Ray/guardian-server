@@ -279,7 +279,8 @@ class DataMigrationTest extends IntegrationTest {
         assertThat(rows("""
                         select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
                         where n.nspname = '%s' and c.relname in ('idx_stage_service', 'idx_flow_version_last_agent',
-                          'idx_stage_service_version', 'idx_flow_version_modified_by_agent') order by c.relname
+                          'idx_stage_service_version', 'idx_flow_version_modified_by_agent',
+                          'idx_agent_token_revoked_by') order by c.relname
                         """.formatted(SCHEMA)))
                 .extracting(row -> row.get("relname"))
                 .containsExactly("idx_stage_service_version");
