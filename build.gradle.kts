@@ -14,6 +14,7 @@ buildscript {
 
 plugins {
     checkstyle
+    jacoco
     java
     pmd
     id("org.springframework.boot") version "4.2.1"
@@ -228,6 +229,17 @@ tasks.withType<Test>().configureEach {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
     }
+}
+
+jacoco {
+    toolVersion = "0.8.16"
+}
+
+tasks.jacocoTestReport {
+    mustRunAfter(tasks.test)
+    // CI collects a file from each part of the tests.
+    executionData.setFrom(layout.buildDirectory.asFileTree.matching { include("jacoco/**/*.exec") })
+    reports.csv.required = true
 }
 
 // Only the executable archive is used, for example by the container image.
