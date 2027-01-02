@@ -44,7 +44,7 @@ Everything for the people who use Guardian is in the repository [guardian](https
 | Call the API, or write an SDK | [API](https://github.com/Prottay-Ray/guardian/blob/main/docs/reference/api.md) and [API for SDKs](https://github.com/Prottay-Ray/guardian/blob/main/docs/reference/sdk-api.md) |
 | Let a coding agent help | [Set up your agent](https://github.com/Prottay-Ray/guardian/blob/main/docs/agents/set-up.md) |
 
-**Not released yet.** The first release will be 1.0.0. [CHANGELOG.md](CHANGELOG.md) lists what it contains.
+**Not released yet.** The first release will be 1.0.0.
 
 ## Work on it
 

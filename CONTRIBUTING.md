@@ -327,7 +327,7 @@ Apart from the lines of the audit log, log IDs only, and the address of a client
 ## Changes
 
 - Commits do one thing each. The message says what changed for the reader and why, in plain English.
-- A change that a user can notice is finished when `docs/` in [guardian](https://github.com/Prottay-Ray/guardian) says it too. The report to the coordinator names what changes for users. The change also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
+- A change that a user can notice is finished when `docs/` in [guardian](https://github.com/Prottay-Ray/guardian) says it too. The report to the coordinator names what changes for users. From the release of 1.0.0 on, the change also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
 - `.github/check_reference.py` of guardian compares settings, defaults, error codes and metrics with the code every night. Run it before you push a change to one of them, with guardian and the other repositories next to this one:
 
   ```bash
