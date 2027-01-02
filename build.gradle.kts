@@ -201,13 +201,13 @@ tasks.check {
 val testParts =
     listOf(
         listOf(
-            "*.integration.*MigrationTest",
             "*.integration.OutageTest",
             "*.integration.SeveralInstancesTest",
             "*.integration.Sso*Test",
         ),
         listOf(
             "*.integration.Agent*Test",
+            "*.integration.*MigrationTest",
             "*.integration.PasswordEmailTest",
             "*.integration.RolloutTest",
             "*.integration.Service*Test",
