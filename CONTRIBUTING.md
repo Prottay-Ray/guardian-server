@@ -1,6 +1,6 @@
 # Working on guardian-server
 
-These rules keep the code easy to read and to change. The build enforces most of them. [README.md](README.md) explains what the server does, and `docs/` how to run and use it.
+These rules keep the code easy to read and to change. The build enforces most of them. [README.md](README.md) says what the server is. Everything for the people who use it is in [the documentation in guardian](https://github.com/Prottay-Ray/guardian/tree/main/docs).
 
 ## Structure
 
@@ -57,6 +57,53 @@ Then pass the file to Gradle:
 
 ```bash
 ./gradlew --init-script /tmp/guardian.init.gradle build
+```
+
+## Run it on your computer
+
+This starts the server alone, from its sources. You need Java 17 and Docker, and the ports 8080, 5432, 6379, 1025 and 8025 have to be free.
+
+Start PostgreSQL, Redis and [Mailpit](https://mailpit.axllent.org), a mailbox for testing:
+
+```bash
+docker compose up -d
+```
+
+Create a master key, and a password for the first administrator. The key encrypts SDK secrets, so keep it: losing it means reissuing every credential.
+
+```bash
+export GUARDIAN_MASTER_KEY="$(openssl rand -base64 32)"
+export GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD="$(openssl rand -hex 12)"
+echo "Master key: $GUARDIAN_MASTER_KEY"
+echo "Password:   $GUARDIAN_BOOTSTRAP_ADMIN_PASSWORD"
+```
+
+Start the server with that key and a first administrator:
+
+```bash
+GUARDIAN_COOKIE_SECURE=false \
+GUARDIAN_BOOTSTRAP_ADMIN_EMAIL=admin@example.com \
+./gradlew bootRun
+```
+
+It keeps running in this terminal. In another one, this answers `{"status":"UP"}` when it is ready:
+
+```bash
+curl http://localhost:8080/actuator/health/readiness
+```
+
+The server has no pages of its own. To sign in as `admin@example.com` and build a flow, start [guardian-console](https://github.com/Prottay-Ray/guardian-console) next to it.
+
+The bootstrap administrator is only created while no users exist. At the next start, set `GUARDIAN_MASTER_KEY` to the same key again.
+
+To try the emails, also set these variables before you start the server. Mailpit delivers nothing and shows every email at <http://localhost:8025>.
+
+```bash
+export GUARDIAN_SMTP_ENABLED=true
+export GUARDIAN_SMTP_HOST=localhost
+export GUARDIAN_SMTP_PORT=1025
+export GUARDIAN_SMTP_ENCRYPTION=NONE
+export GUARDIAN_SMTP_FROM_ADDRESS=guardian@example.com
 ```
 
 ## Null
@@ -222,7 +269,7 @@ To measure this, a client has to give up after 5 seconds and try again as the SD
 
 Every change that lasts records an `AuditAction` through `AuditService`, in the transaction of the change. What no person decided names the `SystemPart` that did. `AuditMapper` says which fields of an entity are kept, and `AuditEventMapper` turns an entry into the response. Never add a secret, a password, a token or an email address. `AuditLogTest` fails when an endpoint is missing in its lists, or an action is never recorded. The names of the actions are part of the API and never change. An action that deletes something ends with `_DELETED` and records its name, which all older entries about it then show.
 
-`AuditLineService` writes each entry also into the log, after the commit. Others search in these lines, so the logger `guardian.audit` writes nothing else, and the fields of `AuditLine` never change their names. `AuditLineTest` finds them with the expression that [docs/configuration.md](docs/configuration.md#audit-entries-in-the-log) gives.
+`AuditLineService` writes each entry also into the log, after the commit. Others search in these lines, so the logger `guardian.audit` writes nothing else, and the fields of `AuditLine` never change their names. `AuditLineTest` finds them with the expression that [the page about the audit log](https://github.com/Prottay-Ray/guardian/blob/main/docs/operate/audit-log.md#audit-entries-in-the-log) gives.
 
 ## Data model
 
@@ -272,7 +319,7 @@ Apart from the lines of the audit log, log IDs only, and the address of a client
 ## Tests
 
 - Test behaviour, including failures, concurrency and access rights. A fixed bug and a new constraint get a test that fails without the change.
-- Tests use a real PostgreSQL and Redis, both with TLS. Guardian is a user of Redis who has only the rights in `src/test/resources/redis/users.acl`. A new command or prefix of keys needs a right there and in [docs/configuration.md](docs/configuration.md#rights-in-redis). `redis` in `IntegrationTest` is for the tests themselves and can do everything.
+- Tests use a real PostgreSQL and Redis, both with TLS. Guardian is a user of Redis who has only the rights in `src/test/resources/redis/users.acl`. A new command or prefix of keys needs a right there and in [the documentation](https://github.com/Prottay-Ray/guardian/blob/main/docs/operate/databases.md#rights-in-redis). `redis` in `IntegrationTest` is for the tests themselves and can do everything.
 - Spring pauses the server of a test class that is not needed at the moment, and stops its connection to Redis. When all tests are done, such a server can write `Could not look for versions to start: … has been STOPPED`. A server that nobody paused finishes its work before Redis stops, and `SeveralInstancesTest` checks that.
 - The name of a test states a condition and an outcome: `whenAudienceIsTaken_thenSettingIsRejected`.
 - `hmac-vectors.json`, `path-examples.json`, `expression-examples.json`, `delivery-examples.json` and `flow-check-examples.json` are shared with the SDK, which tests against the same files. A new rule for expressions gets an example: in `refused` when the SDK has the same rule, and otherwise in `refusedOnlyByServer`.
@@ -280,5 +327,13 @@ Apart from the lines of the audit log, log IDs only, and the address of a client
 ## Changes
 
 - Commits do one thing each. The message says what changed for the reader and why, in plain English.
-- A document changes in the same commit as the code it describes. The README is only the front page: what the server is, how to start it, and where to read more. Everything else goes to `docs/`. The prompt for agents in the README was tried with agents that knew nothing about Guardian. Do that again when you change it. The banners come from `.github/make_banners.py` of guardian, so do not edit them here. Other repositories link to the headings in `docs/`, so a heading that changes needs a change there too. What matters to users also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
+- A change that a user can notice is finished when `docs/` in [guardian](https://github.com/Prottay-Ray/guardian) says it too. The report to the coordinator names what changes for users. The change also goes to the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
+- `.github/check_reference.py` of guardian compares settings, defaults, error codes and metrics with the code every night. Run it before you push a change to one of them, with guardian and the other repositories next to this one:
+
+  ```bash
+  GUARDIAN_SERVER_SOURCE=../guardian-server GUARDIAN_CONSOLE_SOURCE=../guardian-console GUARDIAN_JAVA_SDK_SOURCE=../guardian-java-sdk \
+    python3 ../guardian/.github/check_reference.py
+  ```
+
+- A document of this repository changes in the same commit as the code it describes. `docs/` has only what people need to change the code, and the README is only the front page. The banners come from `.github/make_banners.py` of guardian, so do not edit them here.
 - A migration that was pushed never changes. Add a new one, and test it with existing data in `DataMigrationTest`.

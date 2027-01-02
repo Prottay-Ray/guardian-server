@@ -19,6 +19,6 @@ Guardian has not been released yet. Until 1.0.0, only the newest commit on `main
 
 ## What to know when running Guardian
 
-The token of a [coding agent](docs/coding-agents.md) is a secret of its person. Its limits hold in the server, whatever the agent is told to do. A way around them is a vulnerability.
+The token of a [coding agent](https://github.com/Prottay-Ray/guardian/blob/main/docs/agents/tools-and-limits.md) is a secret of its person. Its limits hold in the server, whatever the agent is told to do. A way around them is a vulnerability.
 
-The documents describe the [master key](docs/configuration.md#master-key), the [passwords](docs/api.md#passwords) and the [signatures of SDK requests](docs/api.md#sdk). A vulnerability in a library that Guardian uses is handled like one in Guardian itself.
+The documentation describes the [master key](https://github.com/Prottay-Ray/guardian/blob/main/docs/operate/secrets.md#the-master-key), the [passwords](https://github.com/Prottay-Ray/guardian/blob/main/docs/reference/api.md#passwords) and the [signatures of SDK requests](https://github.com/Prottay-Ray/guardian/blob/main/docs/reference/sdk-api.md#sdk). A vulnerability in a library that Guardian uses is handled like one in Guardian itself.
