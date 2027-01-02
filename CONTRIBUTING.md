@@ -147,7 +147,7 @@ Write a comment only where it says what the code cannot: a reason, a danger, a r
 
 ## Releases
 
-**Pushing a tag `v*` publishes**, so only the owner does it, as [Releasing Guardian](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) says. [release.yml](.github/workflows/release.yml) then runs all checks without any cache, pushes the image and creates the release on GitHub. A candidate such as `v1.2.3-rc.1` gets only its full version, and `v1.2.3` also `1.2`. A version that exists is never replaced.
+**Pushing a tag `v*` publishes**, so only the owner does it, as [Releasing Guardian](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) says. [release.yml](.github/workflows/release.yml) then runs all checks without any cache, pushes the image, proves with an attestation where it comes from, and creates the release on GitHub. A candidate such as `v1.2.3-rc.1` gets only its full version, and `v1.2.3` also `1.2`. A version that exists is never replaced. So when a job after `image` fails, repeat only the failed jobs, and not the whole run.
 
 When you change `.github/scripts/release-image.sh`, run its test. It needs Docker, and uses a registry on your computer:
 
