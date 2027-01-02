@@ -1,12 +1,12 @@
 name: Migrations
 
 # The previous release has to work on the new schema. That only changes with a migration.
+# It starts always, because GitHub would wait forever for a required check that does not.
 on:
+  workflow_dispatch:
   pull_request:
-    paths: ["src/main/resources/db/migration/**", "scripts/test-previous-release.sh"]
   push:
     branches: [main]
-    paths: ["src/main/resources/db/migration/**", "scripts/test-previous-release.sh"]
   # From release.yml.
   workflow_call:
     inputs:
@@ -19,23 +19,45 @@ permissions:
   contents: read
 
 concurrency:
-  # A fixed name, because "github.workflow" is the name of the release when that calls this.
-  group: migrations-${{ github.ref }}
+  # Only a pull request cancels its older run. A push looks at its own commits only, so the next one must not cancel it.
+  group: migrations-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   previous-release:
+    name: previous release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The script looks for the tag of the last release.
+          # The script looks for the tag of the last release, and the next step for the commit before the change.
           fetch-depth: 0
+      - name: Look whether a migration or this check changed
+        id: changes
+        run: |
+          before=
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # GitHub checks out the merge, and its first parent is the branch that it goes to.
+            before=HEAD^1
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == branch ]]; then
+            before="$BEFORE"
+          fi
+          # A release and a manual start have no commit to compare with, and neither has the first push of a branch.
+          if [[ -n "$before" ]] && git diff --quiet "$before" HEAD -- src/main/resources/db/migration \
+            scripts/test-previous-release.sh .github/workflows/migrations.yml; then
+            echo "No migration changed, so there is nothing to test." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "test=true" >>"$GITHUB_OUTPUT"
+          fi
+        env:
+          BEFORE: ${{ github.event.before }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.changes.outputs.test == 'true'
         with:
           distribution: temurin
           java-version: 17
           cache: ${{ !inputs.fresh && 'gradle' || '' }}
       - run: ./scripts/test-previous-release.sh
+        if: steps.changes.outputs.test == 'true'
