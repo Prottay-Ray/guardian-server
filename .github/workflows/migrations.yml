@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   previous-release:
-    name: previous release
+    name: Test previous release on new schema
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

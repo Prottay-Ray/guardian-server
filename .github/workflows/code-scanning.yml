@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   scan:
-    name: scan (${{ matrix.language }})
+    name: Scan code (${{ matrix.language }})
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -50,6 +50,7 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended
       # CodeQL watches the compiler, so it has to run now.
-      - run: ./gradlew --no-daemon --rerun-tasks classes
+      - name: Compile the server for CodeQL
         if: matrix.build-mode == 'manual'
+        run: ./gradlew --no-daemon --rerun-tasks classes
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4

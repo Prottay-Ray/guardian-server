@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   code:
+    name: Build and check code
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -55,7 +56,7 @@ jobs:
 
   test:
     # By far the slowest check, so several jobs share it. build.gradle.kts says which tests are in which part.
-    name: test (${{ matrix.part }} of ${{ strategy.job-total }})
+    name: Run tests (${{ matrix.part }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -88,6 +89,7 @@ jobs:
           retention-days: 1
 
   coverage:
+    name: Report test coverage
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -104,7 +106,8 @@ jobs:
         with:
           pattern: covered-*
           path: build/jacoco
-      - run: ./gradlew jacocoTestReport
+      - name: Put together what the parts covered
+        run: ./gradlew jacocoTestReport
       - name: Show the coverage in the summary
         run: python3 .github/coverage.py build/reports/jacoco/test/jacocoTestReport.csv | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -114,7 +117,7 @@ jobs:
           retention-days: 7
 
   image:
-    name: image (${{ matrix.architecture }})
+    name: Build and start image (${{ matrix.architecture }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -142,7 +145,7 @@ jobs:
           output-format: table
 
   release-script:
-    name: release script
+    name: Test release script
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -154,7 +157,7 @@ jobs:
 
   # The rules for main ask only for this one, so they stay the same when a job above gets another name.
   all-checks:
-    name: all checks
+    name: All CI checks
     if: always()
     needs: [code, test, coverage, image, release-script]
     runs-on: ubuntu-latest

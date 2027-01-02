@@ -136,10 +136,10 @@ Write a comment only where it says what the code cannot: a reason, a danger, a r
 | Every Monday | Known vulnerabilities in `main` and in the newest released image, and code scanning | Nothing |
 | Tag such as `v1.2.3` or `v1.2.3-rc.1` | All checks, then the release | Yes |
 
-- **A new job** in [ci.yml](.github/workflows/ci.yml) also goes into the `needs` of `all checks`, because the rules for `main` ask only for that one.
+- **A new job** in [ci.yml](.github/workflows/ci.yml) also goes into the `needs` of `All CI checks`, because the rules for `main` ask only for that one.
 - **The tests run in three parts** at the same time, because they take most of the time. `testParts` in `build.gradle.kts` lists all but the last part, which has every test that is in no list. So a new test always runs. Compare the times of the three jobs now and then, and move some tests when one takes much longer. `./gradlew test -PtestPart=1/3` runs one part. For a fourth part, add a list there and a number in `ci.yml`; Gradle refuses to run when the two do not match.
 - **One test process per job:** the computers of GitHub have two processors, and two processes took longer there than one.
-- **The coverage** of the three parts is put together by the job `coverage`. The summary of the run has a table, and the artifact `coverage` the whole report.
+- **The coverage** of the three parts is put together by the job `Report test coverage`. The summary of the run has a table, and the artifact `coverage` the whole report.
 - **The previous release** is tested by [migrations.yml](.github/workflows/migrations.yml). It starts for every change, so that it can be required, and ends after a few seconds when no migration changed. At a release it always tests.
 - **The image** is built for amd64 and arm64, each on such a computer. It is started by `docker/smoke-test.sh` without root and with a read-only file system. The script waits until it is healthy, and stops it.
 - **The links** are checked by `python3 .github/check_links.py`.
@@ -147,7 +147,7 @@ Write a comment only where it says what the code cannot: a reason, a danger, a r
 
 ## Releases
 
-**Pushing a tag `v*` publishes**, so only the owner does it, as [Releasing Guardian](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) says. [release.yml](.github/workflows/release.yml) then runs all checks without any cache, pushes the image, proves with an attestation where it comes from, and creates the release on GitHub. A candidate such as `v1.2.3-rc.1` gets only its full version, and `v1.2.3` also `1.2`. A version that exists is never replaced. So when a job after `image` fails, repeat only the failed jobs, and not the whole run.
+**Pushing a tag `v*` publishes**, so only the owner does it, as [Releasing Guardian](https://github.com/Prottay-Ray/guardian/blob/main/docs/releasing.md) says. [release.yml](.github/workflows/release.yml) then runs all checks without any cache, pushes the image, proves with an attestation where it comes from, and creates the release on GitHub. A candidate such as `v1.2.3-rc.1` gets only its full version, and `v1.2.3` also `1.2`. A version that exists is never replaced. So when a job after `Publish image` fails, repeat only the failed jobs, and not the whole run.
 
 When you change `.github/scripts/release-image.sh`, run its test. It needs Docker, and uses a registry on your computer:
 

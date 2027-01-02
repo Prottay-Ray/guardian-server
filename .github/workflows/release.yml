@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   version:
+    name: Check version and changelog
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,22 +27,26 @@ jobs:
         run: python3 .github/release_notes.py "$GITHUB_REF_NAME"
 
   check:
+    name: CI
     needs: version
     uses: ./.github/workflows/ci.yml
     with:
       fresh: true
 
   migrations:
+    name: Migrations
     needs: version
     uses: ./.github/workflows/migrations.yml
     with:
       fresh: true
 
   vulnerabilities:
+    name: Vulnerabilities
     needs: version
     uses: ./.github/workflows/vulnerabilities.yml
 
   image:
+    name: Publish image
     needs: [check, migrations, vulnerabilities]
     # Asks for each result, because GitHub would also skip this job when one within a called workflow was skipped.
     if: >-
@@ -69,6 +74,7 @@ jobs:
 
   # A job of its own, so that it can be repeated when it fails. The one above refuses a version that exists.
   attestation:
+    name: Prove origin of image
     needs: image
     if: ${{ !cancelled() && needs.image.result == 'success' }}
     runs-on: ubuntu-latest
@@ -92,6 +98,7 @@ jobs:
           create-storage-record: false
 
   github-release:
+    name: Create release on GitHub
     needs: attestation
     if: ${{ !cancelled() && needs.attestation.result == 'success' }}
     runs-on: ubuntu-latest

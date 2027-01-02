@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   dependencies:
+    name: Scan libraries for vulnerabilities
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -34,6 +35,7 @@ jobs:
 
   # CI scans the image of every push. This finds what became known since then.
   image:
+    name: Scan newest image (weekly)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -52,7 +54,7 @@ jobs:
 
   # It gets older than main, and people run it.
   released-image:
-    name: released image
+    name: Scan released image (weekly)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
