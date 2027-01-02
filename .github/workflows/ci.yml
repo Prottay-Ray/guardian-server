@@ -114,8 +114,15 @@ jobs:
           retention-days: 7
 
   image:
-    runs-on: ubuntu-latest
+    name: image (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { architecture: amd64, runner: ubuntu-latest }
+          - { architecture: arm64, runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,6 +132,8 @@ jobs:
       - name: Check that the image starts, is healthy and stops cleanly
         run: ./docker/smoke-test.sh guardian-server
       - name: Look for known vulnerabilities in the image, as far as there is a fix
+        # Both have the same packages.
+        if: matrix.architecture == 'amd64'
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: guardian-server

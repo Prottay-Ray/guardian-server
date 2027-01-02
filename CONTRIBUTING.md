@@ -140,7 +140,7 @@ Write a comment only where it says what the code cannot: a reason, a danger, a r
 - **The tests run in three parts** at the same time, because they take most of the time. `testParts` in `build.gradle.kts` lists all but the last part, which has every test that is in no list. So a new test always runs. Compare the times of the three jobs now and then, and move some tests when one takes much longer. `./gradlew test -PtestPart=1/3` runs one part. For a fourth part, add a list there and a number in `ci.yml`; Gradle refuses to run when the two do not match.
 - **One test process per job:** the computers of GitHub have two processors, and two processes took longer there than one.
 - **The coverage** of the three parts is put together by the job `coverage`. The summary of the run has a table, and the artifact `coverage` the whole report.
-- **The image** is started by `docker/smoke-test.sh` without root and with a read-only file system. The script waits until it is healthy, and stops it.
+- **The image** is built for amd64 and arm64, each on such a computer. It is started by `docker/smoke-test.sh` without root and with a read-only file system. The script waits until it is healthy, and stops it.
 - **The links** are checked by `python3 .github/check_links.py`.
 - **Code scanning** skips itself in a private copy of this repository, because GitHub offers it for free only to public ones. Its results are in the **Security** tab.
 
