@@ -14,7 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: vulnerabilities-${{ github.ref }}
+  # With the event, so that a push does not cancel the weekly scan.
+  group: vulnerabilities-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
