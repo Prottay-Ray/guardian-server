@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  * becomes a new flow of the project.
  */
 public record ImportFlowRequest(
-        @Schema(description = "The text of the file, unchanged. docs/flow-file.md of the SDK describes it")
+        @Schema(description = "The text of the file, unchanged. docs/reference/flow-file.md of guardian describes it")
         @NotBlank @Size(max = Limits.EDITOR_SESSION_CHARACTERS) String file,
 
         @Nullable Long flowId,

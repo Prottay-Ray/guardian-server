@@ -29,7 +29,7 @@ class RedisConfigTest {
     private static final int SENTINEL_PORT = 26_379;
     private static final String TLS = "port 0\ntls-auth-clients no\ntls-cert-file /certificates/server.crt\n"
             + "tls-key-file /certificates/server.key\n";
-    // The rights of the second one are in docs/configuration.md.
+    // The rights of the second one are in docs/operate/databases.md of guardian.
     private static final String SENTINEL_USERS = "user default on >sentinel-password ~* &* +@all\n"
             + "user guardian on >few-rights resetchannels -@all +ping +sentinel|get-master-addr-by-name"
             + " +client|setinfo +client|setname\n";

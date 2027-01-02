@@ -24,7 +24,7 @@ class FlowFileTest extends FlowIntegrationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    // flow-file-example.json is the example in docs/flow-file.md of guardian-java-sdk.
+    // flow-file-example.json is the example in docs/reference/flow-file.md of guardian.
     @Test
     void whenExampleOfTheSdkIsExported_thenFileHasTheSameFieldsInTheSameOrder() {
         JsonNode example = readExample();
