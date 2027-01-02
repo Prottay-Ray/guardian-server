@@ -15,8 +15,6 @@ We aim to answer within 5 working days. When the report is confirmed, we agree w
 | Newest minor version of the newest major version | Yes |
 | Everything older | No, please update |
 
-Guardian has not been released yet. Until 1.0.0, only the newest commit on `main` gets fixes.
-
 ## What to know when running Guardian
 
 The token of a [coding agent](https://github.com/Prottay-Ray/guardian/blob/main/docs/agents/tools-and-limits.md) is a secret of its person. Its limits hold in the server, whatever the agent is told to do. A way around them is a vulnerability.
