@@ -32,14 +32,14 @@ A flow is the allowed order of requests, such as *create booking → pay → con
 | `IDENTIFIER_ONLY` | Found by lookup, with values of the request | A webhook, or another caller without the cookie |
 | `COOKIE_OR_IDENTIFIER` | Sent by the client, otherwise found by lookup | Both |
 
-A lookup needs an earlier stage that wrote the same group with `indexParams`, and that stage needs `SERVER`. The stage with the lookup needs `SERVER` too, unless it is a last one.
+A lookup finds a run that the stage directly before it made findable: that stage needs `SERVER`, and `indexParams` with the same group. When several stages lead to the lookup, each of them needs this. With `COOKIE_OR_IDENTIFIER`, one of them is enough. The stage with the lookup needs `SERVER` too, unless it is a last one.
 
 ## Where a run is kept
 
 | `storagePolicy` | In the console and in messages | Good for | Limits |
 |---|---|---|---|
 | `CLIENT` | Client-side: the client of the user keeps the run, encrypted in a cookie | Stages before a user is known | An old cookie can be sent again, so a stage can be repeated. `ttlMs` is at most 24 hours |
-| `SERVER` | Server-side: a store of the services keeps the run | Everything critical, such as payments | Needs a store, which is Redis today |
+| `SERVER` | Server-side: a store of the services keeps the run | Everything critical, such as payments | Needs a Redis that all services of the flow share |
 
 - A stage counts exactly once when it or the stage before it uses `SERVER`. That also works for the last stage, such as the payment in *create → pay*.
 - When a `CLIENT` stage has several next stages and only one of them may be taken, use `SERVER` on each of them.

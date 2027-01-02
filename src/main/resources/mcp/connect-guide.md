@@ -8,11 +8,11 @@ The SDK needs Java 17 or later and a Servlet application with Spring Boot 3.5 or
    implementation("io.github.prottay-ray:guardian-spring-boot-starter:<version>")
    ```
 
-2. Set these properties. The name has to be the one of the service in Guardian.
+2. Set these properties. The name has to be the one of the service in Guardian. `connections` is only in the answer when you call `connect_service` with `serviceId`.
 
    ```properties
    spring.application.name=<name of the service>
-   guardian.server-url=<serverUrl of this answer. Ask the user when it is null>
+   guardian.server-url=<connections.serverUrl. Ask the user when it is null>
    guardian.credential-id=<ask the user>
    ```
 
@@ -34,4 +34,4 @@ You cannot do these steps, so tell the user about them:
 - An administrator adds the service, when it does not exist yet, and assigns it to the project.
 - An administrator creates a credential for the service in the environment. The console shows its ID and its secret once.
 
-`connections` says whether instances of the service reach Guardian.
+Afterwards, `connections` says whether instances of the service reach Guardian.
