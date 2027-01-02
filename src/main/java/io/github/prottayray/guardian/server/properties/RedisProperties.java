@@ -56,6 +56,12 @@ public record RedisProperties(
         @AssertTrue(message = "needs both the certificate and its private key") public boolean isComplete() {
             return StringUtils.hasText(certificate) == StringUtils.hasText(privateKey);
         }
+
+        // Spring also accepts the key itself in place of its file.
+        @Override
+        public String toString() {
+            return "Ssl[enabled=" + enabled + "]";
+        }
     }
 
     @Override
