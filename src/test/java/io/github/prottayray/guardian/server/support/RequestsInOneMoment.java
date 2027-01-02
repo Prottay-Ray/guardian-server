@@ -32,9 +32,11 @@ public final class RequestsInOneMoment {
         return answers.stream().map(CompletableFuture::join).toList();
     }
 
+    // Without the job that looks for versions to start, which can wait for the same lock.
     private int waiting() {
-        return jdbc.sql("select count(distinct pid) from pg_locks where not granted")
-                .query(Integer.class)
-                .single();
+        return jdbc.sql("""
+                        select count(distinct pid) from pg_locks join pg_stat_activity using (pid)
+                        where not granted and query not like '%started_at is null%'
+                        """).query(Integer.class).single();
     }
 }
